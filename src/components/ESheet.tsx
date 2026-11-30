@@ -7,6 +7,7 @@ import { confirmDialog } from '../lib/dialog'
 import { Court } from './Court'
 import { FtQueue, type FoulKind } from './FtFlow'
 import { PendingCards } from './PendingCards'
+import { Possession } from './Possession'
 import type { GamePlayer, StatEvent, StatType, TeamSide } from '../types'
 
 const opp = (s: TeamSide): TeamSide => (s === 'home' ? 'away' : 'home')
@@ -126,6 +127,7 @@ export function ESheet({ canEdit }: { canEdit: boolean }) {
         <div className="es-mid"><span className="es-clk">{mmss(remaining)}</span><small>{periodLabel(period)}{running ? ' · đang chạy' : ' · dừng'}</small></div>
         <div className="away"><b>{name('away')}</b><span className="es-sc">{score('away')}</span><small>{teamLine('away')}</small></div>
       </div>
+      <Possession canEdit={canEdit} />
       <div className="es-roles">
         {([[1, 'Bàn thư ký', 'Ghi điểm, lỗi, time-out'], [2, 'Máy quay', 'Đồng hồ và thay người'], [3, 'Bấm stats', 'Vị trí, rebound, kiến tạo, mất bóng']] as const).map(([k, a, b]) => (
           <button key={k} className={role === k ? 'on' : ''} onClick={() => { setRole(k); setSel(null); setSubOut(null) }}>

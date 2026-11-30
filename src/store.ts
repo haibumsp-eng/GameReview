@@ -60,6 +60,9 @@ interface DataState {
   removePlaylist: (id: string) => void
   setTeamNames: (gameId: string, home: string, away: string) => void
   setGameAwaySquad: (gameId: string, squadId: string | null) => void
+  setJumpWinner: (gameId: string, side: TeamSide | null) => void
+  spendArrow: (gameId: string, reason: string, period: number, clockS: number | null) => void
+  undoArrow: (gameId: string) => void
   addGamePlayers: (gameId: string, side: TeamSide, list: { number: number; name: string; playerId?: string | null }[]) => void
   removeGamePlayer: (id: string) => void
   updateGamePlayer: (id: string, patch: { number?: number; name?: string }) => void
@@ -208,7 +211,7 @@ export const useData = create<DataState>((set, get) => {
         orgMembers: (om.data ?? []).map((r: any) => ({ orgId: r.org_id, userId: r.user_id, role: r.role })),
         baseLoaded: true,
         players: (pl.data ?? []).map((r: any) => ({ id: r.id, squadId: r.squad_id, number: r.number, name: r.name })),
-        games: (ga.data ?? []).map((r: any) => ({ id: r.id, squadId: r.squad_id, title: r.title, date: r.played_on ?? '', homeName: r.home_name ?? '', awayName: r.away_name ?? '', awaySquadId: r.away_squad_id ?? null,
+        games: (ga.data ?? []).map((r: any) => ({ id: r.id, squadId: r.squad_id, title: r.title, date: r.played_on ?? '', homeName: r.home_name ?? '', awayName: r.away_name ?? '', awaySquadId: r.away_squad_id ?? null, jumpWinner: r.jump_winner ?? null, arrowLog: Array.isArray(r.arrow_log) ? r.arrow_log : [],
           periodLen: r.period_len ?? 600, clockPeriod: r.clock_period ?? 1, clockRemaining: r.clock_remaining ?? null,
           clockRunning: !!r.clock_running, clockStartedAt: r.clock_started_at ? new Date(r.clock_started_at).getTime() : null,
           startMarkedAt: r.start_marked_at ? new Date(r.start_marked_at).getTime() : null, startMarkClock: r.start_mark_clock ?? null })),
@@ -408,6 +411,29 @@ export const useData = create<DataState>((set, get) => {
     setTeamNames: (gameId, home, away) => {
       set((s) => ({ games: s.games.map((g) => (g.id === gameId ? { ...g, homeName: home, awayName: away } : g)) }))
       supabase.from('games').update({ home_name: home, away_name: away }).eq('id', gameId).then(({ error }) => fail(error))
+    },
+    // Nhảy bóng: đội thắng nhảy bóng. Mũi tên bóng luân phiên ban đầu thuộc đội còn lại. Đổi người thắng thì xoá nhật ký dùng mũi tên.
+    setJumpWinner: (gameId, side) => {
+      set((s) => ({ games: s.games.map((g) => (g.id === gameId ? { ...g, jumpWinner: side, arrowLog: [] } : g)) }))
+      supabase.from('games').update({ jump_winner: side, arrow_log: [] }).eq('id', gameId).then(({ error }) => fail(error))
+    },
+    // Dùng mũi tên: đội đang giữ mũi tên được giao bóng, rồi mũi tên đổi hướng.
+    spendArrow: (gameId, reason, period, clockS) => {
+      const g = get().games.find((x) => x.id === gameId)
+      if (!g?.jumpWinner) return
+      const log = g.arrowLog ?? []
+      const side: TeamSide = arrowHolder(g.jumpWinner, log.length)
+      const next = [...log, { side, period, clockS, reason, at: Date.now() }]
+      set((s) => ({ games: s.games.map((x) => (x.id === gameId ? { ...x, arrowLog: next } : x)) }))
+      supabase.from('games').update({ arrow_log: next }).eq('id', gameId).then(({ error }) => fail(error))
+    },
+    undoArrow: (gameId) => {
+      const g = get().games.find((x) => x.id === gameId)
+      const log = g?.arrowLog ?? []
+      if (!log.length) return
+      const next = log.slice(0, -1)
+      set((s) => ({ games: s.games.map((x) => (x.id === gameId ? { ...x, arrowLog: next } : x)) }))
+      supabase.from('games').update({ arrow_log: next }).eq('id', gameId).then(({ error }) => fail(error))
     },
     setGameAwaySquad: (gameId, squadId) => {
       set((s) => ({ games: s.games.map((g) => (g.id === gameId ? { ...g, awaySquadId: squadId } : g)) }))
@@ -682,6 +708,9 @@ export function orgExpired(o: Org | undefined): boolean {
 export type LineupPatch = Partial<Pick<LineupEvent, 'gamePlayerId' | 'side' | 'kind' | 'period' | 'clockS'>>
 /** Các trường của một pha có thể sửa sau khi ghi. */
 export type StatPatch = Partial<Pick<StatEvent, 'gamePlayerId' | 'side' | 'type' | 'paint' | 'fastBreak' | 'drawnBy' | 'linkedId' | 'tovKind' | 'shotX' | 'shotY' | 'pending' | 'ftOpen' | 'ftCount' | 'clockS' | 'period'>>
+
+/** Đội đang giữ mũi tên bóng luân phiên: ban đầu là đội THUA nhảy bóng, mỗi lần dùng thì đổi hướng. */
+export const arrowHolder = (winner: TeamSide, used: number): TeamSide => ((used % 2 === 0) === (winner === 'home') ? 'away' : 'home')
 
 /* ---------- Giải JET tách riêng khỏi tuyến đội / trận thường ---------- */
 /** Tuyến thuộc Giải JET: đội giải (có league) hoặc tuyến cũ có chữ "JET" trong tên. */

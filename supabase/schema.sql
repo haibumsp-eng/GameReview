@@ -1301,4 +1301,11 @@ create policy comments_update on comments for update to authenticated
 create policy comments_delete on comments for delete to authenticated
   using (author = auth.uid() or is_editor(squad_of_clip(clip_id)));
 
+-- Nhảy bóng đầu trận và bóng luân phiên (FIBA): đội thắng nhảy bóng, và nhật ký các lần dùng mũi tên bóng luân phiên.
+-- Mũi tên ban đầu thuộc đội THUA nhảy bóng; mỗi lần dùng thì đổi hướng. arrow_log: [{side, period, clockS, reason, at}].
+alter table games add column if not exists jump_winner text;
+alter table games drop constraint if exists games_jump_winner_check;
+alter table games add constraint games_jump_winner_check check (jump_winner is null or jump_winner in ('home', 'away'));
+alter table games add column if not exists arrow_log jsonb not null default '[]'::jsonb;
+
 notify pgrst, 'reload schema';

@@ -20,6 +20,7 @@ import { Court } from './Court'
 import { ESheet } from './ESheet'
 import { FtQueue, FOUL_KINDS } from './FtFlow'
 import { PendingCards } from './PendingCards'
+import { Possession } from './Possession'
 import { GameRosterModal } from './GameRoster'
 import { StatEditor } from './StatEditor'
 import { SubEditor, SubForm } from './SubEditor'
@@ -496,6 +497,7 @@ export function StatsPage() {
                 <span className="sp-num away">{score('away')}</span>
                 <span className="sp-sname">{awayName}</span>
               </div>
+              <Possession canEdit={canEdit} />
               <div className="sp-alerts">
                 <PendingCards canEdit={canEdit} />
       <FtQueue canEdit={canEdit} />

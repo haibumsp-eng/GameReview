@@ -17,6 +17,10 @@ export interface Game {
   awayName?: string
   /** Đội JET làm đội khách (nếu có): danh sách VĐV tự nạp vào "Danh sách trận" của đội khách. */
   awaySquadId?: string | null
+  /** Đội thắng nhảy bóng đầu trận (null = chưa nhảy / chưa ghi). */
+  jumpWinner?: TeamSide | null
+  /** Các lần dùng mũi tên bóng luân phiên (theo thứ tự). */
+  arrowLog?: ArrowUse[]
   /** Đồng hồ thi đấu (trang Live Stats) */
   periodLen?: number
   clockPeriod?: number
@@ -89,6 +93,8 @@ export interface Playlist {
 
 /* ---------- Thống kê (box score kiểu FIBA) ---------- */
 export type TeamSide = 'home' | 'away'
+/** Một lần dùng bóng luân phiên: side = đội được giao bóng. reason: tranh chấp / đầu hiệp / khác. */
+export interface ArrowUse { side: TeamSide; period: number; clockS: number | null; reason: string; at: number }
 /** Cầu thủ của một trận (mỗi đội một bên). playerId: nối với cầu thủ của tuyến nếu có. */
 export interface GamePlayer { id: string; gameId: string; side: TeamSide; number: number; name: string; playerId: string | null }
 /** M = trúng (made), X = trượt. */

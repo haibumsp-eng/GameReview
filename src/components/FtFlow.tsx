@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useData, useUi, toast } from '../store'
+import { useData, useUi, toast, arrowHolder } from '../store'
 import { clockNow, onCourt } from '../lib/minutes'
 import type { GamePlayer, StatEvent, StatType, TeamSide } from '../types'
 
@@ -109,7 +109,18 @@ function FtFlow({ foul, canEdit, onClose }: { foul: StatEvent; canEdit: boolean;
     if (!shooterGp) return
     const last = i >= count
     if (made || !last) { rec(made ? 'FTM' : 'FTX', shooterGp, { linkedId: foul.id }); return last ? onClose() : undefined }
-    if (!rule.live) { rec('FTX', shooterGp, { linkedId: foul.id }); toast(rule.note); return onClose() }
+    if (!rule.live) {
+      rec('FTX', shooterGp, { linkedId: foul.id })
+      // Lỗi kỹ thuật, quả phạt trượt: bóng luân phiên. Có ghi nhảy bóng thì tự dùng mũi tên (hoàn tác được ở thanh Nhảy bóng).
+      if (kind === 'PFT') {
+        if (game.jumpWinner) {
+          const holder = arrowHolder(game.jumpWinner, (game.arrowLog ?? []).length)
+          useData.getState().spendArrow(game.id, 'Lỗi kỹ thuật (ném phạt trượt)', game.clockPeriod ?? 1, clockNow(game))
+          toast(`Bóng luân phiên: ${holder === 'home' ? game.homeName || 'HOME' : game.awayName || 'AWAY'} được giao bóng`)
+        } else toast('Chưa ghi nhảy bóng nên chưa tính được bóng luân phiên.')
+      } else toast(rule.note)
+      return onClose()
+    }
     setLoc({ ...loc, sub: 'reb', picks: [] }) // quả cuối trượt: hỏi ngay ai rebound
   }
   const ftAir = () => { if (!shooterGp) return; rec('FTX', shooterGp, { linkedId: foul.id }); toast('Air ball: bóng thuộc quyền kiểm soát của đội phòng thủ'); onClose() }
