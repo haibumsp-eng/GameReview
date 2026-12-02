@@ -3,6 +3,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { Logo } from './components/Logo'
 import { useEffect, useRef, useState } from 'react'
 import { useData, useUi, selectGame, myOrgRole, orgExpired, isJetSquad } from './store'
+import { ProfileModal } from './components/Profile'
+import { supabase } from './supabase'
 import { OrgAdminModal, OrgMembersModal } from './components/Orgs'
 import { playClip, cancelIntro, toggleFullscreen, toggleTheater } from './nav'
 import { yt } from './youtube'
@@ -95,6 +97,13 @@ export default function App() {
     // Tải video (quay màn hình): ẩn các module khác để khung video to nhất có thể, trả lại như cũ khi xong.
     focusPlayer: s.exportOpen || (!!s.rec && s.rec.phase !== 'done' && s.rec.phase !== 'error'), theater: s.theater, set: s.set })))
   const [modal, setModal] = useState<'' | 'members' | 'orgs'>('')
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [mustChange, setMustChange] = useState(false) // đang dùng mật khẩu tạm (vừa nhận qua email): bắt đổi ngay
+  const uid = session?.user.id
+  useEffect(() => {
+    if (!uid) { setMustChange(false); return }
+    void supabase.rpc('my_security').then(({ data }) => setMustChange(!!(data as { mustChange?: boolean } | null)?.mustChange))
+  }, [uid])
   // Hai trang: Mổ băng (video) và Live Stats (thống kê). Nhớ trang đang mở; link #stats mở thẳng trang stats.
   const [view, setViewState] = useState<'review' | 'stats' | 'board' | 'jet'>(() => {
     if (location.hash.includes('stats')) return 'stats'
@@ -165,9 +174,11 @@ export default function App() {
           <div className="muted small-note">Chưa có mã? Hỏi chủ trung tâm / CLB. Nếu bạn là chủ trung tâm mới, hãy liên hệ để được tạo trung tâm.</div>
           <div className="row">
             <button className="btn ghost" onClick={() => location.reload()}>Tải lại</button>
+            <button className="btn ghost" onClick={() => setProfileOpen(true)}>👤 Hồ sơ</button>
             <button className="btn ghost" onClick={signOut}>Đăng xuất</button>
           </div>
         </div>
+        {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
       </div>
     )
   }
@@ -205,11 +216,12 @@ export default function App() {
         </div>}
         {!jetOnly && <button className="btn sm primary" onClick={() => set({ overview: true })}>Tất cả trận</button>}
 {cur === 'review' && <button className="btn sm ghost" title="Đưa các module về kích thước mặc định" onClick={L.reset}>Đặt lại bố cục</button>}
-        <span className="me">{me}</span>
+        <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>
         {isSuper && <span className="pill live">ADMIN</span>}
         <button className="btn sm ghost" onClick={signOut}>Đăng xuất</button>
       </header>
       {overview && <Overview />}
+      {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
       {modal === 'members' && <OrgMembersModal onClose={() => setModal('')} />}
       {modal === 'orgs' && <OrgAdminModal onClose={() => setModal('')} />}
       {orgExpired(org) && <div className="expired-bar">Gói của {org?.name} đã hết hạn ngày {org?.expiresOn}: bạn vẫn xem được nhưng không thêm/sửa được. Liên hệ để gia hạn.</div>}

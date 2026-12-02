@@ -1138,7 +1138,7 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
   .topbar .btn.sm, .topbar .btn { padding-left: 9px; padding-right: 9px; }
   .view-switch { margin-left: 6px; }
   .view-switch button { padding: 5px 10px; }
-  .keys-help, .me { display: none; }
+  .keys-help { display: none; }
   .org-select { width: 130px; }
   .org-pill { padding: 4px 9px; }
 }
@@ -1393,3 +1393,13 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .poss-arrow { padding: 2px 8px; border-radius: 99px; background: var(--panel-3); }
 .poss-log { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; width: 100%; }
 .poss-log i { font-style: normal; background: var(--panel-2); border-radius: 6px; padding: 1px 6px; }
+
+/* Hồ sơ & bảo mật */
+.modal.profile { width: min(520px, 94vw); }
+.modal.profile section { padding-top: 6px; border-top: 1px solid var(--line); }
+.modal.profile section:first-of-type { border-top: 0; }
+.kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; } .kv span { color: var(--muted); }
+.warn-box { padding: 8px 10px; border-radius: 8px; border: 1px solid #f2c03788; background: #f2c03714; color: #f2c037; font-size: 13px; }
+.ok-box { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+.me-btn { max-width: 190px; } .me-btn .me { overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; max-width: 140px; }
+@media (max-width: 1560px) { .me-btn .me { display: none; } }

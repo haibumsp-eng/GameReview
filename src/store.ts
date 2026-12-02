@@ -28,7 +28,7 @@ interface DataState {
   error: string
   init: () => void
   signIn: (login: string, password: string) => Promise<string | null>
-  signUp: (login: string, password: string, name: string, joinCode?: string) => Promise<string | null>
+  signUp: (login: string, password: string, name: string, joinCode?: string, recoveryEmail?: string) => Promise<string | null>
   joinOrg: (code: string) => Promise<string | null>
   regenCode: (orgId: string) => Promise<string | null>
   signOut: () => Promise<void>
@@ -155,12 +155,12 @@ export const useData = create<DataState>((set, get) => {
       const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(login), password })
       return error?.message ?? null
     },
-    signUp: async (login, password, name, joinCode) => {
+    signUp: async (login, password, name, joinCode, recoveryEmail) => {
       const code = joinCode?.trim() || undefined
       const { data, error } = await supabase.auth.signUp({
         email: toLoginEmail(login), password,
         // Lưu mã vào hồ sơ để tự vào trung tâm khi đăng nhập lần đầu (kể cả khi cần xác nhận email).
-        options: { data: { name: name || login.split('@')[0], ...(code ? { join_code: code } : {}) } },
+        options: { data: { name: name || login.split('@')[0], ...(code ? { join_code: code } : {}), ...(recoveryEmail?.trim() ? { recovery_email: recoveryEmail.trim() } : {}) } },
       })
       if (error) return error.message
       if (!data.session) return 'Đã gửi email xác nhận. Hãy bấm link trong email rồi đăng nhập.'

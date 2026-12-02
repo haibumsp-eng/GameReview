@@ -1308,4 +1308,107 @@ alter table games drop constraint if exists games_jump_winner_check;
 alter table games add constraint games_jump_winner_check check (jump_winner is null or jump_winner in ('home', 'away'));
 alter table games add column if not exists arrow_log jsonb not null default '[]'::jsonb;
 
+-- ================= Tài khoản: email khôi phục, quên mật khẩu, bắt đổi mật khẩu tạm =================
+-- account_security: chỉ chính chủ đọc được (không dùng bảng profiles vì người cùng trung tâm đọc được profiles).
+--   recovery_email: nơi nhận mật khẩu mới khi quên (tài khoản đăng nhập bằng tên ngắn không có email thật).
+--   must_change_password: bật sau khi cấp mật khẩu ngẫu nhiên; app bắt đổi ngay khi đăng nhập.
+--   last_reset_at: chống lạm dụng (mỗi tài khoản 1 lần / 10 phút).
+create table if not exists account_security (
+  user_id uuid primary key references auth.users on delete cascade,
+  recovery_email text,
+  must_change_password boolean not null default false,
+  last_reset_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table account_security enable row level security;
+drop policy if exists account_security_read on account_security;
+create policy account_security_read on account_security for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on account_security from authenticated, anon;
+
+-- Chống lạm dụng theo địa chỉ IP (tối đa 5 yêu cầu / giờ). Chỉ máy chủ (service_role) đụng tới.
+create table if not exists reset_attempts (
+  id bigserial primary key,
+  ip text not null,
+  at timestamptz not null default now()
+);
+create index if not exists reset_attempts_ip_idx on reset_attempts (ip, at);
+alter table reset_attempts enable row level security;
+revoke all on reset_attempts from authenticated, anon;
+
+-- Đăng ký: nhận email khôi phục (nếu có) từ metadata.
+create or replace function handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, name)
+  values (new.id, coalesce(nullif(new.raw_user_meta_data->>'name',''), split_part(new.email,'@',1)))
+  on conflict (id) do nothing;
+  insert into account_security (user_id, recovery_email)
+  values (new.id, nullif(lower(trim(new.raw_user_meta_data->>'recovery_email')), ''))
+  on conflict (user_id) do nothing;
+  return new;
+end $$;
+
+-- Hồ sơ bảo mật của chính mình (tự tạo dòng nếu chưa có).
+create or replace function my_security() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r account_security;
+begin
+  if auth.uid() is null then return null; end if;
+  insert into account_security (user_id) values (auth.uid()) on conflict (user_id) do nothing;
+  select * into r from account_security where user_id = auth.uid();
+  return jsonb_build_object('recoveryEmail', r.recovery_email, 'mustChange', r.must_change_password);
+end $$;
+
+create or replace function set_recovery_email(p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(trim(coalesce(p_email, '')));
+begin
+  if auth.uid() is null then return 'Chưa đăng nhập.'; end if;
+  if e <> '' and e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return 'Email không hợp lệ.'; end if;
+  insert into account_security (user_id, recovery_email) values (auth.uid(), nullif(e, ''))
+    on conflict (user_id) do update set recovery_email = nullif(e, '');
+  return 'ok';
+end $$;
+
+-- Sau khi tự đổi mật khẩu thành công: bỏ yêu cầu đổi mật khẩu tạm.
+create or replace function password_changed() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  update account_security set must_change_password = false where user_id = auth.uid();
+end $$;
+
+-- Chỉ dành cho máy chủ (Cloudflare Worker, service_role): tìm tài khoản theo email đăng nhập, kiểm tra giới hạn tần suất.
+-- Trả về {id, recovery_email} nếu được phép cấp mật khẩu mới, ngược lại null (không phân biệt "không có tài khoản" với "bị giới hạn").
+create or replace function reset_prepare(p_email text, p_ip text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid; rec text; last_at timestamptz; n int;
+begin
+  select count(*) into n from reset_attempts where ip = coalesce(p_ip, '?') and at > now() - interval '1 hour';
+  insert into reset_attempts (ip) values (coalesce(p_ip, '?'));
+  delete from reset_attempts where at < now() - interval '2 days';
+  if n >= 5 then return null; end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then return null; end if;
+  insert into account_security (user_id) values (uid) on conflict (user_id) do nothing;
+  select recovery_email, last_reset_at into rec, last_at from account_security where user_id = uid;
+  if last_at is not null and last_at > now() - interval '10 minutes' then return null; end if;
+  update account_security set last_reset_at = now() where user_id = uid;
+  return jsonb_build_object('id', uid, 'recovery_email', rec);
+end $$;
+-- Sau khi đã đổi mật khẩu và gửi email: bắt người dùng đổi lại ngay khi đăng nhập.
+create or replace function reset_commit(p_user uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update account_security set must_change_password = true where user_id = p_user;
+end $$;
+
+grant execute on function my_security(), set_recovery_email(text), password_changed() to authenticated;
+revoke execute on function reset_prepare(text, text), reset_commit(uuid) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'grant execute on function reset_prepare(text, text), reset_commit(uuid) to service_role';
+  end if;
+end $$;
+
 notify pgrst, 'reload schema';

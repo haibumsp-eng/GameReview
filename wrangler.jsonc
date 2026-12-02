@@ -2,14 +2,21 @@
   // Cloudflare Workers (Static Assets): web tĩnh, không có code chạy phía máy chủ.
   // "name" phải trùng Project name trên Cloudflare.
   "name": "gamereview",
+  // Worker: phục vụ web tĩnh và API quên mật khẩu (/api/forgot-password). Xem worker/index.js.
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   // Bật địa chỉ <tên>.<tài khoản>.workers.dev mỗi lần triển khai.
   "workers_dev": true,
   "preview_urls": false,
   // Khớp với cài đặt trên bảng điều khiển (tắt nhật ký) để Cloudflare không cảnh báo lệch cấu hình.
   "observability": { "enabled": false },
+  // Giữ nguyên các biến (SUPABASE_URL, MAIL_FROM) và Secret đã đặt trên bảng điều khiển Cloudflare khi triển khai.
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Chỉ /api/* chạy code Worker; mọi địa chỉ khác trả thẳng file tĩnh (không tốn lượt Worker).
+    "run_worker_first": ["/api/*"],
     // Mở trực tiếp một địa chỉ bất kỳ vẫn trả về trang chính (app là SPA).
     "not_found_handling": "single-page-application"
   }
