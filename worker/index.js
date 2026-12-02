@@ -11,7 +11,7 @@
  *
  * Biến môi trường (Cloudflare → Workers → gamereview → Settings → Variables and Secrets):
  *   SUPABASE_URL (biến thường), MAIL_FROM (biến thường, vd "GameReview <no-reply@tenmiencuaban.com>"),
- *   SUPABASE_SERVICE_ROLE_KEY (Secret), RESEND_API_KEY (Secret).
+ *   SUPABASE_SERVICE_ROLE_KEY (Secret), RESEND_API_KEY hoặc BREVO_API_KEY (Secret; Brevo không cần domain).
  */
 
 const GENERIC = 'Nếu tài khoản này có email nhận được, mật khẩu mới đã được gửi. Hãy kiểm tra hộp thư (cả thư rác).'
@@ -46,17 +46,30 @@ async function rpc(env, name, body) {
 async function sendMail(env, to, password) {
   const text = `Xin chào,\n\nMật khẩu mới của bạn trên GameReview là:\n\n    ${password}\n\nHãy đăng nhập bằng mật khẩu này, app sẽ yêu cầu bạn đặt lại mật khẩu riêng ngay.\nNếu bạn không yêu cầu, vẫn nên đăng nhập bằng mật khẩu trên rồi đổi mật khẩu của riêng bạn.\n\nKhông chuyển tiếp email này cho ai.`
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5"><p>Xin chào,</p><p>Mật khẩu mới của bạn trên <b>GameReview</b> là:</p><p style="font-size:22px;font-weight:700;letter-spacing:.04em;background:#f3f4f6;padding:12px 16px;border-radius:8px;display:inline-block">${esc(password)}</p><p>Hãy đăng nhập bằng mật khẩu này, app sẽ yêu cầu bạn đặt lại mật khẩu riêng ngay.<br>Nếu bạn không yêu cầu, vẫn nên đăng nhập bằng mật khẩu trên rồi đổi mật khẩu của riêng bạn.</p><p style="color:#6b7280">Không chuyển tiếp email này cho ai.</p></div>`
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: 'Mật khẩu mới của bạn trên GameReview', text, html }),
-  })
+  const subject = 'Mật khẩu mới của bạn trên GameReview'
+  let r
+  if (env.BREVO_API_KEY) {
+    // Brevo: không cần domain, chỉ cần xác minh địa chỉ người gửi. MAIL_FROM dạng "Tên <email@gmail.com>" hoặc "email@gmail.com"
+    const m = /^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/.exec(env.MAIL_FROM)
+    const sender = m ? { name: (m[1] || 'GameReview').trim(), email: m[2].trim() } : { name: 'GameReview', email: env.MAIL_FROM.trim() }
+    r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text, htmlContent: html }),
+    })
+  } else {
+    r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, html }),
+    })
+  }
   if (!r.ok) throw new Error(`gửi email: ${r.status}`)
 }
 
 async function forgot(request, env) {
   if (request.method !== 'POST') return json({ ok: false, message: 'Chỉ nhận yêu cầu POST.' }, 405)
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.RESEND_API_KEY || !env.MAIL_FROM) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !(env.BREVO_API_KEY || env.RESEND_API_KEY) || !env.MAIL_FROM) {
     return json({ ok: false, message: 'Tính năng quên mật khẩu chưa được cấu hình (thiếu biến môi trường trên Cloudflare). Hãy liên hệ quản trị.' }, 503)
   }
   let body
