@@ -35,12 +35,20 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 async function rpc(env, name, body) {
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'content-type': 'application/json' },
+    headers: sbHeaders(env),
     body: JSON.stringify(body),
   })
   if (!r.ok) throw new Error(`rpc ${name}: ${r.status}`)
   const t = await r.text()
   return t ? JSON.parse(t) : null
+}
+
+// Key kiểu mới (sb_secret_...) không phải JWT: chỉ gửi qua header apikey. Key legacy (JWT service_role) gửi thêm Bearer.
+function sbHeaders(env) {
+  const k = env.SUPABASE_SERVICE_ROLE_KEY
+  const h = { apikey: k, 'content-type': 'application/json' }
+  if (!k.startsWith('sb_')) h.authorization = `Bearer ${k}`
+  return h
 }
 
 async function sendMail(env, to, password) {
@@ -89,7 +97,7 @@ async function forgot(request, env) {
     await sendMail(env, to, password)
     const r = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${acc.id}`, {
       method: 'PUT',
-      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'content-type': 'application/json' },
+      headers: sbHeaders(env),
       body: JSON.stringify({ password }),
     })
     if (!r.ok) throw new Error(`đổi mật khẩu: ${r.status}`)
