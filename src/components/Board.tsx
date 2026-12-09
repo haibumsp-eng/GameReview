@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, useSbState, type BestPlayer, type Compare, type TeamTotals } from '../scoreboard/api'
+import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, useSbState, type BestPlayer, type Compare, type Panel, type TeamTotals } from '../scoreboard/api'
 
 /**
  * Bảng tỉ số cho livestream (OBS → Browser Source). Nền trong suốt, không cần đăng nhập.
@@ -53,18 +53,18 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
     return () => clearTimeout(t)
   }, [fx])
 
-  // Bảng so sánh: vào bằng hiệu ứng trượt, ra có hiệu ứng rồi mới gỡ.
-  const wantCompare = st?.panel === 'compare'
-  const [showCompare, setShowCompare] = useState(false)
+  // Bảng so sánh (đội hoặc cầu thủ): trượt lên khi hiện, trượt xuống khi ẩn. Mỗi lúc hiện một bảng.
+  const wantPanel: Panel = st?.panel ?? ''
+  const [shown, setShown] = useState<Panel>('')
   const [leaving, setLeaving] = useState(false)
   useEffect(() => {
-    if (wantCompare) { setShowCompare(true); setLeaving(false); return }
-    if (!showCompare) return
+    if (wantPanel) { setShown(wantPanel); setLeaving(false); return }
+    if (!shown) return
     setLeaving(true)
-    const t = setTimeout(() => { setShowCompare(false); setLeaving(false) }, 450)
+    const t = setTimeout(() => { setShown(''); setLeaving(false) }, 600)
     return () => clearTimeout(t)
-  }, [wantCompare]) // eslint-disable-line react-hooks/exhaustive-deps
-  const compare = useCompare(token, showCompare)
+  }, [wantPanel]) // eslint-disable-line react-hooks/exhaustive-deps
+  const compare = useCompare(token, !!shown)
 
   if (!st) return err ? <div className="obs-err">{err}</div> : null
   const tier = fx ? Math.min(3, fx.pts) : 0
@@ -94,6 +94,9 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   const foulCell = (n: number | undefined, s: 'home' | 'away') =>
     <span className={`nb-fouls ${s} ${n != null && n >= 5 ? 'bonus' : ''}`}>{n != null ? `FOULS ${n}${n >= 5 ? ' · BONUS' : ''}` : ''}</span>
   const fouls = st.fouls
+  const info = { home: hAbbr, away: aAbbr, hc: st.homeColor, ac: st.awayColor }
+  const panelEl = shown === 'compare' ? <TeamPanel key="t" st={info} data={compare} leaving={leaving} pos={pos} />
+    : shown === 'players' ? <PlayerPanel key="p" st={info} data={compare} leaving={leaving} pos={pos} /> : null
 
   return (
     <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
@@ -101,7 +104,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8),
     }}>
       <div ref={innerRef} className={`obs-fit nb-stack ${pos}`} style={{ transform: `translateX(-50%) scale(${scale * fit})`, transformOrigin: pos === 'top' ? 'top center' : 'bottom center' }}>
-        {pos === 'bottom' && showCompare && <ComparePanel st={{ home: hAbbr, away: aAbbr, hc: st.homeColor, ac: st.awayColor }} data={compare} leaving={leaving} pos={pos} />}
+        {pos === 'bottom' && panelEl}
         <div className={`nb ${fx ? `fx${tier} ${fx.side}` : ''}`}>
           <div className="nb-row">
             {side('home')}
@@ -117,7 +120,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
             {foulCell(fouls?.away, 'away')}
           </div>
         </div>
-        {pos === 'top' && showCompare && <ComparePanel st={{ home: hAbbr, away: aAbbr, hc: st.homeColor, ac: st.awayColor }} data={compare} leaving={leaving} pos={pos} />}
+        {pos === 'top' && panelEl}
         {err && <div className="obs-err small">{err}</div>}
       </div>
     </div>
@@ -125,49 +128,104 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
 }
 
 const pct = (m?: number, a?: number) => (a ? `${Math.round(((m ?? 0) / a) * 100)}%` : '–')
+const n0 = (v?: number) => v ?? 0
 
-function ComparePanel({ st, data, leaving, pos }: { st: { home: string; away: string; hc: string; ac: string }; data: Compare | null; leaving: boolean; pos: 'top' | 'bottom' }) {
-  if (!data) return null
-  const h: TeamTotals = data.home ?? {}, a: TeamTotals = data.away ?? {}
-  type Row = { label: string; hv: number; av: number; hs: string; as: string; lowerBetter?: boolean }
-  const n = (v?: number) => v ?? 0
-  const rows: Row[] = [
-    { label: 'ĐIỂM', hv: n(h.pts), av: n(a.pts), hs: String(n(h.pts)), as: String(n(a.pts)) },
-    { label: 'NÉM RỔ', hv: n(h.fga) ? n(h.fgm) / n(h.fga) : 0, av: n(a.fga) ? n(a.fgm) / n(a.fga) : 0, hs: `${n(h.fgm)}/${n(h.fga)} · ${pct(h.fgm, h.fga)}`, as: `${n(a.fgm)}/${n(a.fga)} · ${pct(a.fgm, a.fga)}` },
-    { label: '3 ĐIỂM', hv: n(h.tpa) ? n(h.tpm) / n(h.tpa) : 0, av: n(a.tpa) ? n(a.tpm) / n(a.tpa) : 0, hs: `${n(h.tpm)}/${n(h.tpa)}`, as: `${n(a.tpm)}/${n(a.tpa)}` },
-    { label: 'NÉM PHẠT', hv: n(h.fta) ? n(h.ftm) / n(h.fta) : 0, av: n(a.fta) ? n(a.ftm) / n(a.fta) : 0, hs: `${n(h.ftm)}/${n(h.fta)}`, as: `${n(a.ftm)}/${n(a.fta)}` },
-    { label: 'REBOUND', hv: n(h.reb), av: n(a.reb), hs: String(n(h.reb)), as: String(n(a.reb)) },
-    { label: 'KIẾN TẠO', hv: n(h.ast), av: n(a.ast), hs: String(n(h.ast)), as: String(n(a.ast)) },
-    { label: 'CƯỚP BÓNG', hv: n(h.stl), av: n(a.stl), hs: String(n(h.stl)), as: String(n(a.stl)) },
-    { label: 'CHẮN BÓNG', hv: n(h.blk), av: n(a.blk), hs: String(n(h.blk)), as: String(n(a.blk)) },
-    { label: 'MẤT BÓNG', hv: n(h.tov), av: n(a.tov), hs: String(n(h.tov)), as: String(n(a.tov)), lowerBetter: true },
-  ]
-  const player = (p: BestPlayer | null, s: 'home' | 'away') => p && (
-    <div className={`nc-player ${s}`}>
-      <span className="nc-pno">#{p.number}</span>
-      <span className="nc-pname">{p.name}</span>
-      <span className="nc-pstat"><b>{p.pts}</b> ĐIỂM · <b>{p.reb}</b> REB · <b>{p.ast}</b> AST{p.stl ? <> · <b>{p.stl}</b> STL</> : null}{p.blk ? <> · <b>{p.blk}</b> BLK</> : null}</span>
-    </div>
-  )
+/** Số chạy từ 0 lên giá trị thật (mỗi lần số đổi chạy lại từ số cũ). */
+function Count({ to, delay = 0, fmt }: { to: number; delay?: number; fmt?: (v: number) => string }) {
+  const [v, setV] = useState(0)
+  const from = useRef(0)
+  useEffect(() => {
+    const start = from.current, t0 = performance.now() + delay
+    let raf = 0
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 700))
+      const e = 1 - Math.pow(1 - k, 3)
+      setV(start + (to - start) * e)
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = to
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [to, delay])
+  return <>{fmt ? fmt(v) : Math.round(v)}</>
+}
+
+/** Tiêu đề: từng chữ nảy ra lần lượt. */
+function PopTitle({ text }: { text: string }) {
+  return <b className="nc-title">{Array.from(text).map((c, i) => <span key={i} style={{ ['--k' as string]: i }}>{c === ' ' ? ' ' : c}</span>)}</b>
+}
+
+type Info = { home: string; away: string; hc: string; ac: string }
+type Row = { label: string; hv: number; av: number; hs: string | number; as: string | number; lowerBetter?: boolean; hf?: (v: number) => string; af?: (v: number) => string }
+
+function Rows({ rows, base = 0 }: { rows: Row[]; base?: number }) {
   return (
-    <div className={`nc ${pos} ${leaving ? 'out' : 'in'}`}>
-      <div className="nc-head"><span style={{ color: st.hc }}>{st.home}</span><b>SO SÁNH CHỈ SỐ</b><span style={{ color: st.ac }}>{st.away}</span></div>
+    <>
       {rows.map((r, i) => {
         const tot = r.hv + r.av
         const hw = tot ? (r.hv / tot) * 100 : 50
         const hGood = r.lowerBetter ? r.hv <= r.av : r.hv >= r.av, aGood = r.lowerBetter ? r.av <= r.hv : r.av >= r.hv
+        const d = base + i * 90
         return (
-          <div className="nc-row" key={r.label} style={{ ['--i' as string]: i }}>
-            <span className={`nc-v home ${hGood ? 'lead' : ''}`}>{r.hs}</span>
-            <span className="nc-mid"><span className="nc-label">{r.label}</span>
-              <span className="nc-bar"><i className="home" style={{ width: `${hw}%` }} /><i className="away" style={{ width: `${100 - hw}%` }} /></span></span>
-            <span className={`nc-v away ${aGood ? 'lead' : ''}`}>{r.as}</span>
+          <div className="nc-row" key={r.label} style={{ ['--i' as string]: i, animationDelay: `${d + 250}ms` }}>
+            <span className={`nc-v home ${hGood ? 'lead' : ''}`}><Count to={r.hv} delay={d + 300} fmt={r.hf ?? (() => String(r.hs))} /></span>
+            <span className="nc-mid"><span className="nc-label" style={{ animationDelay: `${d + 300}ms` }}>{r.label}</span>
+              <span className="nc-bar"><i className="home" style={{ width: `${hw}%`, animationDelay: `${d + 350}ms` }} /><i className="away" style={{ width: `${100 - hw}%`, animationDelay: `${d + 350}ms` }} /></span></span>
+            <span className={`nc-v away ${aGood ? 'lead' : ''}`}><Count to={r.av} delay={d + 300} fmt={r.af ?? (() => String(r.as))} /></span>
           </div>
         )
       })}
-      {(data.best?.home || data.best?.away) && (
-        <div className="nc-best"><div className="nc-bhead">CẦU THỦ NỔI BẬT</div>{player(data.best.home, 'home')}{player(data.best.away, 'away')}</div>
-      )}
+    </>
+  )
+}
+
+function Shell({ title, st, leaving, pos, children }: { title: string; st: Info; leaving: boolean; pos: 'top' | 'bottom'; children: React.ReactNode }) {
+  return (
+    <div className={`nc ${pos} ${leaving ? 'out' : 'in'}`}>
+      <div className="nc-head"><span className="nc-t home" style={{ color: st.hc }}>{st.home}</span><PopTitle text={title} /><span className="nc-t away" style={{ color: st.ac }}>{st.away}</span></div>
+      {children}
     </div>
+  )
+}
+
+/** So sánh ĐỘI. */
+function TeamPanel({ st, data, leaving, pos }: { st: Info; data: Compare | null; leaving: boolean; pos: 'top' | 'bottom' }) {
+  if (!data) return null
+  const h: TeamTotals = data.home ?? {}, a: TeamTotals = data.away ?? {}
+  const ratio = (m?: number, x?: number) => (n0(x) ? n0(m) / n0(x) : 0)
+  const rows: Row[] = [
+    { label: 'ĐIỂM', hv: n0(h.pts), av: n0(a.pts), hs: n0(h.pts), as: n0(a.pts) },
+    { label: 'NÉM RỔ', hv: ratio(h.fgm, h.fga), av: ratio(a.fgm, a.fga), hs: '', as: '', hf: () => `${n0(h.fgm)}/${n0(h.fga)} · ${pct(h.fgm, h.fga)}`, af: () => `${n0(a.fgm)}/${n0(a.fga)} · ${pct(a.fgm, a.fga)}` },
+    { label: '3 ĐIỂM', hv: ratio(h.tpm, h.tpa), av: ratio(a.tpm, a.tpa), hs: '', as: '', hf: () => `${n0(h.tpm)}/${n0(h.tpa)}`, af: () => `${n0(a.tpm)}/${n0(a.tpa)}` },
+    { label: 'NÉM PHẠT', hv: ratio(h.ftm, h.fta), av: ratio(a.ftm, a.fta), hs: '', as: '', hf: () => `${n0(h.ftm)}/${n0(h.fta)}`, af: () => `${n0(a.ftm)}/${n0(a.fta)}` },
+    { label: 'REBOUND', hv: n0(h.reb), av: n0(a.reb), hs: n0(h.reb), as: n0(a.reb) },
+    { label: 'KIẾN TẠO', hv: n0(h.ast), av: n0(a.ast), hs: n0(h.ast), as: n0(a.ast) },
+    { label: 'CƯỚP BÓNG', hv: n0(h.stl), av: n0(a.stl), hs: n0(h.stl), as: n0(a.stl) },
+    { label: 'CHẮN BÓNG', hv: n0(h.blk), av: n0(a.blk), hs: n0(h.blk), as: n0(a.blk) },
+    { label: 'MẤT BÓNG', hv: n0(h.tov), av: n0(a.tov), hs: n0(h.tov), as: n0(a.tov), lowerBetter: true },
+  ]
+  return <Shell title="SO SÁNH ĐỘI" st={st} leaving={leaving} pos={pos}><Rows rows={rows} base={250} /></Shell>
+}
+
+/** So sánh CẦU THỦ nổi bật nhất của mỗi đội. */
+function PlayerPanel({ st, data, leaving, pos }: { st: Info; data: Compare | null; leaving: boolean; pos: 'top' | 'bottom' }) {
+  if (!data) return null
+  const hp: BestPlayer | null = data.best?.home ?? null, ap: BestPlayer | null = data.best?.away ?? null
+  const card = (p: BestPlayer | null, s: 'home' | 'away') => (
+    <div className={`np-card ${s}`}>
+      {p ? <>
+        <span className="np-no">#{p.number}</span>
+        <span className="np-name">{p.name}</span>
+        <span className="np-team">{s === 'home' ? st.home : st.away}</span>
+      </> : <span className="np-name np-none">CHƯA CÓ SỐ LIỆU</span>}
+    </div>
+  )
+  const g = (v: (p: BestPlayer) => number) => [hp ? v(hp) : 0, ap ? v(ap) : 0] as const
+  const mk = (label: string, v: (p: BestPlayer) => number, lowerBetter?: boolean): Row => { const [x, y] = g(v); return { label, hv: x, av: y, hs: x, as: y, lowerBetter } }
+  const rows: Row[] = [mk('ĐIỂM', (p) => p.pts), mk('REBOUND', (p) => p.reb), mk('KIẾN TẠO', (p) => p.ast), mk('CƯỚP BÓNG', (p) => p.stl), mk('CHẮN BÓNG', (p) => p.blk), mk('MẤT BÓNG', (p) => p.tov, true)]
+  return (
+    <Shell title="SO SÁNH CẦU THỦ" st={st} leaving={leaving} pos={pos}>
+      <div className="np-cards">{card(hp, 'home')}{card(ap, 'away')}</div>
+      <Rows rows={rows} base={450} />
+    </Shell>
   )
 }

@@ -5,7 +5,7 @@ export interface SbState {
   name: string; league: string; home: string; away: string
   score: { home: number; away: number }
   period: number; periodLen: number; clock: number; running: boolean; canControl: boolean; linked?: boolean
-  homeAbbr?: string; awayAbbr?: string; leagueFont?: string; fouls?: { home: number; away: number } | null; panel?: '' | 'compare'
+  homeAbbr?: string; awayAbbr?: string; leagueFont?: string; fouls?: { home: number; away: number } | null; panel?: Panel
   homeColor: string; awayColor: string; homeLogoV: string; awayLogoV: string
 }
 
@@ -74,7 +74,9 @@ export const rgba = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
 }
 
-export async function sbPanel(token: string, panel: '' | 'compare'): Promise<string> {
+export type Panel = '' | 'compare' | 'players'
+
+export async function sbPanel(token: string, panel: Panel): Promise<string> {
   const { data, error } = await supabase.rpc('sb_panel', { p_token: token, p_panel: panel })
   return error ? error.message : (data as string)
 }

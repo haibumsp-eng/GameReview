@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Logo } from './Logo'
-import { mmss, qLabel, sbAct, sbPanel, useSbState } from '../scoreboard/api'
+import { mmss, qLabel, sbAct, sbPanel, useSbState, type Panel } from '../scoreboard/api'
 
 /**
  * Bảng điều khiển tỉ số + đồng hồ (điện thoại hoặc nhúng trong máy tính). Không đăng nhập, dùng mã điều khiển.
@@ -29,10 +29,10 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
     setSt({ ...st, running: !st.running, clock })
     void act(st.running ? 'stop' : 'start')
   }
-  const togglePanel = async () => {
+  const setPanel = async (kind: Panel) => {
     if (!st) return
     navigator.vibrate?.(20)
-    const next = st.panel === 'compare' ? '' : 'compare'
+    const next: Panel = st.panel === kind ? '' : kind // bấm lại nút đang bật = ẩn
     setSt({ ...st, panel: next })
     const r = await sbPanel(token, next)
     if (r !== 'ok') flash(r)
@@ -65,7 +65,10 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
       {!embedded && <div className="pad-head"><Logo size={22} /><span className="muted pad-title">{st.name}</span></div>}
       {st.linked && <div className="muted small-note" style={{ textAlign: 'center' }}>Điểm lấy từ Live Stats. Ở đây chỉ điều khiển đồng hồ và hiệp của trận.</div>}
       <div className="pad-teams">{teamCol('home')}{teamCol('away')}</div>
-      {st.linked && <button className={`btn ${st.panel === 'compare' ? 'primary' : ''}`} onClick={() => void togglePanel()}>📊 Bảng so sánh chỉ số: {st.panel === 'compare' ? 'ĐANG HIỆN (bấm để ẩn)' : 'bấm để hiện lên livestream'}</button>}
+      {st.linked && <div className="row" style={{ gap: 8 }}>
+        <button className={`btn grow ${st.panel === 'compare' ? 'primary' : ''}`} onClick={() => void setPanel('compare')}>📊 So sánh đội{st.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
+        <button className={`btn grow ${st.panel === 'players' ? 'primary' : ''}`} onClick={() => void setPanel('players')}>🏀 So sánh cầu thủ{st.panel === 'players' ? ' · ĐANG HIỆN' : ''}</button>
+      </div>}
       <div className="pad-clockbox">
         <div className="pad-period">
           <button disabled={st.period <= 1} onClick={() => void act('period', st.period - 1)}>‹</button>

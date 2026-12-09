@@ -1645,4 +1645,22 @@ begin
 end $$;
 grant execute on function sb_panel(text, text) to anon, authenticated;
 
+-- Bảng livestream: tách "so sánh đội" (compare) và "so sánh cầu thủ" (players); mỗi lúc hiện một bảng.
+alter table scoreboards drop constraint if exists scoreboards_text_check;
+alter table scoreboards add constraint scoreboards_text_check check (
+  length(home_abbr) <= 6 and length(away_abbr) <= 6 and league_font ~ '^[A-Za-z0-9 _-]{0,60}$' and panel in ('', 'compare', 'players'));
+
+create or replace function sb_panel(p_token text, p_panel text) returns text
+language plpgsql security definer set search_path = public as $$
+declare s scoreboards;
+begin
+  select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if p_panel not in ('', 'compare', 'players') then return 'Lệnh không hợp lệ.'; end if;
+  if p_panel <> '' and s.game_id is null then return 'Cần nối bảng với trận Live Stats để có số liệu.'; end if;
+  update scoreboards set panel = p_panel where id = s.id;
+  return 'ok';
+end $$;
+grant execute on function sb_panel(text, text) to anon, authenticated;
+
 notify pgrst, 'reload schema';
