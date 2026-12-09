@@ -709,11 +709,12 @@ html.obs, html.obs body, html.obs #root { background: transparent !important; ov
 .nb-stack.bottom { flex-direction: column; }
 .nb { position: relative; color: #fff; filter: drop-shadow(0 6px 14px #0007); }
 .nb-row { display: flex; align-items: stretch; height: 60px; border-radius: 10px 10px 0 0; background: #0b0b0cf0; border: 1.5px solid #ffffff22; border-bottom: 0; }
-.nb-team { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 0; overflow: hidden; min-width: 150px; }
-.nb-team.home { border-radius: 9px 0 0 0; flex-direction: row; padding: 0 0 0 10px; }
-.nb-team.away { border-radius: 0 9px 0 0; flex-direction: row-reverse; padding: 0 0 0 10px; }
+.nb-team { position: relative; display: flex; align-items: center; flex: 1 1 0; overflow: hidden; min-width: 150px; }
+.nb-body { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; }
+.nb-team.home { border-radius: 9px 0 0 0; flex-direction: row; }
+.nb-team.away { border-radius: 0 9px 0 0; flex-direction: row-reverse; }
 /* Viết tắt đội đặt DỌC ở mép ngoài, nền màu đội (như bảng mẫu) */
-.nb-abbr { align-self: stretch; display: flex; align-items: center; justify-content: center; width: 28px; flex: none; writing-mode: vertical-rl; font-stretch: 112%; font-weight: 900; font-size: 15px; letter-spacing: .12em; line-height: 1; white-space: nowrap; }
+.nb-abbr { position: relative; z-index: 3; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 28px; flex: none; writing-mode: vertical-rl; font-stretch: 112%; font-weight: 900; font-size: 15px; letter-spacing: .12em; line-height: 1; white-space: nowrap; }
 .nb-team.home .nb-abbr { order: -1; background: var(--home); color: var(--home-ink); transform: rotate(180deg); }
 .nb-team.away .nb-abbr { background: var(--away); color: var(--away-ink); }
 .nb-logo { width: 50px; height: 50px; margin: 0 2px; object-fit: contain; flex: none; }
@@ -729,17 +730,32 @@ html.obs, html.obs body, html.obs #root { background: transparent !important; ov
 .nb-league { text-align: center; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #fff; white-space: nowrap; padding: 0 12px; }
 .nb-fouls { font-weight: 700; color: #ffffffa0; white-space: nowrap; } .nb-fouls.away { text-align: right; } .nb-fouls.bonus { color: #ff6b5a; }
 /* Hiệu ứng ghi điểm: số cuộn lên · vệt sáng quét qua ô đội · nhãn +N rơi xuống. fx3 (3 điểm) mạnh hơn. */
-.nb-team.fx::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -50%; background: linear-gradient(100deg, transparent, var(--sweep, #ffffff66), transparent); animation: nbsweep .8s ease-out; pointer-events: none; }
-.nb-team.home { --sweep: var(--home-g); } .nb-team.away { --sweep: var(--away-g); }
-.nb-team.fx3::after { animation: nbsweep .9s ease-out, nbsweep .9s ease-out .35s; }
-@keyframes nbsweep { 0% { left: -50%; } 100% { left: 110%; } }
-.nb-team.fx .nb-num { animation: nbroll .42s cubic-bezier(.2, 1.2, .3, 1) both, nbpop .5s ease-out; }
-.nb-team.fx3 .nb-num { animation: nbroll .42s cubic-bezier(.2, 1.2, .3, 1) both, nbpop 1s ease-out; }
-@keyframes nbpop { 0% { text-shadow: 0 0 0 transparent; } 25% { text-shadow: 0 0 18px currentColor; } 100% { text-shadow: 0 0 0 transparent; } }
-.nb-chip { position: absolute; top: -13px; font-size: 14px; font-weight: 900; line-height: 1; padding: 3px 9px; border-radius: 99px; color: #0b0b0c; animation: nbchip 1.3s ease-out both; z-index: 2; }
-.nb-chip.home { left: 14px; background: var(--home); } .nb-chip.away { right: 14px; background: var(--away); }
-.nb-chip.t3 { font-size: 17px; padding: 4px 11px; animation-duration: 2s; }
-@keyframes nbchip { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 18% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
+/* Hiệu ứng ghi điểm: ô logo + "+N" trượt từ MÉP NGOÀI (sau ô viết tắt) vào che ô đội, giữ rồi trượt ra. */
+.nb-fly { position: absolute; top: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 12px; overflow: hidden; font-stretch: 112%; }
+.nb-fly.home { left: 28px; right: 0; background: var(--home); color: var(--home-ink); animation: flyH 1.3s cubic-bezier(.3, 1, .4, 1) both; }
+.nb-fly.away { left: 0; right: 28px; background: var(--away); color: var(--away-ink); animation: flyA 1.3s cubic-bezier(.3, 1, .4, 1) both; }
+.nb-fly-logo { width: 44px; height: 44px; object-fit: contain; padding: 3px; border-radius: 50%; background: #fff; box-sizing: border-box; } .nb-fly-pts { font-size: 36px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+/* 2 điểm: trượt vào, giữ ngắn, trượt ra */
+.nb-fly.t2 { animation-duration: 1.8s; }
+.nb-fly.home.t2 { animation-name: flyH2; } .nb-fly.away.t2 { animation-name: flyA2; }
+/* 3 điểm: nảy nhẹ khi vào, logo xoay, số phóng to, vệt sáng quét, giữ lâu hơn, cả thanh toả sáng */
+.nb-fly.t3 { animation-duration: 2.5s; }
+.nb-fly.home.t3 { animation-name: flyH3; } .nb-fly.away.t3 { animation-name: flyA3; }
+.nb-fly.t3 .nb-fly-pts { font-size: 42px; animation: flypop .7s cubic-bezier(.2, 1.6, .4, 1) .25s both; }
+.nb-fly.t3 .nb-fly-logo { animation: flyspin .7s ease-out .25s both; }
+.nb-fly.t3::after { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; left: -50%; background: linear-gradient(100deg, transparent, #ffffffaa, transparent); animation: flysheen .8s ease-out .5s both; }
+@keyframes flyH { 0% { transform: translateX(-105%); } 25%, 70% { transform: none; } 100% { transform: translateX(-105%); } }
+@keyframes flyA { 0% { transform: translateX(105%); } 25%, 70% { transform: none; } 100% { transform: translateX(105%); } }
+@keyframes flyH2 { 0% { transform: translateX(-105%); } 18%, 74% { transform: none; } 100% { transform: translateX(-105%); } }
+@keyframes flyA2 { 0% { transform: translateX(105%); } 18%, 74% { transform: none; } 100% { transform: translateX(105%); } }
+@keyframes flyH3 { 0% { transform: translateX(-105%); } 12% { transform: translateX(4%); } 17%, 78% { transform: none; } 100% { transform: translateX(-105%); } }
+@keyframes flyA3 { 0% { transform: translateX(105%); } 12% { transform: translateX(-4%); } 17%, 78% { transform: none; } 100% { transform: translateX(105%); } }
+@keyframes flypop { 0% { transform: scale(.4); } 100% { transform: none; } }
+@keyframes flyspin { 0% { transform: rotate(-200deg) scale(.5); } 100% { transform: none; } }
+@keyframes flysheen { 0% { left: -50%; } 100% { left: 120%; } }
+.nb.fx3.home .nb-row { animation: nbglowH 1.6s ease-out; } .nb.fx3.away .nb-row { animation: nbglowA 1.6s ease-out; }
+@keyframes nbglowH { 0%, 15% { box-shadow: 0 0 0 2px var(--home), 0 0 36px 6px var(--home-g); } 100% { box-shadow: none; } }
+@keyframes nbglowA { 0%, 15% { box-shadow: 0 0 0 2px var(--away), 0 0 36px 6px var(--away-g); } 100% { box-shadow: none; } }
 /* Bảng so sánh chỉ số */
 .nc { width: 480px; box-sizing: border-box; padding: 10px 14px 12px; border-radius: 12px; background: #0b0b0cf2; border: 1.5px solid #ffffff22; color: #fff; filter: drop-shadow(0 8px 18px #0008); transform-origin: top center; }
 .nc.bottom { transform-origin: bottom center; }

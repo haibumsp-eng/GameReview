@@ -11,7 +11,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   const { st, err, clock } = useSbState(token, 1000)
   const logos = useSbLogos(token, st)
   const prev = useRef<{ home: number; away: number } | null>(null)
-  // Hiệu ứng ghi điểm: số cuộn lên, vệt sáng quét qua ô đội, nhãn +N rơi xuống. 3 điểm mạnh hơn.
+  // Hiệu ứng ghi điểm: ô logo + "+N" trượt từ mép ngoài vào che ô đội, giữ một lúc rồi trượt ra. 3 điểm nhiều hiệu ứng hơn 2 điểm.
   const [fx, setFx] = useState<{ side: 'home' | 'away'; pts: number; n: number } | null>(null)
   const fxN = useRef(0)
   // Tự thu nhỏ nếu bảng rộng hơn khung OBS (nguồn Browser mặc định chỉ 800×600): không bao giờ bị cắt mép.
@@ -49,7 +49,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   }, [shownH, shownA]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!fx) return
-    const t = setTimeout(() => setFx(null), fx.pts >= 3 ? 2000 : 1300)
+    const t = setTimeout(() => setFx(null), fx.pts >= 3 ? 2500 : fx.pts === 2 ? 1800 : 1300)
     return () => clearTimeout(t)
   }, [fx])
 
@@ -78,8 +78,16 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
     return (
       <div className={`nb-team ${s} ${hit ? `fx fx${tier}` : ''}`} key={`t${s}${hit ? fx!.n : 0}`}>
         <span className="nb-abbr">{abbr}</span>
-        {logo && <img className="nb-logo" src={logo} alt="" />}
-        <span className="nb-score"><span className="nb-num" key={score}>{score}</span></span>
+        <div className="nb-body">
+          {logo && <img className="nb-logo" src={logo} alt="" />}
+          <span className="nb-score"><span className="nb-num" key={score}>{score}</span></span>
+        </div>
+        {hit && (
+          <div className={`nb-fly ${s} t${tier}`}>
+            {logo && <img className="nb-fly-logo" src={logo} alt="" />}
+            <b className="nb-fly-pts">+{fx!.pts}</b>
+          </div>
+        )}
       </div>
     )
   }
@@ -94,7 +102,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
     }}>
       <div ref={innerRef} className={`obs-fit nb-stack ${pos}`} style={{ transform: `translateX(-50%) scale(${scale * fit})`, transformOrigin: pos === 'top' ? 'top center' : 'bottom center' }}>
         {pos === 'bottom' && showCompare && <ComparePanel st={{ home: hAbbr, away: aAbbr, hc: st.homeColor, ac: st.awayColor }} data={compare} leaving={leaving} pos={pos} />}
-        <div className="nb">
+        <div className={`nb ${fx ? `fx${tier} ${fx.side}` : ''}`}>
           <div className="nb-row">
             {side('home')}
             <div className="nb-mid">
@@ -103,7 +111,6 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
             </div>
             {side('away')}
           </div>
-          {fx && <span className={`nb-chip ${fx.side} t${tier}`} key={`c${fx.n}`}>+{fx.pts}</span>}
           <div className="nb-strip">
             {foulCell(fouls?.home, 'home')}
             <span className="nb-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{st.league}</span>
