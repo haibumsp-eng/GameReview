@@ -38,6 +38,7 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
   const nudge = (d: number) => void act('set_clock', Math.max(0, Math.round(clock + d)))
 
   if (!st) return <div className="pad pad-center">{err ? <div className="err">{err}</div> : <div className="muted">Đang tải…</div>}</div>
+  if (st.linked) return <div className="pad pad-center"><div className="err">Bảng đang nối với trận Live Stats nên không sửa tay ở đây. Điểm và đồng hồ lấy từ trận, hãy bấm trong Live Stats.</div></div>
   if (!st.canControl) return <div className="pad pad-center"><div className="err">Đây là mã chỉ xem. Hãy dùng mã điều khiển.</div></div>
 
   const teamCol = (side: 'home' | 'away') => (

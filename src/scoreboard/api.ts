@@ -4,7 +4,7 @@ import { supabase } from '../supabase'
 export interface SbState {
   name: string; league: string; home: string; away: string
   score: { home: number; away: number }
-  period: number; periodLen: number; clock: number; running: boolean; canControl: boolean
+  period: number; periodLen: number; clock: number; running: boolean; canControl: boolean; linked?: boolean
   homeColor: string; awayColor: string; homeLogoV: string; awayLogoV: string
 }
 

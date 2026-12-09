@@ -12,9 +12,9 @@ const SWATCHES = ['#bedf00', '#9aa0ff', '#e5483b', '#ff8a1f', '#ffd23f', '#2ecc7
 
 interface Board {
   id: string; name: string; league: string; home: string; away: string; periodLen: number; controlToken: string; viewToken: string
-  homeColor: string; awayColor: string; homeLogo: string | null; awayLogo: string | null
+  homeColor: string; awayColor: string; homeLogo: string | null; awayLogo: string | null; gameId: string | null
 }
-const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo })
+const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null })
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Trang "Bảng tỉ số": riêng hoàn toàn với mổ băng và Live Stats. */
@@ -64,6 +64,7 @@ export function ScoreboardPage() {
     if (p.awayColor !== undefined) row.away_color = p.awayColor
     if (p.homeLogo !== undefined) row.home_logo = p.homeLogo
     if (p.awayLogo !== undefined) row.away_logo = p.awayLogo
+    if (p.gameId !== undefined) row.game_id = p.gameId
     setBoards((l) => l.map((x) => (x.id === b.id ? { ...x, ...p } : x)))
     const { error } = await supabase.from('scoreboards').update(row).eq('id', b.id)
     if (error) { setErr(error.message); void load() }
@@ -132,6 +133,8 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
           <label>Phút mỗi hiệp<input type="number" min={1} max={60} value={f.mins} onChange={(e) => setF({ ...f, mins: e.target.value })} onBlur={saveMins} /></label>
         </div>
       </div>
+
+      <GameLink b={b} onPatch={onPatch} />
 
       <div className="sb-cols">
         <TeamStyle title={b.home || 'Đội nhà'} color={b.homeColor} logo={b.homeLogo} onColor={(c) => onPatch({ homeColor: c })} onLogo={(l) => onPatch({ homeLogo: l })} />
@@ -218,6 +221,32 @@ function TeamStyle(props: { title: string; color: string; logo: string | null; o
         <input className="sb-color" type="color" value={c} onChange={(e) => setColor(e.target.value)} title="Chọn màu khác" />
       </div>
       <div className="muted small-note">Màu này dùng cho ô điểm, viền đội và hiệu ứng ghi điểm trên bảng.</div>
+    </div>
+  )
+}
+
+/** Nối bảng với một trận Live Stats: điểm, đội, hiệp và đồng hồ lấy từ trận, không cần bấm hai nơi. */
+function GameLink({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) => void }) {
+  const games = useData((s) => s.games)
+  const squads = useData((s) => s.squads)
+  const orgId = useUi((s) => s.orgId)
+  const orgSquads = new Set(squads.filter((q) => q.orgId === orgId).map((q) => q.id))
+  const list = games.filter((g) => orgSquads.has(g.squadId)).sort((a, c) => (c.date || '').localeCompare(a.date || ''))
+  const name = (id: string) => squads.find((q) => q.id === id)?.name ?? ''
+  const label = (g: (typeof games)[number]) => {
+    const h = g.homeName || name(g.squadId), a = g.awayName || (g.awaySquadId ? name(g.awaySquadId) : '')
+    return `${g.date ? g.date + ' · ' : ''}${h && a ? `${h} vs ${a}` : g.title}`
+  }
+  return (
+    <div className="card stack">
+      <b>🔗 Nối với Live Stats</b>
+      <select value={b.gameId ?? ''} onChange={(e) => onPatch({ gameId: e.target.value || null })}>
+        <option value="">Không nối (bảng chạy độc lập, tự bấm điểm)</option>
+        {list.map((g) => <option key={g.id} value={g.id}>{label(g)}</option>)}
+      </select>
+      {b.gameId
+        ? <div className="ok-box">Đang nối: điểm lấy từ các pha ghi điểm bạn bấm trong Live Stats (2 điểm, 3 điểm, ném phạt), tên đội, hiệp và đồng hồ lấy từ chính trận đó. Sửa hoặc xoá một pha thì tỉ số trên livestream đổi theo. Điện thoại điều khiển bảng sẽ bị khoá để khỏi lệch số.</div>
+        : <div className="muted small-note">Chọn trận đang bấm Live Stats để tỉ số trên màn hình livestream tự đổi theo. Đội, hiệp và đồng hồ cũng lấy từ trận.</div>}
     </div>
   )
 }

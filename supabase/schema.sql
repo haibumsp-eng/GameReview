@@ -1411,4 +1411,89 @@ do $$ begin
   end if;
 end $$;
 
+-- ================= Bảng tỉ số livestream nối với Live Stats =================
+-- Bảng có thể "nối" với một trận: điểm = tổng các pha ghi điểm đã bấm trong Live Stats (2PM, 3PM, FTM),
+-- đội, hiệp, đồng hồ lấy từ chính trận đó. Bảng không nối thì chạy độc lập như cũ.
+alter table scoreboards add column if not exists game_id uuid references games on delete set null;
+
+-- Chỉ nối với trận của cùng trung tâm.
+create or replace function sb_check_game() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.game_id is not null and org_of_squad(squad_of_game(new.game_id)) is distinct from new.org_id then
+    raise exception 'Trận này thuộc trung tâm khác.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists scoreboards_check_game on scoreboards;
+create trigger scoreboards_check_game before insert or update of game_id on scoreboards
+  for each row execute function sb_check_game();
+
+create or replace function sb_state(p_token text) returns jsonb
+language plpgsql security definer stable set search_path = public as $$
+declare s scoreboards; g games; c real; hs int; aw int; per int; len int; run boolean; hn text; an text;
+begin
+  select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
+  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của trung tâm đã hết hạn.'); end if;
+  hs := s.home_score; aw := s.away_score; per := s.period; len := s.period_len; hn := s.home_name; an := s.away_name;
+  c := sb_clock_now(s); run := s.clock_running and c > 0;
+  if s.game_id is not null then
+    select * into g from games where id = s.game_id;
+    if g.id is not null then
+      select coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'home'), 0),
+             coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'away'), 0)
+        into hs, aw from stat_events where game_id = g.id;
+      per := coalesce(g.clock_period, 1);
+      len := case when per <= 4 then g.period_len else 300 end;
+      c := coalesce(g.clock_remaining, len)::real;
+      if g.clock_running and g.clock_started_at is not null then
+        c := greatest(0, c - extract(epoch from now() - g.clock_started_at))::real;
+      end if;
+      run := g.clock_running and g.clock_started_at is not null and c > 0;
+      hn := coalesce(nullif(g.home_name, ''), (select name from squads where id = g.squad_id), s.home_name);
+      an := coalesce(nullif(g.away_name, ''), (select name from squads where id = g.away_squad_id), s.away_name);
+    end if;
+  end if;
+  return jsonb_build_object('name', s.name, 'league', s.league, 'home', hn, 'away', an,
+    'score', jsonb_build_object('home', hs, 'away', aw),
+    'period', per, 'periodLen', len, 'clock', c, 'running', run,
+    'homeColor', s.home_color, 'awayColor', s.away_color,
+    'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''),
+    'linked', s.game_id is not null,
+    'canControl', s.control_token = p_token and s.game_id is null);
+end $$;
+grant execute on function sb_state(text) to anon, authenticated;
+
+-- Bảng đang nối với trận thì điện thoại không sửa điểm / đồng hồ được (tránh hai nguồn lệch nhau).
+create or replace function sb_act(p_token text, p_action text, p_arg int default null, p_side text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare s scoreboards; c real; v int;
+begin
+  select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if s.game_id is not null then return 'Bảng đang nối với trận Live Stats: điểm và đồng hồ lấy từ trận, không sửa ở đây.'; end if;
+  c := sb_clock_now(s);
+  if p_action = 'score' then
+    if p_side = 'home' then update scoreboards set home_score = greatest(0, least(999, home_score + coalesce(p_arg, 0))) where id = s.id;
+    elsif p_side = 'away' then update scoreboards set away_score = greatest(0, least(999, away_score + coalesce(p_arg, 0))) where id = s.id;
+    else return 'Sai đội.'; end if;
+  elsif p_action = 'start' then
+    if c <= 0 then return 'Hết giờ hiệp này.'; end if;
+    update scoreboards set clock_running = true, clock_remaining = c, clock_started_at = now() where id = s.id;
+  elsif p_action = 'stop' then
+    update scoreboards set clock_running = false, clock_remaining = c, clock_started_at = null where id = s.id;
+  elsif p_action = 'set_clock' then
+    update scoreboards set clock_remaining = greatest(0, least(coalesce(p_arg, 0), 5999)),
+      clock_started_at = case when clock_running then now() else null end where id = s.id;
+  elsif p_action = 'period' then
+    v := greatest(1, least(coalesce(p_arg, 1), 12));
+    update scoreboards set period = v, clock_running = false, clock_started_at = null,
+      clock_remaining = case when v <= 4 then period_len else least(period_len, 300) end where id = s.id;
+  elsif p_action = 'reset' then
+    update scoreboards set home_score = 0, away_score = 0, period = 1, clock_running = false, clock_started_at = null, clock_remaining = period_len where id = s.id;
+  else return 'Lệnh không hợp lệ.'; end if;
+  return 'ok';
+end $$;
+grant execute on function sb_act(text, text, int, text) to anon, authenticated;
+
 notify pgrst, 'reload schema';
