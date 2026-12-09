@@ -414,8 +414,8 @@ a.btn { text-decoration: none; text-align: center; }
 
 /* ---------- Bàn bấm thống kê ---------- */
 .st-team { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
-.st-team.home { border-left: 3px solid var(--accent); }
-.st-team.away { border-left: 3px solid #9aa0ff; }
+.st-team { --tc: var(--accent); } .st-team.away { --tc: #9aa0ff; }
+.st-team .st-name::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--tc); margin-right: 7px; vertical-align: 1px; }
 .st-team-head { display: flex; align-items: center; justify-content: space-between; }
 .st-name { background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--font-display); font-stretch: 112%; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text); }
 .st-name:hover { color: var(--accent); }
@@ -473,7 +473,9 @@ a.btn { text-decoration: none; text-align: center; }
 .sp-period { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 18px; background: var(--panel-2); border-radius: 8px; padding: 4px 8px; }
 .sp-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sp-team { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.sp-team.home { border-top: 3px solid var(--accent); } .sp-team.away { border-top: 3px solid #9aa0ff; }
+/* Màu đội: chấm tròn trước tên đội thay cho viền trên */
+.sp-team { --tc: var(--accent); } .sp-team.away { --tc: #9aa0ff; }
+.sp-team .sp-name::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--tc); margin-right: 8px; vertical-align: 1px; }
 .sp-team-head { display: flex; justify-content: space-between; align-items: center; }
 .sp-name { background: none; border: 0; cursor: pointer; padding: 0; font-family: var(--font-display); font-stretch: 112%; font-weight: 800; text-transform: uppercase; font-size: 14px; }
 .sp-name:hover:not(:disabled) { color: var(--accent); }
@@ -810,7 +812,8 @@ html.obs, html.obs body, html.obs #root { background: transparent !important; ov
 .pad-title { font-size: 13px; }
 .pad-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pad-team { display: flex; flex-direction: column; align-items: stretch; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
-.pad-team.home { border-top: 4px solid var(--accent); } .pad-team.away { border-top: 4px solid #9aa0ff; }
+.pad-team { --tc: var(--accent); } .pad-team.away { --tc: #9aa0ff; }
+.pad-tname::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--tc); margin-right: 7px; vertical-align: 1px; }
 .pad-tname { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; text-transform: uppercase; font-size: 15px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pad-num { font-family: var(--font-display); font-stretch: 112%; font-weight: 900; font-size: 76px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .pad-team.home .pad-num { color: var(--accent); } .pad-team.away .pad-num { color: #9aa0ff; }
