@@ -245,7 +245,7 @@ function GameLink({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) => vo
         {list.map((g) => <option key={g.id} value={g.id}>{label(g)}</option>)}
       </select>
       {b.gameId
-        ? <div className="ok-box">Đang nối: điểm lấy từ các pha ghi điểm bạn bấm trong Live Stats (2 điểm, 3 điểm, ném phạt), tên đội, hiệp và đồng hồ lấy từ chính trận đó. Sửa hoặc xoá một pha thì tỉ số trên livestream đổi theo. Điện thoại điều khiển bảng sẽ bị khoá để khỏi lệch số.</div>
+        ? <div className="ok-box">Đang nối: điểm lấy từ các pha ghi điểm bạn bấm trong Live Stats (2 điểm, 3 điểm, ném phạt), tên đội, hiệp và đồng hồ lấy từ chính trận đó. Sửa hoặc xoá một pha thì tỉ số trên livestream đổi theo. Phòng live vẫn bấm được ĐỒNG HỒ và HIỆP (trên điện thoại hoặc ô điều khiển bên dưới), đó chính là đồng hồ của trận nên người bấm stats cũng thấy cùng giờ. Nút cộng/trừ điểm bị ẩn.</div>
         : <div className="muted small-note">Chọn trận đang bấm Live Stats để tỉ số trên màn hình livestream tự đổi theo. Đội, hiệp và đồng hồ cũng lấy từ trận.</div>}
     </div>
   )

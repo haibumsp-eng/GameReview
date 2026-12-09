@@ -38,23 +38,23 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
   const nudge = (d: number) => void act('set_clock', Math.max(0, Math.round(clock + d)))
 
   if (!st) return <div className="pad pad-center">{err ? <div className="err">{err}</div> : <div className="muted">Đang tải…</div>}</div>
-  if (st.linked) return <div className="pad pad-center"><div className="err">Bảng đang nối với trận Live Stats nên không sửa tay ở đây. Điểm và đồng hồ lấy từ trận, hãy bấm trong Live Stats.</div></div>
   if (!st.canControl) return <div className="pad pad-center"><div className="err">Đây là mã chỉ xem. Hãy dùng mã điều khiển.</div></div>
 
   const teamCol = (side: 'home' | 'away') => (
     <div className={`pad-team ${side}`}>
       <span className="pad-tname">{side === 'home' ? st.home : st.away}</span>
       <b className="pad-num">{st.score[side]}</b>
-      <div className="pad-pts">
+      {!st.linked && <div className="pad-pts">
         {[1, 2, 3].map((n) => <button key={n} onClick={() => score(side, n)}>+{n}</button>)}
-      </div>
-      <button className="pad-minus" onClick={() => score(side, -1)}>−1</button>
+      </div>}
+      {!st.linked && <button className="pad-minus" onClick={() => score(side, -1)}>−1</button>}
     </div>
   )
 
   return (
     <div className={`pad ${embedded ? 'embedded' : ''}`} style={{ ['--home' as string]: st.homeColor, ['--away' as string]: st.awayColor }}>
       {!embedded && <div className="pad-head"><Logo size={22} /><span className="muted pad-title">{st.name}</span></div>}
+      {st.linked && <div className="muted small-note" style={{ textAlign: 'center' }}>Điểm lấy từ Live Stats. Ở đây chỉ điều khiển đồng hồ và hiệp của trận.</div>}
       <div className="pad-teams">{teamCol('home')}{teamCol('away')}</div>
       <div className="pad-clockbox">
         <div className="pad-period">

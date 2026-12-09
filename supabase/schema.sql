@@ -1460,18 +1460,43 @@ begin
     'homeColor', s.home_color, 'awayColor', s.away_color,
     'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''),
     'linked', s.game_id is not null,
-    'canControl', s.control_token = p_token and s.game_id is null);
+    'canControl', s.control_token = p_token);
 end $$;
 grant execute on function sb_state(text) to anon, authenticated;
 
--- Bảng đang nối với trận thì điện thoại không sửa điểm / đồng hồ được (tránh hai nguồn lệch nhau).
+-- Bảng nối với trận: điện thoại / phòng live chỉ điều khiển đồng hồ + hiệp của trận (điểm lấy từ Live Stats).
 create or replace function sb_act(p_token text, p_action text, p_arg int default null, p_side text default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare s scoreboards; c real; v int;
+declare s scoreboards; g games; c real; v int; glen int; gc real;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
   if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
-  if s.game_id is not null then return 'Bảng đang nối với trận Live Stats: điểm và đồng hồ lấy từ trận, không sửa ở đây.'; end if;
+  if s.game_id is not null then
+    -- Nối với trận: điểm lấy từ Live Stats (không sửa tay). Phòng live chỉ điều khiển ĐỒNG HỒ và HIỆP của chính trận đó,
+    -- nên người bấm stats cũng thấy đúng đồng hồ này.
+    select * into g from games where id = s.game_id for update;
+    if g.id is null then return 'Trận đã nối không còn tồn tại.'; end if;
+    v := coalesce(g.clock_period, 1);
+    glen := case when v <= 4 then g.period_len else 300 end;
+    gc := coalesce(g.clock_remaining, glen)::real;
+    if g.clock_running and g.clock_started_at is not null then gc := greatest(0, gc - extract(epoch from now() - g.clock_started_at))::real; end if;
+    if p_action = 'start' then
+      if gc <= 0 then return 'Hết giờ hiệp này.'; end if;
+      update games set clock_running = true, clock_remaining = gc, clock_started_at = now() where id = g.id;
+    elsif p_action = 'stop' then
+      update games set clock_running = false, clock_remaining = gc, clock_started_at = null where id = g.id;
+    elsif p_action = 'set_clock' then
+      update games set clock_remaining = greatest(0, least(coalesce(p_arg, 0), 5999)),
+        clock_started_at = case when g.clock_running then now() else null end where id = g.id;
+    elsif p_action = 'period' then
+      v := greatest(1, least(coalesce(p_arg, 1), 12));
+      update games set clock_period = v, clock_running = false, clock_started_at = null,
+        clock_remaining = case when v <= 4 then g.period_len else 300 end where id = g.id;
+    elsif p_action in ('score', 'reset') then
+      return 'Bảng đang nối với Live Stats: điểm lấy từ các pha đã bấm, không sửa tay ở đây.';
+    else return 'Lệnh không hợp lệ.'; end if;
+    return 'ok';
+  end if;
   c := sb_clock_now(s);
   if p_action = 'score' then
     if p_side = 'home' then update scoreboards set home_score = greatest(0, least(999, home_score + coalesce(p_arg, 0))) where id = s.id;
