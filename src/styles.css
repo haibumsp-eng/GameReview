@@ -708,22 +708,25 @@ html.obs, html.obs body, html.obs #root { background: transparent !important; ov
 .nb-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .nb-stack.bottom { flex-direction: column; }
 .nb { position: relative; color: #fff; filter: drop-shadow(0 6px 14px #0007); }
-.nb-row { display: flex; align-items: stretch; height: 46px; border-radius: 10px 10px 0 0; background: #0b0b0cf0; border: 1.5px solid #ffffff22; border-bottom: 0; }
-.nb-team { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 12px; overflow: hidden; min-width: 150px; }
-.nb-team.home { border-radius: 9px 0 0 0; border-left: 5px solid var(--home); flex-direction: row; }
-.nb-team.away { border-radius: 0 9px 0 0; border-right: 5px solid var(--away); flex-direction: row-reverse; }
-.nb-abbr { font-stretch: 112%; font-weight: 800; font-size: 19px; letter-spacing: .04em; min-width: 46px; text-align: center; }
-.nb-logo { width: 30px; height: 30px; object-fit: contain; flex: none; }
-.nb-score { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 50px; height: 100%; overflow: hidden; font-stretch: 112%; font-weight: 900; font-size: 32px; font-variant-numeric: tabular-nums; }
+.nb-row { display: flex; align-items: stretch; height: 60px; border-radius: 10px 10px 0 0; background: #0b0b0cf0; border: 1.5px solid #ffffff22; border-bottom: 0; }
+.nb-team { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 0; overflow: hidden; min-width: 150px; }
+.nb-team.home { border-radius: 9px 0 0 0; flex-direction: row; padding: 0 0 0 10px; }
+.nb-team.away { border-radius: 0 9px 0 0; flex-direction: row-reverse; padding: 0 0 0 10px; }
+/* Viết tắt đội đặt DỌC ở mép ngoài, nền màu đội (như bảng mẫu) */
+.nb-abbr { align-self: stretch; display: flex; align-items: center; justify-content: center; width: 28px; flex: none; writing-mode: vertical-rl; font-stretch: 112%; font-weight: 900; font-size: 15px; letter-spacing: .12em; line-height: 1; white-space: nowrap; }
+.nb-team.home .nb-abbr { order: -1; background: var(--home); color: var(--home-ink); transform: rotate(180deg); }
+.nb-team.away .nb-abbr { background: var(--away); color: var(--away-ink); }
+.nb-logo { width: 50px; height: 50px; margin: 0 2px; object-fit: contain; flex: none; }
+.nb-score { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 50px; height: 100%; overflow: hidden; font-stretch: 112%; font-weight: 900; font-size: 38px; font-variant-numeric: tabular-nums; }
 .nb-team.home .nb-score { color: var(--home); } .nb-team.away .nb-score { color: var(--away); }
 .nb-num { display: inline-block; animation: nbroll .42s cubic-bezier(.2, 1.2, .3, 1) both; }
 @keyframes nbroll { 0% { transform: translateY(75%); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .nb-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 0 10px; background: #1b1b20; border-left: 1px solid #ffffff1a; border-right: 1px solid #ffffff1a; }
-.nb-clock { font-size: 22px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.nb-clock { font-size: 24px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .nb-clock.run { color: var(--accent); }
 .nb-q { font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #ffffffb3; margin-top: 2px; }
 .nb-strip { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 20px; padding: 0 10px; background: #15151aee; border: 1.5px solid #ffffff22; border-top: 0; border-radius: 0 0 10px 10px; font-size: 11px; letter-spacing: .12em; }
-.nb-league { text-align: center; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; padding: 0 12px; }
+.nb-league { text-align: center; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #fff; white-space: nowrap; padding: 0 12px; }
 .nb-fouls { font-weight: 700; color: #ffffffa0; white-space: nowrap; } .nb-fouls.away { text-align: right; } .nb-fouls.bonus { color: #ff6b5a; }
 /* Hiệu ứng ghi điểm: số cuộn lên · vệt sáng quét qua ô đội · nhãn +N rơi xuống. fx3 (3 điểm) mạnh hơn. */
 .nb-team.fx::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -50%; background: linear-gradient(100deg, transparent, var(--sweep, #ffffff66), transparent); animation: nbsweep .8s ease-out; pointer-events: none; }
