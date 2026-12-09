@@ -1539,4 +1539,110 @@ drop policy if exists team_styles_write  on team_styles;
 create policy team_styles_read  on team_styles for select to authenticated using (is_org_editor(org_id));
 create policy team_styles_write on team_styles for all to authenticated using (is_org_editor(org_id)) with check (is_org_editor(org_id));
 
+-- ================= Bảng tỉ số kiểu mới: tên viết tắt, font tên giải, lỗi đồng đội, bảng so sánh chỉ số =================
+alter table scoreboards add column if not exists home_abbr text not null default '';
+alter table scoreboards add column if not exists away_abbr text not null default '';
+alter table scoreboards add column if not exists league_font text not null default '';   -- tên font cài sẵn trong máy livestream (vd SVN-Avengance)
+alter table scoreboards add column if not exists panel text not null default '';         -- '' | 'compare': phòng live bật/tắt bảng so sánh
+alter table scoreboards drop constraint if exists scoreboards_text_check;
+alter table scoreboards add constraint scoreboards_text_check check (
+  length(home_abbr) <= 6 and length(away_abbr) <= 6 and league_font ~ '^[A-Za-z0-9 _-]{0,60}$' and panel in ('', 'compare'));
+
+create or replace function sb_state(p_token text) returns jsonb
+language plpgsql security definer stable set search_path = public as $$
+declare s scoreboards; g games; c real; hs int; aw int; per int; len int; run boolean; hn text; an text; fh int; fa int;
+begin
+  select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
+  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của trung tâm đã hết hạn.'); end if;
+  hs := s.home_score; aw := s.away_score; per := s.period; len := s.period_len; hn := s.home_name; an := s.away_name;
+  c := sb_clock_now(s); run := s.clock_running and c > 0;
+  if s.game_id is not null then
+    select * into g from games where id = s.game_id;
+    if g.id is not null then
+      select coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'home'), 0),
+             coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'away'), 0)
+        into hs, aw from stat_events where game_id = g.id;
+      per := coalesce(g.clock_period, 1);
+      len := case when per <= 4 then g.period_len else 300 end;
+      c := coalesce(g.clock_remaining, len)::real;
+      if g.clock_running and g.clock_started_at is not null then
+        c := greatest(0, c - extract(epoch from now() - g.clock_started_at))::real;
+      end if;
+      run := g.clock_running and g.clock_started_at is not null and c > 0;
+      hn := coalesce(nullif(g.home_name, ''), (select name from squads where id = g.squad_id), s.home_name);
+      an := coalesce(nullif(g.away_name, ''), (select name from squads where id = g.away_squad_id), s.away_name);
+      -- Lỗi đồng đội của hiệp hiện tại (Q4 và hiệp phụ cộng dồn, như bảng bấm điện thoại).
+      select count(*) filter (where side = 'home'), count(*) filter (where side = 'away') into fh, fa
+        from stat_events where game_id = g.id and game_player_id is not null and type in ('PF','PFS','PFT','PFU','PFD')
+        and (case when per >= 4 then period >= 4 else period = per end);
+    end if;
+  end if;
+  return jsonb_build_object('name', s.name, 'league', s.league, 'home', hn, 'away', an,
+    'homeAbbr', s.home_abbr, 'awayAbbr', s.away_abbr, 'leagueFont', s.league_font,
+    'score', jsonb_build_object('home', hs, 'away', aw),
+    'period', per, 'periodLen', len, 'clock', c, 'running', run,
+    'homeColor', s.home_color, 'awayColor', s.away_color,
+    'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''),
+    'linked', s.game_id is not null,
+    'fouls', case when fh is null then null else jsonb_build_object('home', fh, 'away', fa) end,
+    'panel', case when s.game_id is not null then s.panel else '' end,
+    'canControl', s.control_token = p_token);
+end $$;
+grant execute on function sb_state(text) to anon, authenticated;
+
+-- So sánh chỉ số 2 đội và cầu thủ nổi bật nhất mỗi đội, lấy từ Live Stats của trận đã nối. Đọc bằng view_token hoặc control_token.
+create or replace function sb_compare(p_token text) returns jsonb
+language plpgsql security definer stable set search_path = public as $$
+declare s scoreboards; res jsonb;
+begin
+  select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
+  if s.id is null or s.game_id is null then return jsonb_build_object('error', 'Bảng chưa nối với trận.'); end if;
+  with ev as (select * from stat_events where game_id = s.game_id),
+  team as (
+    select side,
+      sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end)::int pts,
+      count(*) filter (where type in ('2PM','3PM'))::int fgm, count(*) filter (where type in ('2PM','2PX','3PM','3PX'))::int fga,
+      count(*) filter (where type = '3PM')::int tpm, count(*) filter (where type in ('3PM','3PX'))::int tpa,
+      count(*) filter (where type = 'FTM')::int ftm, count(*) filter (where type in ('FTM','FTX'))::int fta,
+      count(*) filter (where type in ('OREB','DREB'))::int reb, count(*) filter (where type = 'OREB')::int oreb,
+      count(*) filter (where type = 'AST')::int ast, count(*) filter (where type = 'STL')::int stl,
+      count(*) filter (where type = 'BLK')::int blk, count(*) filter (where type = 'TOV')::int tov,
+      count(*) filter (where type in ('PF','PFS','PFT','PFU','PFD') and game_player_id is not null)::int pf
+    from ev group by side),
+  pl as (
+    select p.id, p.side, p.number, p.name,
+      coalesce(sum(case e.type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end), 0)::int pts,
+      count(*) filter (where e.type in ('OREB','DREB'))::int reb, count(*) filter (where e.type = 'AST')::int ast,
+      count(*) filter (where e.type = 'STL')::int stl, count(*) filter (where e.type = 'BLK')::int blk,
+      count(*) filter (where e.type = 'TOV')::int tov,
+      count(*) filter (where e.type in ('2PX','3PX'))::int fgx, count(*) filter (where e.type = 'FTX')::int ftx
+    from game_players p left join ev e on e.game_player_id = p.id where p.game_id = s.game_id group by p.id),
+  best as (
+    select distinct on (side) side, id, number, name, pts, reb, ast, stl, blk, tov
+    from pl order by side, (pts + reb + ast + stl + blk - tov - fgx - ftx) desc, pts desc, number)
+  select jsonb_build_object(
+    'home', coalesce((select to_jsonb(t) - 'side' from team t where side = 'home'), '{}'::jsonb),
+    'away', coalesce((select to_jsonb(t) - 'side' from team t where side = 'away'), '{}'::jsonb),
+    'best', jsonb_build_object(
+      'home', (select to_jsonb(b) - 'side' - 'id' from best b where side = 'home' and (pts + reb + ast + stl + blk) > 0),
+      'away', (select to_jsonb(b) - 'side' - 'id' from best b where side = 'away' and (pts + reb + ast + stl + blk) > 0)))
+  into res;
+  return res;
+end $$;
+grant execute on function sb_compare(text) to anon, authenticated;
+
+-- Phòng live bật / tắt bảng so sánh bằng control_token (cả khi bảng nối trận). Các lệnh khác giữ như cũ.
+create or replace function sb_panel(p_token text, p_panel text) returns text
+language plpgsql security definer set search_path = public as $$
+declare s scoreboards;
+begin
+  select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if p_panel not in ('', 'compare') then return 'Lệnh không hợp lệ.'; end if;
+  if p_panel = 'compare' and s.game_id is null then return 'Cần nối bảng với trận Live Stats để có số liệu so sánh.'; end if;
+  update scoreboards set panel = p_panel where id = s.id;
+  return 'ok';
+end $$;
+grant execute on function sb_panel(text, text) to anon, authenticated;
+
 notify pgrst, 'reload schema';

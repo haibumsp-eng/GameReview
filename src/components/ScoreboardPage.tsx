@@ -13,8 +13,9 @@ const SWATCHES = ['#bedf00', '#9aa0ff', '#e5483b', '#ff8a1f', '#ffd23f', '#2ecc7
 interface Board {
   id: string; name: string; league: string; home: string; away: string; periodLen: number; controlToken: string; viewToken: string
   homeColor: string; awayColor: string; homeLogo: string | null; awayLogo: string | null; gameId: string | null
+  homeAbbr: string; awayAbbr: string; leagueFont: string
 }
-const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null })
+const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null, homeAbbr: r.home_abbr ?? '', awayAbbr: r.away_abbr ?? '', leagueFont: r.league_font ?? '' })
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Trang "Bảng tỉ số": riêng hoàn toàn với mổ băng và Live Stats. */
@@ -65,6 +66,9 @@ export function ScoreboardPage() {
     if (p.homeLogo !== undefined) row.home_logo = p.homeLogo
     if (p.awayLogo !== undefined) row.away_logo = p.awayLogo
     if (p.gameId !== undefined) row.game_id = p.gameId
+    if (p.homeAbbr !== undefined) row.home_abbr = p.homeAbbr
+    if (p.awayAbbr !== undefined) row.away_abbr = p.awayAbbr
+    if (p.leagueFont !== undefined) row.league_font = p.leagueFont
     setBoards((l) => l.map((x) => (x.id === b.id ? { ...x, ...p } : x)))
     const { error } = await supabase.from('scoreboards').update(row).eq('id', b.id)
     if (error) { setErr(error.message); void load() }
@@ -98,7 +102,7 @@ export function ScoreboardPage() {
 }
 
 function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) => void }) {
-  const [f, setF] = useState({ name: b.name, league: b.league, home: b.home, away: b.away, mins: String(Math.round(b.periodLen / 60)) })
+  const [f, setF] = useState({ name: b.name, league: b.league, home: b.home, away: b.away, homeAbbr: b.homeAbbr, awayAbbr: b.awayAbbr, font: b.leagueFont, mins: String(Math.round(b.periodLen / 60)) })
   const [qr, setQr] = useState('')
   const [pos, setPos] = useState<'top' | 'bottom'>('top')
   const [scale, setScale] = useState(1)
@@ -110,7 +114,12 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
 
   useEffect(() => { void QRCode.toDataURL(padUrl, { width: 260, margin: 1, errorCorrectionLevel: 'M' }).then(setQr) }, [padUrl])
   const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(''), 1500) })
-  const save = (k: 'name' | 'league' | 'home' | 'away') => { if (f[k] !== b[k]) onPatch({ [k]: f[k].trim() } as Partial<Board>) }
+  const save = (k: 'name' | 'league' | 'home' | 'away' | 'homeAbbr' | 'awayAbbr') => { if (f[k] !== b[k]) onPatch({ [k]: f[k].trim() } as Partial<Board>) }
+  const saveFont = (v: string) => {
+    const font = v.trim()
+    if (font && !/^[A-Za-z0-9 _-]{1,60}$/.test(font)) return
+    setF((x) => ({ ...x, font })); if (font !== b.leagueFont) onPatch({ leagueFont: font })
+  }
   const saveMins = () => {
     const m = Math.max(1, Math.min(60, Math.round(+f.mins || 10)))
     setF((x) => ({ ...x, mins: String(m) }))
@@ -130,6 +139,11 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
           <label>Tên giải (hiện trên bảng)<input placeholder="vd: Giải Bóng Rổ Học Sinh" value={f.league} onChange={(e) => setF({ ...f, league: e.target.value })} onBlur={() => save('league')} /></label>
           <label>Đội nhà<input value={f.home} onChange={(e) => setF({ ...f, home: e.target.value })} onBlur={() => save('home')} /></label>
           <label>Đội khách<input value={f.away} onChange={(e) => setF({ ...f, away: e.target.value })} onBlur={() => save('away')} /></label>
+          <label>Viết tắt đội nhà (hiện trên bảng)<input maxLength={6} placeholder="vd: SAT" value={f.homeAbbr} onChange={(e) => setF({ ...f, homeAbbr: e.target.value })} onBlur={() => save('homeAbbr')} /></label>
+          <label>Viết tắt đội khách<input maxLength={6} placeholder="vd: NEP" value={f.awayAbbr} onChange={(e) => setF({ ...f, awayAbbr: e.target.value })} onBlur={() => save('awayAbbr')} /></label>
+          <label>Font tên giải (đã cài trong máy livestream)
+            <div className="row"><input placeholder="để trống = font mặc định" value={f.font} onChange={(e) => setF({ ...f, font: e.target.value })} onBlur={() => saveFont(f.font)} />
+              <button className="btn sm" type="button" onClick={() => saveFont('SVN-Avengance')}>Font JET</button></div></label>
           <label>Phút mỗi hiệp<input type="number" min={1} max={60} value={f.mins} onChange={(e) => setF({ ...f, mins: e.target.value })} onBlur={saveMins} /></label>
         </div>
       </div>

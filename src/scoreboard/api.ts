@@ -5,6 +5,7 @@ export interface SbState {
   name: string; league: string; home: string; away: string
   score: { home: number; away: number }
   period: number; periodLen: number; clock: number; running: boolean; canControl: boolean; linked?: boolean
+  homeAbbr?: string; awayAbbr?: string; leagueFont?: string; fouls?: { home: number; away: number } | null; panel?: '' | 'compare'
   homeColor: string; awayColor: string; homeLogoV: string; awayLogoV: string
 }
 
@@ -72,3 +73,41 @@ export const rgba = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16)
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
 }
+
+export async function sbPanel(token: string, panel: '' | 'compare'): Promise<string> {
+  const { data, error } = await supabase.rpc('sb_panel', { p_token: token, p_panel: panel })
+  return error ? error.message : (data as string)
+}
+
+export interface TeamTotals { pts?: number; fgm?: number; fga?: number; tpm?: number; tpa?: number; ftm?: number; fta?: number; reb?: number; oreb?: number; ast?: number; stl?: number; blk?: number; tov?: number; pf?: number }
+export interface BestPlayer { number: number; name: string; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number }
+export interface Compare { home: TeamTotals; away: TeamTotals; best: { home: BestPlayer | null; away: BestPlayer | null } }
+
+/** Số liệu so sánh 2 đội (chỉ hỏi khi bảng đang hiện). */
+export function useCompare(token: string, active: boolean) {
+  const [data, setData] = useState<Compare | null>(null)
+  useEffect(() => {
+    if (!active) return
+    let live = true
+    const load = async () => {
+      const { data: d, error } = await supabase.rpc('sb_compare', { p_token: token })
+      if (live && !error && d && !(d as { error?: string }).error) setData(d as Compare)
+    }
+    void load()
+    const iv = setInterval(() => { void load() }, 3000)
+    return () => { live = false; clearInterval(iv) }
+  }, [token, active])
+  return data
+}
+
+/** Tên viết tắt hiển thị: lấy từ ô "viết tắt" nếu có, không thì rút từ tên đội (tối đa 4 ký tự). */
+export function abbrOf(name: string, set?: string): string {
+  if (set && set.trim()) return set.trim().toUpperCase().slice(0, 6)
+  const plain = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd')
+  const words = plain.split(/[^A-Za-z0-9]+/).filter(Boolean)
+  const w = words.length > 1 ? words[words.length - 1] : words[0] ?? ''
+  return w.toUpperCase().slice(0, 4)
+}
+
+/** Chỉ nhận tên font gồm chữ, số, khoảng trắng, gạch (khớp ràng buộc ở cơ sở dữ liệu). */
+export const safeFont = (f: string | undefined) => (f && /^[A-Za-z0-9 _-]{1,60}$/.test(f) ? f : '')

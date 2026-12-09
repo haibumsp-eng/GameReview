@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Logo } from './Logo'
-import { mmss, qLabel, sbAct, useSbState } from '../scoreboard/api'
+import { mmss, qLabel, sbAct, sbPanel, useSbState } from '../scoreboard/api'
 
 /**
  * Bảng điều khiển tỉ số + đồng hồ (điện thoại hoặc nhúng trong máy tính). Không đăng nhập, dùng mã điều khiển.
@@ -29,6 +29,15 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
     setSt({ ...st, running: !st.running, clock })
     void act(st.running ? 'stop' : 'start')
   }
+  const togglePanel = async () => {
+    if (!st) return
+    navigator.vibrate?.(20)
+    const next = st.panel === 'compare' ? '' : 'compare'
+    setSt({ ...st, panel: next })
+    const r = await sbPanel(token, next)
+    if (r !== 'ok') flash(r)
+    await reload()
+  }
   const saveEdit = () => {
     const m = edit?.trim().match(/^(\d{1,2}):(\d{2})$/) ?? edit?.trim().match(/^(\d{1,2})$/)
     if (!m) return flash('Nhập dạng 7:32')
@@ -56,6 +65,7 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
       {!embedded && <div className="pad-head"><Logo size={22} /><span className="muted pad-title">{st.name}</span></div>}
       {st.linked && <div className="muted small-note" style={{ textAlign: 'center' }}>Điểm lấy từ Live Stats. Ở đây chỉ điều khiển đồng hồ và hiệp của trận.</div>}
       <div className="pad-teams">{teamCol('home')}{teamCol('away')}</div>
+      {st.linked && <button className={`btn ${st.panel === 'compare' ? 'primary' : ''}`} onClick={() => void togglePanel()}>📊 Bảng so sánh chỉ số: {st.panel === 'compare' ? 'ĐANG HIỆN (bấm để ẩn)' : 'bấm để hiện lên livestream'}</button>}
       <div className="pad-clockbox">
         <div className="pad-period">
           <button disabled={st.period <= 1} onClick={() => void act('period', st.period - 1)}>‹</button>
