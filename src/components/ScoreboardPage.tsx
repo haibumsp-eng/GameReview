@@ -7,6 +7,7 @@ import { confirmDialog, promptDialog } from '../lib/dialog'
 import { BoardOverlay } from './Board'
 import { ScorePad } from './ScorePad'
 import { fileToLogo } from '../scoreboard/image'
+import { sbPanel, useSbState } from '../scoreboard/api'
 
 const SWATCHES = ['#bedf00', '#9aa0ff', '#e5483b', '#ff8a1f', '#ffd23f', '#2ecc71', '#2f80ff', '#ff5fa2', '#f2f2f2', '#1f1f23']
 
@@ -108,6 +109,16 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
   const [scale, setScale] = useState(1)
   const [bonus, setBonus] = useState({ home: 0, away: 0 })
   const [copied, setCopied] = useState('')
+  // Bật / tắt bảng so sánh chỉ số ngay tại phần set up live (cùng nút với trang điều khiển điện thoại).
+  const { st: live, reload: reloadLive, setSt: setLive } = useSbState(b.viewToken, 1500)
+  const [panelMsg, setPanelMsg] = useState('')
+  const togglePanel = async () => {
+    const next = live?.panel === 'compare' ? '' : 'compare'
+    setLive((x) => (x ? { ...x, panel: next } : x))
+    const r = await sbPanel(b.controlToken, next)
+    setPanelMsg(r === 'ok' ? '' : r); await reloadLive()
+  }
+  const compareOn = live?.panel === 'compare'
   const base = `${location.origin}${location.pathname}`
   const padUrl = `${base}#scorepad=${b.controlToken}`
   const obsUrl = `${base}#board=${b.viewToken}${pos === 'bottom' ? '&pos=bottom' : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
@@ -175,7 +186,12 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
         <div className="sb-obs">
           <div className="stack">
             <div className="obs-preview" title="Xem trước (nền xanh giả làm hình video)">
-              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} /></div>
+              <div className={`obs-stage ${compareOn ? 'tall' : ''}`}><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} /></div>
+            </div>
+            <div className="row wrap">
+              <button className={`btn sm ${compareOn ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void togglePanel()}>📊 Bảng so sánh chỉ số: {compareOn ? 'ĐANG HIỆN · bấm để ẩn' : 'bấm để hiện'}</button>
+              {!b.gameId && <span className="muted small-note">Cần nối với trận Live Stats (khung 🔗 ở trên) để có số liệu.</span>}
+              {panelMsg && <span className="err small-note">{panelMsg}</span>}
             </div>
             <div className="row wrap">
               <span className="muted small-note">Thử hiệu ứng</span>
