@@ -20,14 +20,20 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   const [fit, setFit] = useState(1)
   useLayoutEffect(() => {
     const measure = () => {
-      const w = wrapRef.current?.clientWidth, i = innerRef.current?.offsetWidth
-      if (w && i) setFit(Math.min(1, (w - 24) / (i * scale)))
+      const w = wrapRef.current?.clientWidth, i = innerRef.current?.offsetWidth, ih = innerRef.current?.offsetHeight
+      const H = inline ? wrapRef.current?.parentElement?.clientHeight : window.innerHeight
+      if (w && i) {
+        const fw = (w - 24) / (i * scale)
+        const fh = H && ih ? (H - 24) / (ih * scale) : 1
+        setFit(Math.min(1, fw, fh)) // vừa cả chiều ngang lẫn chiều dọc khung: bảng to (so sánh) không bị cắt
+      }
     }
     measure()
     const ro = new ResizeObserver(measure)
     if (wrapRef.current) ro.observe(wrapRef.current)
     if (innerRef.current) ro.observe(innerRef.current)
-    return () => ro.disconnect()
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [scale, !!st]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -94,7 +100,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   const foulCell = (n: number | undefined, s: 'home' | 'away') =>
     <span className={`nb-fouls ${s} ${n != null && n >= 5 ? 'bonus' : ''}`}>{n != null ? `FOULS ${n}${n >= 5 ? ' · BONUS' : ''}` : ''}</span>
   const fouls = st.fouls
-  const info = { home: hAbbr, away: aAbbr, hc: st.homeColor, ac: st.awayColor }
+  const info: Info = { home: st.home, away: st.away, hc: st.homeColor, ac: st.awayColor, hl: logos.home, al: logos.away }
   const panelEl = shown === 'compare' ? <TeamPanel key="t" st={info} data={compare} leaving={leaving} pos={pos} />
     : shown === 'players' ? <PlayerPanel key="p" st={info} data={compare} leaving={leaving} pos={pos} /> : null
 
@@ -154,7 +160,7 @@ function PopTitle({ text }: { text: string }) {
   return <b className="nc-title">{Array.from(text).map((c, i) => <span key={i} style={{ ['--k' as string]: i }}>{c === ' ' ? ' ' : c}</span>)}</b>
 }
 
-type Info = { home: string; away: string; hc: string; ac: string }
+type Info = { home: string; away: string; hc: string; ac: string; hl: string | null; al: string | null }
 type Row = { label: string; hv: number; av: number; hs: string | number; as: string | number; lowerBetter?: boolean; hf?: (v: number) => string; af?: (v: number) => string }
 
 function Rows({ rows, base = 0 }: { rows: Row[]; base?: number }) {
@@ -181,7 +187,11 @@ function Rows({ rows, base = 0 }: { rows: Row[]; base?: number }) {
 function Shell({ title, st, leaving, pos, children }: { title: string; st: Info; leaving: boolean; pos: 'top' | 'bottom'; children: React.ReactNode }) {
   return (
     <div className={`nc ${pos} ${leaving ? 'out' : 'in'}`}>
-      <div className="nc-head"><span className="nc-t home" style={{ color: st.hc }}>{st.home}</span><PopTitle text={title} /><span className="nc-t away" style={{ color: st.ac }}>{st.away}</span></div>
+      <div className="nc-head">
+        <span className="nc-t home">{st.hl && <img src={st.hl} alt="" />}<span className="nc-tn" style={{ color: st.hc }}>{st.home}</span></span>
+        <PopTitle text={title} />
+        <span className="nc-t away"><span className="nc-tn" style={{ color: st.ac }}>{st.away}</span>{st.al && <img src={st.al} alt="" />}</span>
+      </div>
       {children}
     </div>
   )
@@ -215,7 +225,7 @@ function PlayerPanel({ st, data, leaving, pos }: { st: Info; data: Compare | nul
       {p ? <>
         <span className="np-no">#{p.number}</span>
         <span className="np-name">{p.name}</span>
-        <span className="np-team">{s === 'home' ? st.home : st.away}</span>
+        <span className="np-team">{(s === 'home' ? st.hl : st.al) && <img src={(s === 'home' ? st.hl : st.al)!} alt="" />}{s === 'home' ? st.home : st.away}</span>
       </> : <span className="np-name np-none">CHƯA CÓ SỐ LIỆU</span>}
     </div>
   )

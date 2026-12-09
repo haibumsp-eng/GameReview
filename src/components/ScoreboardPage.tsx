@@ -186,7 +186,7 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
         <div className="sb-obs">
           <div className="stack">
             <div className="obs-preview" title="Xem trước (nền xanh giả làm hình video)">
-              <div className={`obs-stage ${compareOn ? 'tall' : ''}`}><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} /></div>
+              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} /></div>
             </div>
             <div className="row wrap">
               <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>

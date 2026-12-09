@@ -759,45 +759,48 @@ html.obs, html.obs body, html.obs #root { background: transparent !important; ov
 @keyframes nbglowH { 0%, 15% { box-shadow: 0 0 0 2px var(--home), 0 0 36px 6px var(--home-g); } 100% { box-shadow: none; } }
 @keyframes nbglowA { 0%, 15% { box-shadow: 0 0 0 2px var(--away), 0 0 36px 6px var(--away-g); } 100% { box-shadow: none; } }
 /* Bảng so sánh (đội / cầu thủ): trượt lên, chữ nảy, số chạy, thanh chạy */
-.nc { width: 0; min-width: 100%; box-sizing: border-box; padding: 10px 14px 14px; border-radius: 12px; background: #0b0b0cf4; border: 1.5px solid #ffffff22; color: #fff; filter: drop-shadow(0 8px 18px #0008); overflow: hidden; }
+.nc { zoom: 1.25; width: 820px; box-sizing: border-box; padding: 22px 30px 28px; border-radius: 20px; background: #0b0b0cf4; border: 1.5px solid #ffffff22; color: #fff; filter: drop-shadow(0 8px 18px #0008); overflow: hidden; }
 .nc.in { animation: ncup .65s cubic-bezier(.2, 1, .3, 1) both; }
 .nc.out { animation: ncdown .5s cubic-bezier(.5, 0, .9, .4) both; }
-@keyframes ncup { 0% { opacity: 0; transform: translateY(80px); clip-path: inset(100% 0 0 0 round 12px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 12px); } }
-@keyframes ncdown { 0% { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 12px); } 100% { opacity: 0; transform: translateY(60px); clip-path: inset(100% 0 0 0 round 12px); } }
-.nc-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 8px; }
-.nc-t { font-size: 18px; font-weight: 900; letter-spacing: .06em; }
-.nc-t.home { animation: ncfromL .55s cubic-bezier(.2, 1, .3, 1) .15s both; } .nc-t.away { text-align: right; animation: ncfromR .55s cubic-bezier(.2, 1, .3, 1) .15s both; }
+@keyframes ncup { 0% { opacity: 0; transform: translateY(80px); clip-path: inset(100% 0 0 0 round 20px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 20px); } }
+@keyframes ncdown { 0% { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 20px); } 100% { opacity: 0; transform: translateY(60px); clip-path: inset(100% 0 0 0 round 20px); } }
+.nc-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin-bottom: 16px; }
+.nc-t { display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
+.nc-t img { width: 68px; height: 68px; object-fit: contain; flex: none; }
+.nc-t.away { justify-content: flex-end; text-align: right; }
+.nc-t.home { animation: ncfromL .55s cubic-bezier(.2, 1, .3, 1) .15s both; } .nc-t.away { animation: ncfromR .55s cubic-bezier(.2, 1, .3, 1) .15s both; }
 @keyframes ncfromL { 0% { opacity: 0; transform: translateX(-40px); } 100% { opacity: 1; transform: none; } }
 @keyframes ncfromR { 0% { opacity: 0; transform: translateX(40px); } 100% { opacity: 1; transform: none; } }
-.nc-title { display: inline-flex; font-size: 12px; letter-spacing: .2em; color: #ffffffc0; }
+.nc-title { display: inline-flex; font-size: 17px; letter-spacing: .22em; color: #ffffffc8; }
 .nc-title span { display: inline-block; animation: ncpop .5s cubic-bezier(.2, 1.7, .4, 1) both; animation-delay: calc(var(--k) * 28ms + 250ms); }
 @keyframes ncpop { 0% { opacity: 0; transform: scale(.2) translateY(8px); } 100% { opacity: 1; transform: none; } }
-.nc-row { display: grid; grid-template-columns: 92px 1fr 92px; align-items: center; gap: 8px; padding: 3px 0; animation: ncrow .45s cubic-bezier(.2, 1, .3, 1) both; }
+.nc-row { display: grid; grid-template-columns: 170px 1fr 170px; align-items: center; gap: 14px; padding: 7px 0; animation: ncrow .45s cubic-bezier(.2, 1, .3, 1) both; }
 @keyframes ncrow { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: none; } }
-.nc-v { white-space: nowrap; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffffffb0; } .nc-v.away { text-align: right; } .nc-v.lead { color: #fff; font-size: 15px; }
-.nc-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.nc-label { font-size: 10px; font-weight: 700; letter-spacing: .16em; color: #ffffff90; animation: ncpop .45s cubic-bezier(.2, 1.7, .4, 1) both; }
-.nc-bar { display: flex; width: 100%; height: 6px; gap: 2px; border-radius: 3px; overflow: hidden; background: #ffffff0f; }
+.nc-v { white-space: nowrap; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffffffb0; } .nc-v.away { text-align: right; } .nc-v.lead { color: #fff; font-size: 27px; }
+.nc-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.nc-label { font-size: 14px; font-weight: 700; letter-spacing: .18em; color: #ffffff90; animation: ncpop .45s cubic-bezier(.2, 1.7, .4, 1) both; }
+.nc-bar { display: flex; width: 100%; height: 12px; gap: 3px; border-radius: 6px; overflow: hidden; background: #ffffff0f; }
 .nc-bar i { display: block; height: 100%; transform: scaleX(0); animation: ncbar .9s cubic-bezier(.2, .9, .3, 1) both; transition: width .6s ease; }
 .nc-bar i.home { background: var(--home); transform-origin: left; } .nc-bar i.away { background: var(--away); transform-origin: right; }
 @keyframes ncbar { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
 /* So sánh cầu thủ */
-.np-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 10px; }
-.np-card { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #ffffff0d; overflow: hidden; }
+.np-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 20px; }
+.np-card { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 16px; align-items: center; padding: 18px 22px; border-radius: 16px; background: #ffffff0d; overflow: hidden; }
 .np-card.home { border-left: 0; animation: ncfromL .6s cubic-bezier(.2, 1, .3, 1) .35s both; }
 .np-card.away { animation: ncfromR .6s cubic-bezier(.2, 1, .3, 1) .35s both; direction: rtl; }
 .np-card.away > * { direction: ltr; text-align: right; }
-.np-card::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--home); transform-origin: left; animation: ncbar .8s cubic-bezier(.2, .9, .3, 1) .7s both; }
+.np-card::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--home); transform-origin: left; animation: ncbar .8s cubic-bezier(.2, .9, .3, 1) .7s both; }
 .np-card.away::before { background: var(--away); transform-origin: right; }
-.np-no { grid-row: 1 / span 2; font-size: 38px; font-weight: 900; line-height: 1; color: var(--home); animation: ncpop .6s cubic-bezier(.2, 1.7, .4, 1) .6s both; } .np-card.away .np-no { color: var(--away); }
-.np-name { font-weight: 800; font-size: 15px; letter-spacing: .03em; text-transform: uppercase; line-height: 1.1; animation: ncpop .5s cubic-bezier(.2, 1.7, .4, 1) .7s both; }
-.np-team { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #ffffff90; }
-.np-none { grid-column: 1 / -1; color: #ffffff70; font-size: 12px; text-align: center !important; }
+.np-no { grid-row: 1 / span 2; font-size: 72px; font-weight: 900; line-height: 1; color: var(--home); animation: ncpop .6s cubic-bezier(.2, 1.7, .4, 1) .6s both; } .np-card.away .np-no { color: var(--away); }
+.np-name { font-weight: 800; font-size: 26px; letter-spacing: .03em; text-transform: uppercase; line-height: 1.1; animation: ncpop .5s cubic-bezier(.2, 1.7, .4, 1) .7s both; }
+.np-team { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ffffffa0; }
+.np-card.away .np-team { justify-content: flex-end; }
+.np-team img { width: 26px; height: 26px; object-fit: contain; }
+.np-none { grid-column: 1 / -1; color: #ffffff70; font-size: 16px; text-align: center !important; }
 
 /* Xem trước bảng tỉ số ngay trong app */
 .obs-preview { border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); }
 .obs-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, #2e7d4f, #12304a); }
-.obs-stage.tall { aspect-ratio: 4 / 5; }
 .obs-stage::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #ffffff0d 0 2px, transparent 2px 60px); pointer-events: none; }
 .obs-wrap.inline { position: absolute; }
 .obs-wrap.inline.top { top: 10px; } .obs-wrap.inline.bottom { bottom: 10px; }
