@@ -137,8 +137,8 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
       <GameLink b={b} onPatch={onPatch} />
 
       <div className="sb-cols">
-        <TeamStyle title={b.home || 'Đội nhà'} color={b.homeColor} logo={b.homeLogo} onColor={(c) => onPatch({ homeColor: c })} onLogo={(l) => onPatch({ homeLogo: l })} />
-        <TeamStyle title={b.away || 'Đội khách'} color={b.awayColor} logo={b.awayLogo} onColor={(c) => onPatch({ awayColor: c })} onLogo={(l) => onPatch({ awayLogo: l })} />
+        <TeamStyle title={b.home || 'Đội nhà'} teamName={b.home} color={b.homeColor} logo={b.homeLogo} onColor={(c) => onPatch({ homeColor: c })} onLogo={(l) => onPatch({ homeLogo: l })} onApply={(c, l) => onPatch({ homeColor: c, homeLogo: l })} />
+        <TeamStyle title={b.away || 'Đội khách'} teamName={b.away} color={b.awayColor} logo={b.awayLogo} onColor={(c) => onPatch({ awayColor: c })} onLogo={(l) => onPatch({ awayLogo: l })} onApply={(c, l) => onPatch({ awayColor: c, awayLogo: l })} />
       </div>
 
       <div className="sb-cols">
@@ -193,7 +193,27 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
   )
 }
 
-function TeamStyle(props: { title: string; color: string; logo: string | null; onColor: (c: string) => void; onLogo: (l: string | null) => void }) {
+interface SavedTeam { id: string; name: string; color: string; logo: string | null }
+
+function TeamStyle(props: { title: string; teamName: string; color: string; logo: string | null; onColor: (c: string) => void; onLogo: (l: string | null) => void; onApply: (c: string, l: string | null) => void }) {
+  const orgId = useUi((s) => s.orgId)
+  const [saved, setSaved] = useState<SavedTeam[]>([])
+  const [note, setNote] = useState('')
+  const loadSaved = useCallback(async () => {
+    if (!orgId) return
+    const { data } = await supabase.from('team_styles').select('id,name,color,logo').eq('org_id', orgId).order('name')
+    setSaved((data ?? []) as SavedTeam[])
+  }, [orgId])
+  useEffect(() => { void loadSaved() }, [loadSaved])
+  const saveTeam = async () => {
+    const name = props.teamName.trim()
+    if (!name) return setNote('Hãy nhập tên đội ở phần Thông tin hiển thị trước.')
+    const old = saved.find((t) => t.name.toLowerCase() === name.toLowerCase())
+    const row = { org_id: orgId, name, color: props.color, logo: props.logo }
+    const { error } = old ? await supabase.from('team_styles').update(row).eq('id', old.id) : await supabase.from('team_styles').insert(row)
+    if (error) return setNote(error.message)
+    setNote(`Đã lưu "${name}".`); void loadSaved()
+  }
   const [err, setErr] = useState('')
   const [c, setC] = useState(props.color)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -210,6 +230,14 @@ function TeamStyle(props: { title: string; color: string; logo: string | null; o
   return (
     <div className="card sb-team">
       <b>{props.title}: logo và màu áo</b>
+      <div className="row">
+        <select style={{ flex: 1 }} value="" onChange={(e) => { const t = saved.find((x) => x.id === e.target.value); if (t) { props.onApply(t.color, t.logo); setNote(`Đã áp dụng "${t.name}".`) } }}>
+          <option value="">{saved.length ? 'Chọn đội đã lưu…' : 'Chưa có đội nào được lưu'}</option>
+          {saved.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+        <button className="btn sm" onClick={() => void saveTeam()} title="Lưu logo + màu này theo tên đội để dùng lại">💾 Lưu đội này</button>
+      </div>
+      {note && <div className="muted small-note">{note}</div>}
       <div className="sb-logo-row">
         <div className="sb-logo">{props.logo ? <img src={props.logo} alt="" /> : 'Chưa có logo'}</div>
         <label className="btn sm">Chọn ảnh…<input type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} /></label>

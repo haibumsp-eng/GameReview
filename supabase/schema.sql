@@ -1521,4 +1521,22 @@ begin
 end $$;
 grant execute on function sb_act(text, text, int, text) to anon, authenticated;
 
+-- Thư viện logo + màu áo của đội, lưu một lần dùng cho mọi bảng tỉ số của trung tâm.
+create table if not exists team_styles (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references orgs on delete cascade,
+  name text not null,
+  color text not null default '#bedf00',
+  logo text,
+  created_at timestamptz default now()
+);
+create unique index if not exists team_styles_org_name_idx on team_styles (org_id, lower(name));
+alter table team_styles enable row level security;
+alter table team_styles drop constraint if exists team_styles_check;
+alter table team_styles add constraint team_styles_check check (color ~ '^#[0-9a-fA-F]{6}$' and coalesce(length(logo), 0) < 200000);
+drop policy if exists team_styles_read   on team_styles;
+drop policy if exists team_styles_write  on team_styles;
+create policy team_styles_read  on team_styles for select to authenticated using (is_org_editor(org_id));
+create policy team_styles_write on team_styles for all to authenticated using (is_org_editor(org_id)) with check (is_org_editor(org_id));
+
 notify pgrst, 'reload schema';
