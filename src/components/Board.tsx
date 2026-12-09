@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { inkOn, mmss, qLabel, rgba, useSbLogos, useSbState } from '../scoreboard/api'
 
 /**
@@ -13,6 +13,21 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   // Hiệu ứng ghi điểm: 1 điểm nhẹ, 2 điểm vừa, 3 điểm mạnh (tăng nhiều hơn tính theo mức 3).
   const [fx, setFx] = useState<{ side: 'home' | 'away'; pts: number; n: number } | null>(null)
   const fxN = useRef(0)
+  // Tự thu nhỏ nếu bảng rộng hơn khung OBS (nguồn Browser mặc định chỉ 800×600): không bao giờ bị cắt mép.
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState(1)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const w = wrapRef.current?.clientWidth, i = innerRef.current?.offsetWidth
+      if (w && i) setFit(Math.min(1, (w - 24) / (i * scale)))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    if (wrapRef.current) ro.observe(wrapRef.current)
+    if (innerRef.current) ro.observe(innerRef.current)
+    return () => ro.disconnect()
+  }, [scale, !!st]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (inline) return // xem trước ngay trong app: không đổi nền cả trang
@@ -51,11 +66,11 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
   }
 
   return (
-    <div className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
-      transform: `translateX(-50%) scale(${scale})`, transformOrigin: pos === 'top' ? 'top center' : 'bottom center',
+    <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
       ['--home' as string]: st.homeColor, ['--home-ink' as string]: inkOn(st.homeColor), ['--home-g' as string]: rgba(st.homeColor, 0.8), ['--home-g2' as string]: rgba(st.homeColor, 0.6),
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8), ['--away-g2' as string]: rgba(st.awayColor, 0.6),
     }}>
+      <div ref={innerRef} className="obs-fit" style={{ transform: `translateX(-50%) scale(${scale * fit})`, transformOrigin: pos === 'top' ? 'top center' : 'bottom center' }}>
       {st.league && pos === 'top' && <div className="obs-league">{st.league}</div>}
       <div className={`obs-bar ${fx ? `fx${tier} ${fx.side}` : ''}`}>
         <div className="obs-team home">{logos.home && <img className={`obs-logo ${fx?.side === 'home' ? `fx${tier}` : ''}`} key={`lh${fx?.side === 'home' ? fx.n : 0}`} src={logos.home} alt="" />}<span className="obs-name">{st.home}</span></div>
@@ -69,6 +84,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
       </div>
       {st.league && pos === 'bottom' && <div className="obs-league bottom">{st.league}</div>}
       {err && <div className="obs-err small">{err}</div>}
+      </div>
     </div>
   )
 }
