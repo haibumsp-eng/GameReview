@@ -208,7 +208,7 @@ export const useData = create<DataState>((set, get) => {
       if ([sq, pl, ga, pr, gv, ad, og, om].some((r) => fail(r.error))) return
       set({
         squads: (sq.data ?? []).map((r: any) => ({ id: r.id, name: r.name, orgId: r.org_id, league: r.league ?? null, jetLegacy: !!r.jet_legacy, season: r.season ?? '', coach: r.coach ?? '' })),
-        orgs: (og.data ?? []).map((r: any) => ({ id: r.id, name: r.name, plan: r.plan, maxSquads: r.max_squads, expiresOn: r.expires_on, joinCode: r.join_code ?? '', jetEnabled: !!r.jet_enabled, areas: r.areas === 'coach' || r.areas === 'stream' ? r.areas : 'both' })),
+        orgs: (og.data ?? []).map((r: any) => ({ id: r.id, name: r.name, plan: r.plan, maxSquads: r.max_squads, expiresOn: r.expires_on, joinCode: r.join_code ?? '', jetEnabled: !!r.jet_enabled, studium: !!r.studium_enabled, areas: r.areas === 'coach' || r.areas === 'stream' ? r.areas : 'both' })),
         orgMembers: (om.data ?? []).map((r: any) => ({ orgId: r.org_id, userId: r.user_id, role: r.role })),
         baseLoaded: true,
         players: (pl.data ?? []).map((r: any) => ({ id: r.id, squadId: r.squad_id, number: r.number, name: r.name })),
@@ -310,6 +310,7 @@ export const useData = create<DataState>((set, get) => {
       if (p.expiresOn !== undefined) row.expires_on = p.expiresOn
       if (p.jetEnabled !== undefined) row.jet_enabled = p.jetEnabled
       if (p.areas !== undefined) row.areas = p.areas
+      if (p.studium !== undefined) row.studium_enabled = p.studium
       const { error } = await supabase.from('orgs').update(row).eq('id', id)
       if (!error) get().loadBase()
       return error?.message ?? null

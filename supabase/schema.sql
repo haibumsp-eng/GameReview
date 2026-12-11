@@ -1813,4 +1813,8 @@ begin
   return 'ok';
 end $$;
 
+-- ===== Kiểu bảng tỉ số riêng của Stu.dium: chỉ đơn vị được bật mới chọn được =====
+alter table orgs add column if not exists studium_enabled boolean not null default false;
+update orgs set studium_enabled = true where name ilike '%stu%dium%' and not studium_enabled;
+
 notify pgrst, 'reload schema';

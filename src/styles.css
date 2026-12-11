@@ -1535,3 +1535,11 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .nb-chip { font-weight: 800; }
 .sd-league { font-size: 22px; line-height: 1; }
 .nb-league { line-height: 1; }
+
+/* JET (mặc định): tên giải và chữ viết tắt dọc dùng SVN-Avengeance (đóng gói sẵn). */
+@font-face { font-family: 'SVN-Avengeance'; font-weight: 400; font-display: swap; src: url('/fonts/SVN-Avengeance.woff2') format('woff2'); }
+.nb-abbr { font-family: var(--lg-font); font-weight: 400; font-size: 24px; letter-spacing: .06em; }
+.nb-league { font-size: 17px; letter-spacing: .12em; }
+.nb-abbr { font-size: 20px; letter-spacing: .04em; }
+.nb-league { font-size: 12px; letter-spacing: .06em; word-spacing: .45em; line-height: 1; }
+.sd-league { word-spacing: .3em; }

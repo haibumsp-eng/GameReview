@@ -106,7 +106,9 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
   if (!st) return err ? <div className="obs-err">{err}</div> : null
   const tier = fx ? Math.min(3, fx.pts) : 0
   const hAbbr = abbrOf(st.home, st.homeAbbr), aAbbr = abbrOf(st.away, st.awayAbbr)
-  const font = safeFont(st.leagueFont) || 'SVN-Heathergreen' // mặc định: font riêng của giải
+  // Font tên giải + chữ viết tắt: mặc định JET = SVN-Avengeance (đóng gói sẵn); kiểu Stu.dium = SVN-Heathergreen.
+  const saved = safeFont(st.leagueFont)
+  const font = !saved || /^svn-aveng[ae]+nce$/i.test(saved) ? (theme === 'studium' ? 'SVN-Heathergreen' : 'SVN-Avengeance') : saved
   const side = (s: 'home' | 'away') => {
     const hit = fx?.side === s
     const abbr = s === 'home' ? hAbbr : aAbbr
@@ -166,6 +168,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
   return (
     <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
       ['--home' as string]: st.homeColor, ['--home-ink' as string]: inkOn(st.homeColor), ['--home-g' as string]: rgba(st.homeColor, 0.8), ['--home-num' as string]: numOn(st.homeColor),
+      ['--lg-font' as string]: `'${font}', var(--font-display)`,
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8), ['--away-num' as string]: numOn(st.awayColor),
     }}>
       <div ref={innerRef} className={`obs-fit nb-stack ${pos}`} style={{

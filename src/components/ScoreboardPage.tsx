@@ -129,7 +129,10 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const [scale, setScale] = useState(1)
   const [align, setAlign] = useState<'left' | 'center' | 'right'>('center')
   const [bonus, setBonus] = useState({ home: 0, away: 0 })
-  const [theme, setThemeState] = useState<'nba' | 'studium'>(() => { try { return localStorage.getItem(`gr-sb-theme-${b.id}`) === 'studium' ? 'studium' : 'nba' } catch { return 'nba' } })
+  const { orgId: myOrg } = useUi(useShallow((u) => ({ orgId: u.orgId })))
+  const studiumOk = useData((d) => d.orgs.find((o) => o.id === myOrg)?.studium === true)
+  const [themePick, setThemeState] = useState<'nba' | 'studium'>(() => { try { return localStorage.getItem(`gr-sb-theme-${b.id}`) === 'studium' ? 'studium' : 'nba' } catch { return 'nba' } })
+  const theme: 'nba' | 'studium' = studiumOk ? themePick : 'nba' // kiểu Stu.dium chỉ dành cho đơn vị được bật
   const setTheme = (t: 'nba' | 'studium') => { setThemeState(t); try { localStorage.setItem(`gr-sb-theme-${b.id}`, t) } catch { /* bỏ qua */ } }
   const [copied, setCopied] = useState('')
   // Bật / tắt bảng so sánh chỉ số ngay tại phần set up live (cùng nút với trang điều khiển điện thoại).
@@ -175,9 +178,9 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           <label>Đội khách<input value={f.away} onChange={(e) => setF({ ...f, away: e.target.value })} onBlur={() => save('away')} /></label>
           <label>Viết tắt đội nhà (hiện trên bảng)<input maxLength={6} placeholder="vd: SAT" value={f.homeAbbr} onChange={(e) => setF({ ...f, homeAbbr: e.target.value })} onBlur={() => save('homeAbbr')} /></label>
           <label>Viết tắt đội khách<input maxLength={6} placeholder="vd: NEP" value={f.awayAbbr} onChange={(e) => setF({ ...f, awayAbbr: e.target.value })} onBlur={() => save('awayAbbr')} /></label>
-          <label>Font tên giải (đã cài trong máy livestream)
-            <div className="row"><input placeholder="để trống = font mặc định" value={f.font} onChange={(e) => setF({ ...f, font: e.target.value })} onBlur={() => saveFont(f.font)} />
-              <button className="btn sm" type="button" onClick={() => saveFont('SVN-Avengance')}>Font JET</button></div></label>
+          <label>Font tên giải và chữ viết tắt (trống = SVN-Avengeance của JET)
+            <div className="row"><input placeholder="để trống = SVN-Avengeance" value={f.font} onChange={(e) => setF({ ...f, font: e.target.value })} onBlur={() => saveFont(f.font)} />
+              <button className="btn sm" type="button" onClick={() => saveFont('SVN-Avengeance')}>Font JET</button></div></label>
           <label>Phút mỗi hiệp<input type="number" min={1} max={60} value={f.mins} onChange={(e) => setF({ ...f, mins: e.target.value })} onBlur={saveMins} /></label>
         </div>
       </div>
@@ -227,7 +230,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           <div className="stack">
             <div className="row">
               <label className="muted small-note">Kiểu bảng</label>
-              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'studium')}><option value="nba">Mặc định (ngang)</option><option value="studium">Stu.dium (2 hàng)</option></select>
+              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'studium')}><option value="nba">Mặc định (JET)</option>{studiumOk && <option value="studium">Stu.dium (2 hàng)</option>}</select>
               <label className="muted small-note">Vị trí</label>
               <select style={{ width: 'auto' }} value={pos} onChange={(e) => setPos(e.target.value as 'top' | 'bottom')}><option value="top">Phía trên</option><option value="bottom">Phía dưới</option></select>
               <select style={{ width: 'auto' }} value={align} title="Góc đặt bảng" onChange={(e) => setAlign(e.target.value as 'left' | 'center' | 'right')}><option value="center">Giữa</option><option value="left">Góc trái</option><option value="right">Góc phải</option></select>
