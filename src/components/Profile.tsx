@@ -4,7 +4,7 @@ import { useData } from '../store'
 import { USERNAME_DOMAIN, toLoginEmail } from '../util'
 import { confirmDialog } from '../lib/dialog'
 
-const ROLE: Record<string, string> = { owner: 'Chủ trung tâm', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET', jet_coach: 'HLV JET' }
+const ROLE: Record<string, string> = { owner: 'Chủ đơn vị', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET', jet_coach: 'HLV JET' }
 
 /** Quy tắc mật khẩu mới: tối thiểu 8 ký tự, có cả chữ và số. Trả về lời nhắc nếu chưa đạt. */
 export function passwordProblem(p: string): string | null {
@@ -91,7 +91,7 @@ export function ProfileModal({ force, onClose, onPasswordChanged }: { force: boo
             <div className="row"><input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveName()} /><button className="btn sm primary" onClick={() => void saveName()}>Lưu</button></div>
             {nameMsg && <div className="muted small-note">{nameMsg}</div>}
             <div className="kv"><span>Tên đăng nhập</span><b>{loginName}</b></div>
-            <div className="kv"><span>Trung tâm · vai trò</span><b>{isSuper ? 'Quản trị toàn hệ thống' : org ? `${org.name} · ${ROLE[myMember?.role ?? ''] ?? myMember?.role}` : 'Chưa thuộc trung tâm nào'}</b></div>
+            <div className="kv"><span>Đơn vị · vai trò</span><b>{isSuper ? 'Quản trị toàn hệ thống' : org ? `${org.name} · ${ROLE[myMember?.role ?? ''] ?? myMember?.role}` : 'Chưa thuộc đơn vị nào'}</b></div>
             {last && <div className="kv"><span>Đăng nhập lần này lúc</span><b>{last}</b></div>}
           </section>
         )}

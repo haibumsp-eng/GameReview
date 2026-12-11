@@ -343,7 +343,7 @@ a.btn { text-decoration: none; text-align: center; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* Trung tâm */
-.org-row { grid-template-columns: 1fr 150px 110px 150px 60px 64px; }
+.org-row { grid-template-columns: 1fr 190px 150px 110px 150px 60px 64px; }
 .org-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .org-form .btn { grid-column: span 2; }
 .org-pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line-2); font-weight: 600; white-space: nowrap; }

@@ -119,7 +119,7 @@ export default function App() {
   const L = useLayout()
 
   useEffect(() => { init() }, [init])
-  // Trung tâm đang xem: HLV/chủ trung tâm luôn là trung tâm của mình; quản trị hệ thống chọn được.
+  // Đơn vị đang xem: HLV/chủ đơn vị luôn là đơn vị của mình; quản trị hệ thống chọn được.
   const myOrgId = orgMembers.find((m) => m.userId === session?.user.id)?.orgId ?? ''
   useEffect(() => {
     if (!isSuper) { if (myOrgId !== orgId) set({ orgId: myOrgId }) }
@@ -129,15 +129,15 @@ export default function App() {
       set({ orgId: orgs.some((o) => o.id === saved) ? saved : orgs[0].id })
     }
   }, [isSuper, myOrgId, orgs, orgId, set])
-  // Chọn tuyến đội đầu tiên của trung tâm khi chưa có / không còn tồn tại.
+  // Chọn tuyến đội đầu tiên của đơn vị khi chưa có / không còn tồn tại.
   useEffect(() => {
     // Tuyến JET không nằm trong danh sách tuyến thường: không tự chọn, nhưng giữ nếu đang mở trận JET.
-    if (area === 'stream') return // khu Livestream tự chọn tuyến / trận ẩn của nó
+    if (area === 'stream' || (!isSuper && orgs.find((o) => o.id === orgId)?.areas === 'stream')) return // khu Livestream tự chọn tuyến / trận ẩn của nó
     const mine = squads.filter((s) => s.orgId === orgId && !isStreamSquad(s))
     const cur = mine.find((s) => s.id === squadId)
     if (cur && (!isJetSquad(cur) || games.some((g) => g.id === gameId && g.squadId === cur.id))) return
     set({ squadId: mine.find((s) => !isJetSquad(s))?.id ?? '' }); selectGame(null)
-  }, [squads, games, gameId, orgId, squadId, area, set])
+  }, [squads, games, gameId, orgId, squadId, area, orgs, isSuper, set])
   useEffect(() => { loadGame(gameId) }, [gameId, loadGame])
 
   // Link chia sẻ: #g=<gameId>&p=<playlistId>
@@ -164,22 +164,26 @@ export default function App() {
   const me = profiles[session.user.id] || session.user.email || ''
   const org = orgs.find((o) => o.id === orgId)
   const role = isSuper ? 'owner' : myOrgRole(orgId)
-  const ROLE: Record<string, string> = { owner: 'Chủ trung tâm', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET', jet_coach: 'HLV JET' }
+  const ROLE: Record<string, string> = { owner: 'Chủ đơn vị', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET', jet_coach: 'HLV JET' }
   // Trọng tài JET / HLV JET chỉ làm việc trong Giải JET (và Live Stats của trận JET), không thấy mổ băng hay bảng tỉ số.
   const jetOnly = !isSuper && (role === 'jet_ref' || role === 'jet_coach')
   const cur = jetOnly && view === 'review' ? 'jet' : view
-  const canStream = isSuper || role === 'owner' || role === 'coach'
-  const where = jetOnly || !canStream ? 'coach' : area
+  // Đơn vị có thể chỉ dùng một khu: "Livestream" riêng hoặc "Mổ băng & Live Stats" riêng. Quản trị hệ thống thấy cả hai.
+  const areas = isSuper ? 'both' : org?.areas ?? 'both'
+  const canStream = areas !== 'coach' && (isSuper || role === 'owner' || role === 'coach')
+  const canCoach = areas !== 'stream' || jetOnly
+  const forced = jetOnly ? 'coach' : !canCoach ? 'stream' : !canStream ? 'coach' : null // chỉ có một khu: vào thẳng, không hỏi
+  const where = forced ?? area
 
-  // Tài khoản chưa thuộc trung tâm nào.
+  // Tài khoản chưa thuộc đơn vị nào.
   if (baseLoaded && !isSuper && !myOrgId) {
     return (
       <div className="no-org">
         <div className="card stack">
           <Logo />
-          <b>Tài khoản “{me}” chưa thuộc trung tâm nào.</b>
+          <b>Tài khoản “{me}” chưa thuộc đơn vị nào.</b>
           <JoinByCode />
-          <div className="muted small-note">Chưa có mã? Hỏi chủ trung tâm / CLB. Nếu bạn là chủ trung tâm mới, hãy liên hệ để được tạo trung tâm.</div>
+          <div className="muted small-note">Chưa có mã? Hỏi chủ đơn vị / CLB. Nếu bạn là chủ đơn vị mới, hãy liên hệ để được tạo đơn vị.</div>
           <div className="row">
             <button className="btn ghost" onClick={() => location.reload()}>Tải lại</button>
             <button className="btn ghost" onClick={() => setProfileOpen(true)}>👤 Hồ sơ</button>
@@ -228,7 +232,7 @@ export default function App() {
           ) : org && <span className="org-pill">{org.name}<span className="role">{ROLE[role ?? ''] ?? ''}</span></span>}
           <span className="spacer" />
           {error && <span className="banner" title="Bấm để ẩn" onClick={() => useData.setState({ error: '' })}>{error}</span>}
-          <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>
+          {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
           <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>
           <button className="btn sm ghost" onClick={signOut}>Đăng xuất</button>
         </header>
@@ -254,7 +258,7 @@ export default function App() {
             {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         ) : org && <span className="org-pill">{org.name}<span className="role">{ROLE[role ?? ''] ?? ''}</span></span>}
-        {isSuper && <button className="btn sm ghost" onClick={() => setModal('orgs')}>Quản lý trung tâm</button>}
+        {isSuper && <button className="btn sm ghost" onClick={() => setModal('orgs')}>Quản lý đơn vị</button>}
         {(role === 'owner') && <button className="btn sm ghost" onClick={() => setModal('members')}>Thành viên</button>}
         <span className="spacer" />
         {error && <span className="banner" title="Bấm để ẩn" onClick={() => useData.setState({ error: '' })}>{error}</span>}
@@ -270,7 +274,7 @@ export default function App() {
             <div><kbd>Esc</kbd> Huỷ / thoát ô nhập · <kbd>Del</kbd> Xoá mark</div>
           </div>
         </div>}
-        {canStream && !jetOnly && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
+        {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
         {!jetOnly && <button className="btn sm primary" onClick={() => set({ overview: true })}>Tất cả trận</button>}
 {cur === 'review' && <button className="btn sm ghost" title="Đưa các module về kích thước mặc định" onClick={L.reset}>Đặt lại bố cục</button>}
         <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>
@@ -310,7 +314,7 @@ export default function App() {
   )
 }
 
-/** Ô nhập mã 6 số để vào trung tâm. */
+/** Ô nhập mã 6 số để vào đơn vị. */
 function JoinByCode() {
   const joinOrg = useData((s) => s.joinOrg)
   const [code, setCode] = useState('')
@@ -326,7 +330,7 @@ function JoinByCode() {
   return (
     <div className="stack">
       <div className="row">
-        <input inputMode="numeric" maxLength={6} placeholder="Mã trung tâm (6 số)" className="code-input" value={code}
+        <input inputMode="numeric" maxLength={6} placeholder="Mã đơn vị (6 số)" className="code-input" value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} onKeyDown={(e) => e.key === 'Enter' && go()} />
         <button className="btn primary" disabled={busy} onClick={go}>Tham gia</button>
       </div>

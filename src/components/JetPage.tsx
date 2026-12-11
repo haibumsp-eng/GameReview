@@ -17,7 +17,7 @@ export function JetPage({ onOpenStats }: { onOpenStats: () => void }) {
   const { orgId, set } = useUi(useShallow((s) => ({ orgId: s.orgId, set: s.set })))
   const { squads, players, games, isSuper, orgMembers, session } = useData()
   const myRole = orgMembers.find((m) => m.orgId === orgId && m.userId === session?.user.id)?.role
-  // Quản lý Giải JET: quản trị tổng, chủ trung tâm, Trọng tài JET (admin riêng của giải). HLV JET chỉ sửa danh sách đội được giao.
+  // Quản lý Giải JET: quản trị tổng, chủ đơn vị, Trọng tài JET (admin riêng của giải). HLV JET chỉ sửa danh sách đội được giao.
   const canEdit = isSuper || myRole === 'owner' || myRole === 'jet_ref'
   const canDelete = canEdit
   const canPlayers = canEdit || myRole === 'jet_coach'
@@ -34,7 +34,7 @@ export function JetPage({ onOpenStats }: { onOpenStats: () => void }) {
   const team = jet.find((s) => s.id === sel)
   const count = (id: string) => players.filter((p) => p.squadId === id).length
   const reload = () => useData.getState().loadBase()
-  // Trận có chữ "JET" trong tên (PRO.JET, JR.JET, WJET, JET5…) hoặc thuộc đội JET, trong trung tâm này.
+  // Trận có chữ "JET" trong tên (PRO.JET, JR.JET, WJET, JET5…) hoặc thuộc đội JET, trong đơn vị này.
   const orgSquads = new Map(squads.filter((s) => s.orgId === orgId).map((s) => [s.id, s]))
   const jetGames = games.filter((g) => { const sq = orgSquads.get(g.squadId); return !!sq && isJetGame(g, squads) })
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.title.localeCompare(b.title, 'vi'))
@@ -348,7 +348,7 @@ function CoachAssign({ squadId }: { squadId: string }) {
   return (
     <div className="stack" style={{ gap: 4 }}>
       <span className="field-label">Tài khoản HLV JET được xem / sửa đội này</span>
-      {coaches.length === 0 && <span className="muted small-note">Chưa có tài khoản “HLV JET”. Chủ trung tâm thêm ở nút Thành viên (vai trò “HLV JET”).</span>}
+      {coaches.length === 0 && <span className="muted small-note">Chưa có tài khoản “HLV JET”. Chủ đơn vị thêm ở nút Thành viên (vai trò “HLV JET”).</span>}
       <div className="row wrap">
         {coaches.map((c) => (
           <label key={c.userId} className="chip-check"><input type="checkbox" disabled={!assigned} checked={!!assigned?.has(c.userId)} onChange={(e) => void toggle(c.userId, e.target.checked)} /> {profiles[c.userId] || 'HLV'}</label>

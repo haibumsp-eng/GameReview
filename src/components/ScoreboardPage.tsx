@@ -108,7 +108,7 @@ export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
           ))}
           {loaded && boards.length === 0 && canEdit && <li className="empty">Chưa có bảng nào. Bấm “+ Bảng mới”.</li>}
         </ul>
-        {!canEdit && <div className="muted small-note">Chỉ chủ trung tâm và HLV mới dùng được bảng tỉ số.</div>}
+        {!canEdit && <div className="muted small-note">Chỉ chủ đơn vị và HLV mới dùng được bảng tỉ số.</div>}
         <div className="muted small-note">Bảng tỉ số hoạt động độc lập: không cần có trận hay stats. Chỉ có tên đội, tên giải, điểm và đồng hồ.</div>
       </div>
 

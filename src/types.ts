@@ -1,10 +1,10 @@
 export type Side = 'ATK' | 'DEF'
 
 export interface Squad { id: string; name: string; orgId: string; /** Giải JET (PRO.JET | JET | JR.JET | WJET) nếu đây là đội giải JET. */ league?: string | null; season?: string; coach?: string; /** true = tuyến cũ có chữ JET (không phải đội giải): ẩn khỏi danh sách đội, chỉ giữ các trận. */ jetLegacy?: boolean }
-/** jet_ref: Trọng tài JET (admin riêng của Giải JET, không phải chủ trung tâm). jet_coach: HLV JET (chỉ đội được giao). */
+/** jet_ref: Trọng tài JET (admin riêng của Giải JET, không phải chủ đơn vị). jet_coach: HLV JET (chỉ đội được giao). */
 export type OrgRole = 'owner' | 'coach' | 'viewer' | 'jet_ref' | 'jet_coach'
-/** Trung tâm / CLB: một khách hàng. */
-export interface Org { id: string; name: string; plan: string; maxSquads: number | null; expiresOn: string | null; joinCode: string; /** Bật mục Giải JET (riêng Junsport). */ jetEnabled?: boolean }
+/** Đơn vị / CLB: một khách hàng. */
+export interface Org { id: string; name: string; plan: string; maxSquads: number | null; expiresOn: string | null; joinCode: string; /** Bật mục Giải JET (riêng Junsport). */ jetEnabled?: boolean; /** Khu vực được dùng: cả hai, chỉ Mổ băng & Live Stats, hoặc chỉ Livestream. */ areas?: 'both' | 'coach' | 'stream' }
 export interface OrgMember { orgId: string; userId: string; role: OrgRole }
 /** number: số áo mặc định của tuyến; đội giải JET không có số mặc định (null), số áo ghi theo từng trận. */
 export interface Player { id: string; squadId: string; number: number | null; name: string }

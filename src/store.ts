@@ -14,7 +14,7 @@ interface DataState {
   players: Player[]
   games: Game[]
   videos: GameVideo[]
-  isSuper: boolean // quản trị hệ thống: xem được mọi trung tâm
+  isSuper: boolean // quản trị hệ thống: xem được mọi đơn vị
   orgs: Org[]
   orgMembers: OrgMember[]
   baseLoaded: boolean
@@ -160,7 +160,7 @@ export const useData = create<DataState>((set, get) => {
       const code = joinCode?.trim() || undefined
       const { data, error } = await supabase.auth.signUp({
         email: toLoginEmail(login), password,
-        // Lưu mã vào hồ sơ để tự vào trung tâm khi đăng nhập lần đầu (kể cả khi cần xác nhận email).
+        // Lưu mã vào hồ sơ để tự vào đơn vị khi đăng nhập lần đầu (kể cả khi cần xác nhận email).
         options: { data: { name: name || login.split('@')[0], ...(code ? { join_code: code } : {}), ...(recoveryEmail?.trim() ? { recovery_email: recoveryEmail.trim() } : {}) } },
       })
       if (error) return error.message
@@ -168,7 +168,7 @@ export const useData = create<DataState>((set, get) => {
       if (code) {
         autoJoinTried = true // tránh tự vào lần nữa khi tải dữ liệu
         const err = await get().joinOrg(code)
-        if (err) return `Đã tạo tài khoản, nhưng chưa vào được trung tâm: ${err}`
+        if (err) return `Đã tạo tài khoản, nhưng chưa vào được đơn vị: ${err}`
       }
       return null
     },
@@ -177,12 +177,12 @@ export const useData = create<DataState>((set, get) => {
       if (error) return error.message
       const msg: Record<string, string | null> = {
         ok: null,
-        already: 'Tài khoản này đã thuộc một trung tâm.',
-        bad_code: 'Mã trung tâm không đúng. Hãy hỏi lại chủ trung tâm.',
+        already: 'Tài khoản này đã thuộc một đơn vị.',
+        bad_code: 'Mã đơn vị không đúng. Hãy hỏi lại chủ đơn vị.',
         too_many: 'Nhập sai quá nhiều lần. Hãy thử lại sau 1 giờ.',
         auth: 'Bạn cần đăng nhập trước.',
       }
-      const res = msg[data as string] ?? 'Không vào được trung tâm.'
+      const res = msg[data as string] ?? 'Không vào được đơn vị.'
       if (!res) await get().loadBase()
       return res
     },
@@ -208,7 +208,7 @@ export const useData = create<DataState>((set, get) => {
       if ([sq, pl, ga, pr, gv, ad, og, om].some((r) => fail(r.error))) return
       set({
         squads: (sq.data ?? []).map((r: any) => ({ id: r.id, name: r.name, orgId: r.org_id, league: r.league ?? null, jetLegacy: !!r.jet_legacy, season: r.season ?? '', coach: r.coach ?? '' })),
-        orgs: (og.data ?? []).map((r: any) => ({ id: r.id, name: r.name, plan: r.plan, maxSquads: r.max_squads, expiresOn: r.expires_on, joinCode: r.join_code ?? '', jetEnabled: !!r.jet_enabled })),
+        orgs: (og.data ?? []).map((r: any) => ({ id: r.id, name: r.name, plan: r.plan, maxSquads: r.max_squads, expiresOn: r.expires_on, joinCode: r.join_code ?? '', jetEnabled: !!r.jet_enabled, areas: r.areas === 'coach' || r.areas === 'stream' ? r.areas : 'both' })),
         orgMembers: (om.data ?? []).map((r: any) => ({ orgId: r.org_id, userId: r.user_id, role: r.role })),
         baseLoaded: true,
         players: (pl.data ?? []).map((r: any) => ({ id: r.id, squadId: r.squad_id, number: r.number, name: r.name })),
@@ -309,6 +309,7 @@ export const useData = create<DataState>((set, get) => {
       if (p.maxSquads !== undefined) row.max_squads = p.maxSquads
       if (p.expiresOn !== undefined) row.expires_on = p.expiresOn
       if (p.jetEnabled !== undefined) row.jet_enabled = p.jetEnabled
+      if (p.areas !== undefined) row.areas = p.areas
       const { error } = await supabase.from('orgs').update(row).eq('id', id)
       if (!error) get().loadBase()
       return error?.message ?? null
@@ -616,7 +617,7 @@ export interface RecState {
 }
 export interface Filter { side: Side | null; playerIds: string[]; playType: string }
 interface UiState {
-  orgId: string // trung tâm đang xem (quản trị hệ thống chọn được)
+  orgId: string // đơn vị đang xem (quản trị hệ thống chọn được)
   squadId: string
   gameId: string | null
   videoId: string | null // video (hiệp) đang xem
@@ -705,7 +706,7 @@ export function toast(msg: string) {
   toastTimer = setTimeout(() => useUi.getState().set({ toast: '' }), 2500)
 }
 
-/** Vai trò của tôi trong trung tâm (owner / coach / viewer), hoặc null. */
+/** Vai trò của tôi trong đơn vị (owner / coach / viewer), hoặc null. */
 export function myOrgRole(orgId: string): OrgMember['role'] | null {
   const d = useData.getState()
   const me = d.session?.user.id

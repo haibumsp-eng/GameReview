@@ -3,10 +3,10 @@ import { useData, useUi, myOrgRole, orgExpired } from '../store'
 import type { Org } from '../types'
 import { confirmDialog, alertDialog } from '../lib/dialog'
 
-const ROLE_LABEL: Record<string, string> = { owner: 'Chủ trung tâm', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET (admin Giải JET)', jet_coach: 'HLV JET (chỉ đội được giao)' }
+const ROLE_LABEL: Record<string, string> = { owner: 'Chủ đơn vị', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET (admin Giải JET)', jet_coach: 'HLV JET (chỉ đội được giao)' }
 const PLAN_LABEL: Record<string, string> = { trial: 'Dùng thử', team: 'Đội', club: 'CLB / Học viện', custom: 'Riêng' }
 
-/** Chủ trung tâm: xem và quản lý thành viên của trung tâm mình. */
+/** Chủ đơn vị: xem và quản lý thành viên của đơn vị mình. */
 export function OrgMembersModal(props: { onClose: () => void }) {
   const orgId = useUi((s) => s.orgId)
   const { orgs, orgMembers, profiles, session, addOrgMember, setOrgRole, removeOrgMember, regenCode } = useData()
@@ -30,17 +30,17 @@ export function OrgMembersModal(props: { onClose: () => void }) {
     <div className="modal-back" onClick={props.onClose}>
       <div className="modal card stack" onClick={(e) => e.stopPropagation()}>
         <div className="row"><b className="grow">Thành viên · {org?.name}</b><button className="icon-btn" onClick={props.onClose}>×</button></div>
-        <div className="muted">Mỗi tài khoản chỉ thuộc một trung tâm. Chủ trung tâm thấy mọi tuyến đội; HLV chỉ thấy tuyến được mời vào. Trọng tài JET là admin riêng của Giải JET (không phải chủ trung tâm); HLV JET chỉ thấy đội JET được giao.</div>
+        <div className="muted">Mỗi tài khoản chỉ thuộc một đơn vị. Chủ đơn vị thấy mọi tuyến đội; HLV chỉ thấy tuyến được mời vào. Trọng tài JET là admin riêng của Giải JET (không phải chủ đơn vị); HLV JET chỉ thấy đội JET được giao.</div>
         {isOwner && org && (
           <div className="card join-code-card">
             <div className="stack" style={{ gap: 2 }}>
-              <span className="field-label">Mã tham gia trung tâm</span>
+              <span className="field-label">Mã tham gia đơn vị</span>
               <span className="join-code">{org.joinCode || '——'}</span>
               <span className="muted small-note">Gửi mã này cho HLV mới: khi đăng ký nhập mã là vào thẳng {org.name}. Họ chưa thấy tuyến nào cho tới khi bạn mời vào tuyến bằng nút 👤.</span>
             </div>
             <div className="stack">
               <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(org.joinCode).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? '✓ Đã copy' : 'Copy mã'}</button>
-              <button className="btn sm ghost" onClick={async () => { if (await confirmDialog({ title: 'Đổi mã tham gia?', message: 'Mã cũ sẽ không dùng được nữa. HLV mới cần mã mới để vào trung tâm.', okText: 'Đổi mã' })) { const e = await regenCode(org.id); if (e) await alertDialog({ title: 'Không đổi được mã', message: e }) } }}>Đổi mã</button>
+              <button className="btn sm ghost" onClick={async () => { if (await confirmDialog({ title: 'Đổi mã tham gia?', message: 'Mã cũ sẽ không dùng được nữa. HLV mới cần mã mới để vào đơn vị.', okText: 'Đổi mã' })) { const e = await regenCode(org.id); if (e) await alertDialog({ title: 'Không đổi được mã', message: e }) } }}>Đổi mã</button>
             </div>
           </div>
         )}
@@ -53,7 +53,7 @@ export function OrgMembersModal(props: { onClose: () => void }) {
                   <select style={{ width: 200 }} value={m.role} onChange={(e) => setOrgRole(orgId, m.userId, e.target.value)}>
                     {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
-                  <button className="icon-btn" title="Gỡ khỏi trung tâm" onClick={async () => { if (await confirmDialog({ title: 'Gỡ thành viên?', message: `Gỡ ${profiles[m.userId] || 'người này'} khỏi trung tâm. Họ sẽ không xem được dữ liệu của trung tâm nữa.`, okText: 'Gỡ', danger: true })) removeOrgMember(orgId, m.userId) }}>×</button>
+                  <button className="icon-btn" title="Gỡ khỏi đơn vị" onClick={async () => { if (await confirmDialog({ title: 'Gỡ thành viên?', message: `Gỡ ${profiles[m.userId] || 'người này'} khỏi đơn vị. Họ sẽ không xem được dữ liệu của đơn vị nữa.`, okText: 'Gỡ', danger: true })) removeOrgMember(orgId, m.userId) }}>×</button>
                 </>
               ) : <span className="tag">{ROLE_LABEL[m.role]}</span>}
             </li>
@@ -61,7 +61,7 @@ export function OrgMembersModal(props: { onClose: () => void }) {
         </ul>
         {isOwner && (
           <div className="card stack">
-            <label className="field-label">Thêm người vào trung tâm (họ phải đăng ký tài khoản trước)</label>
+            <label className="field-label">Thêm người vào đơn vị (họ phải đăng ký tài khoản trước)</label>
             <div className="row">
               <input placeholder="Tên đăng nhập hoặc email" value={login} onChange={(e) => setLogin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
               <select style={{ width: 210 }} value={role} onChange={(e) => setRole(e.target.value)}>
@@ -77,38 +77,38 @@ export function OrgMembersModal(props: { onClose: () => void }) {
   )
 }
 
-/** Quản trị hệ thống: tạo trung tâm, đặt gói cước, ngày hết hạn. */
+/** Quản trị hệ thống: tạo đơn vị, đặt gói cước, ngày hết hạn. */
 export function OrgAdminModal(props: { onClose: () => void }) {
   const { orgs, squads, createOrg } = useData()
   const [form, setForm] = useState({ name: '', owner: '', plan: 'trial', max: '', expires: '' })
   const [msg, setMsg] = useState('')
 
   const create = async () => {
-    if (!form.name.trim() || !form.owner.trim()) return setMsg('Nhập tên trung tâm và tài khoản chủ trung tâm.')
+    if (!form.name.trim() || !form.owner.trim()) return setMsg('Nhập tên đơn vị và tài khoản chủ đơn vị.')
     const err = await createOrg(form.name.trim(), form.owner, form.plan, form.max ? +form.max : null, form.expires || null)
-    setMsg(err ?? `Đã tạo trung tâm “${form.name}”.`)
+    setMsg(err ?? `Đã tạo đơn vị “${form.name}”.`)
     if (!err) setForm({ name: '', owner: '', plan: 'trial', max: '', expires: '' })
   }
 
   return (
     <div className="modal-back" onClick={props.onClose}>
       <div className="overview card stack" onClick={(e) => e.stopPropagation()}>
-        <div className="row"><b className="grow">Quản lý trung tâm <span className="pill live">ADMIN HỆ THỐNG</span></b><button className="icon-btn" onClick={props.onClose}>×</button></div>
+        <div className="row"><b className="grow">Quản lý đơn vị <span className="pill live">ADMIN HỆ THỐNG</span></b><button className="icon-btn" onClick={props.onClose}>×</button></div>
         <div className="ov-table">
-          <div className="ov-row org-row ov-head"><span>Trung tâm · mã</span><span>Gói</span><span>Tuyến tối đa</span><span>Hết hạn</span><span>Tuyến</span><span /></div>
+          <div className="ov-row org-row ov-head"><span>Đơn vị · mã</span><span>Khu vực</span><span>Gói</span><span>Tuyến tối đa</span><span>Hết hạn</span><span>Tuyến</span><span /></div>
           {orgs.map((o) => <OrgRow key={o.id} org={o} squads={squads.filter((s) => s.orgId === o.id).length} />)}
         </div>
         <div className="card stack">
-          <b>Tạo trung tâm mới</b>
+          <b>Tạo đơn vị mới</b>
           <div className="org-form">
-            <input placeholder="Tên trung tâm / CLB" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input placeholder="Tài khoản chủ trung tâm (đã đăng ký)" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
+            <input placeholder="Tên đơn vị / CLB" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input placeholder="Tài khoản chủ đơn vị (đã đăng ký)" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
             <select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
               {Object.entries(PLAN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <input type="number" min={1} placeholder="Số tuyến tối đa (trống = không giới hạn)" value={form.max} onChange={(e) => setForm({ ...form, max: e.target.value })} />
             <input type="date" title="Ngày hết hạn (trống = không hết hạn)" value={form.expires} onChange={(e) => setForm({ ...form, expires: e.target.value })} />
-            <button className="btn primary" onClick={create}>Tạo trung tâm</button>
+            <button className="btn primary" onClick={create}>Tạo đơn vị</button>
           </div>
           {msg && <div className="muted">{msg}</div>}
         </div>
@@ -129,7 +129,10 @@ function OrgRow({ org, squads }: { org: Org; squads: number }) {
   return (
     <div className="ov-row org-row">
       <span className="item-title">{org.name} <span className="tag">{org.joinCode}</span> {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
-        <button className={`chip ${org.jetEnabled ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Bật mục Giải JET (PRO.JET, JET, JR.JET, WJET) cho trung tâm này" onClick={async () => { const e = await updateOrg(org.id, { jetEnabled: !org.jetEnabled }); setSaved(e ?? '') }}>Giải JET {org.jetEnabled ? '✓' : ''}</button></span>
+        <button className={`chip ${org.jetEnabled ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Bật mục Giải JET (PRO.JET, JET, JR.JET, WJET) cho đơn vị này" onClick={async () => { const e = await updateOrg(org.id, { jetEnabled: !org.jetEnabled }); setSaved(e ?? '') }}>Giải JET {org.jetEnabled ? '✓' : ''}</button></span>
+      <select value={org.areas ?? 'both'} title="Khu vực đơn vị này được dùng" onChange={async (e) => { const r = await updateOrg(org.id, { areas: e.target.value as Org['areas'] }); setSaved(r ?? '') }}>
+        <option value="both">Cả hai khu</option><option value="coach">Chỉ Mổ băng &amp; Live Stats</option><option value="stream">Chỉ Livestream</option>
+      </select>
       <select value={v.plan} onChange={(e) => setV({ ...v, plan: e.target.value })}>
         {Object.entries(PLAN_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>

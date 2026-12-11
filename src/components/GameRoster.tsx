@@ -46,7 +46,7 @@ export function GameRosterModal({ side = 'home', onClose }: { side?: TeamSide; o
   const [err, setErr] = useState('')
   const [loadingPrev, setLoadingPrev] = useState(false)
   if (!game) return null
-  // Đội JET (nếu trung tâm bật Giải JET): lấy danh sách một đội giải thay cho danh sách hiện tại của bên này.
+  // Đội JET (nếu đơn vị bật Giải JET): lấy danh sách một đội giải thay cho danh sách hiện tại của bên này.
   const jetTeams = squads.filter((s) => s.orgId === squad?.orgId && s.league && s.id !== game.squadId).sort((a, b) => (a.league ?? '').localeCompare(b.league ?? '') || a.name.localeCompare(b.name, 'vi'))
   const loadJet = (sid: string) => {
     const t = squads.find((s) => s.id === sid)

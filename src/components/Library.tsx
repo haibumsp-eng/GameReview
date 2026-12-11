@@ -71,7 +71,7 @@ export function Library() {
         {isOwner && (
           <button
             className="btn sm"
-            title="Thêm tuyến đội (chủ trung tâm)"
+            title="Thêm tuyến đội (chủ đơn vị)"
             onClick={async () => {
               const n = await promptDialog({ title: 'Thêm tuyến đội', label: 'Tên tuyến đội', placeholder: 'vd: U14 Nữ', okText: 'Thêm', validate: (x) => (x.trim() ? null : 'Nhập tên tuyến đội') })
               if (n && orgId) { set({ squadId: addSquad(n, orgId) }); selectGame(null) }
@@ -82,8 +82,8 @@ export function Library() {
 
       {orgSquads.length === 0 && (
         <div className="card muted">
-          {isOwner ? 'Trung tâm chưa có tuyến đội. Bấm nút + bên cạnh ô Tuyến đội để tạo tuyến đầu tiên (vd: U12, U14 Nữ).'
-                   : 'Bạn chưa được mời vào tuyến đội nào. Hãy nhờ chủ trung tâm mời bạn bằng nút 👤.'}
+          {isOwner ? 'Đơn vị chưa có tuyến đội. Bấm nút + bên cạnh ô Tuyến đội để tạo tuyến đầu tiên (vd: U12, U14 Nữ).'
+                   : 'Bạn chưa được mời vào tuyến đội nào. Hãy nhờ chủ đơn vị mời bạn bằng nút 👤.'}
         </div>
       )}
       <label className="field-label">Trận đấu ({squadGames.length})</label>

@@ -12,7 +12,7 @@ create table if not exists profiles (
 create table if not exists app_admins (
   user_id uuid primary key references auth.users on delete cascade
 );
--- Trung tâm / CLB: mỗi khách hàng là một trung tâm, dữ liệu tách riêng.
+-- Đơn vị / CLB: mỗi khách hàng là một đơn vị, dữ liệu tách riêng.
 create table if not exists orgs (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -27,7 +27,7 @@ create table if not exists org_members (
   role text not null default 'coach' check (role in ('owner','coach','viewer')),
   primary key (org_id, user_id)
 );
--- Mã tham gia 6 số: HLV mới nhập mã khi đăng ký để vào đúng trung tâm.
+-- Mã tham gia 6 số: HLV mới nhập mã khi đăng ký để vào đúng đơn vị.
 create or replace function gen_join_code() returns text
 language plpgsql volatile set search_path = public as $$
 declare c text;
@@ -49,7 +49,7 @@ create table if not exists join_attempts (
 );
 create index if not exists join_attempts_user_idx on join_attempts (user_id, at);
 
--- Mỗi tài khoản chỉ thuộc MỘT trung tâm.
+-- Mỗi tài khoản chỉ thuộc MỘT đơn vị.
 drop index if exists org_members_user_idx;
 create unique index if not exists org_members_one_org on org_members (user_id);
 create table if not exists squads (
@@ -127,8 +127,8 @@ update clips c set video_id = (select v.id from game_videos v where v.game_id = 
   where c.video_id is null;
 create index if not exists clips_video_idx on clips (video_id);
 
--- Lần đầu có trung tâm: mọi tuyến đội, HLV và admin hiện có thuộc về Junsport.
--- Admin cũ trở thành CHỦ TRUNG TÂM Junsport (không còn xem được trung tâm khác).
+-- Lần đầu có đơn vị: mọi tuyến đội, HLV và admin hiện có thuộc về Junsport.
+-- Admin cũ trở thành CHỦ ĐƠN VỊ Junsport (không còn xem được đơn vị khác).
 do $$
 declare j uuid := '6a756e73-706f-7274-0000-000000000001';
 begin
@@ -167,20 +167,20 @@ create or replace function org_active(oid uuid) returns boolean
 language sql security definer stable set search_path = public as $$
   select exists (select 1 from orgs where id = oid and (expires_on is null or expires_on >= current_date))
 $$;
--- Hai người có chung trung tâm không (để xem tên nhau).
+-- Hai người có chung đơn vị không (để xem tên nhau).
 create or replace function shares_org(uid uuid) returns boolean
 language sql security definer stable set search_path = public as $$
   select exists (select 1 from org_members a join org_members b on a.org_id = b.org_id
                  where a.user_id = auth.uid() and b.user_id = uid)
 $$;
--- Xem tuyến: thành viên tuyến, chủ trung tâm của tuyến, hoặc quản trị hệ thống.
+-- Xem tuyến: thành viên tuyến, chủ đơn vị của tuyến, hoặc quản trị hệ thống.
 create or replace function is_member(sid uuid) returns boolean
 language sql security definer stable set search_path = public as $$
   select is_super()
       or exists (select 1 from members where squad_id = sid and user_id = auth.uid())
       or is_org_owner(org_of_squad(sid))
 $$;
--- Sửa trong tuyến: HLV/admin tuyến hoặc chủ trung tâm, và gói còn hạn.
+-- Sửa trong tuyến: HLV/admin tuyến hoặc chủ đơn vị, và gói còn hạn.
 create or replace function is_editor(sid uuid) returns boolean
 language sql security definer stable set search_path = public as $$
   select is_super() or (
@@ -219,7 +219,7 @@ alter table join_attempts enable row level security; -- không có policy: chỉ
 
 drop policy if exists profiles_read   on profiles;
 drop policy if exists profiles_update on profiles;
--- Chỉ xem được tên của người cùng trung tâm (không lộ người dùng giữa các khách hàng).
+-- Chỉ xem được tên của người cùng đơn vị (không lộ người dùng giữa các khách hàng).
 create policy profiles_read   on profiles for select to authenticated using (id = auth.uid() or is_super() or shares_org(id));
 create policy profiles_update on profiles for update to authenticated using (id = auth.uid());
 
@@ -289,14 +289,14 @@ create policy comments_insert on comments for insert to authenticated
 create policy comments_delete on comments for delete to authenticated using (author = auth.uid());
 
 -- ---------- RPC ----------
--- Tạo tuyến đội trong một trung tâm (chủ trung tâm hoặc quản trị). Kiểm tra gói cước.
+-- Tạo tuyến đội trong một đơn vị (chủ đơn vị hoặc quản trị). Kiểm tra gói cước.
 drop function if exists create_squad(uuid, text);
 create or replace function create_squad(p_id uuid, p_name text, p_org uuid) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare lim int; n int;
 begin
-  if not is_org_owner(p_org) then raise exception 'Chỉ chủ trung tâm mới tạo được tuyến đội.'; end if;
-  if not (org_active(p_org) or is_super()) then raise exception 'Gói của trung tâm đã hết hạn. Liên hệ để gia hạn.'; end if;
+  if not is_org_owner(p_org) then raise exception 'Chỉ chủ đơn vị mới tạo được tuyến đội.'; end if;
+  if not (org_active(p_org) or is_super()) then raise exception 'Gói của đơn vị đã hết hạn. Liên hệ để gia hạn.'; end if;
   select max_squads into lim from orgs where id = p_org;
   select count(*) into n from squads where org_id = p_org;
   if lim is not null and n >= lim and not is_super() then
@@ -307,25 +307,25 @@ begin
   return p_id;
 end $$;
 
--- Quản trị hệ thống tạo trung tâm mới và chỉ định chủ trung tâm (người đó phải đã đăng ký).
+-- Quản trị hệ thống tạo đơn vị mới và chỉ định chủ đơn vị (người đó phải đã đăng ký).
 create or replace function create_org(p_name text, p_owner_email text, p_plan text default 'trial',
                                       p_max_squads int default null, p_expires date default null) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare oid uuid; uid uuid;
 begin
-  if not is_super() then raise exception 'Chỉ quản trị hệ thống mới tạo được trung tâm.'; end if;
+  if not is_super() then raise exception 'Chỉ quản trị hệ thống mới tạo được đơn vị.'; end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_owner_email));
-  if uid is null then raise exception 'Chủ trung tâm chưa có tài khoản. Hãy nhờ họ đăng ký trước.'; end if;
+  if uid is null then raise exception 'Chủ đơn vị chưa có tài khoản. Hãy nhờ họ đăng ký trước.'; end if;
   if exists (select 1 from org_members where user_id = uid) then
-    raise exception 'Tài khoản này đã thuộc một trung tâm khác. Hãy dùng tài khoản khác làm chủ trung tâm.';
+    raise exception 'Tài khoản này đã thuộc một đơn vị khác. Hãy dùng tài khoản khác làm chủ đơn vị.';
   end if;
   insert into orgs (name, plan, max_squads, expires_on) values (p_name, p_plan, p_max_squads, p_expires) returning id into oid;
   insert into org_members (org_id, user_id, role) values (oid, uid, 'owner');
   return oid;
 end $$;
 
--- HLV tự vào trung tâm bằng mã 6 số. Trả về: ok | already | bad_code | too_many | auth.
--- Vào trung tâm chỉ thành HLV CHƯA thuộc tuyến nào: chưa xem được dữ liệu cho tới khi được mời vào tuyến.
+-- HLV tự vào đơn vị bằng mã 6 số. Trả về: ok | already | bad_code | too_many | auth.
+-- Vào đơn vị chỉ thành HLV CHƯA thuộc tuyến nào: chưa xem được dữ liệu cho tới khi được mời vào tuyến.
 create or replace function join_org_by_code(p_code text) returns text
 language plpgsql security definer set search_path = public as $$
 declare oid uuid; n int;
@@ -343,27 +343,27 @@ begin
   return 'ok';
 end $$;
 
--- Chủ trung tâm đổi mã mới (khi lỡ lộ mã).
+-- Chủ đơn vị đổi mã mới (khi lỡ lộ mã).
 create or replace function regen_join_code(p_org uuid) returns text
 language plpgsql security definer set search_path = public as $$
 declare c text;
 begin
-  if not is_org_owner(p_org) then raise exception 'Chỉ chủ trung tâm mới đổi được mã.'; end if;
+  if not is_org_owner(p_org) then raise exception 'Chỉ chủ đơn vị mới đổi được mã.'; end if;
   update orgs set join_code = gen_join_code() where id = p_org returning join_code into c;
   return c;
 end $$;
 
--- Chủ trung tâm thêm người vào trung tâm (owner / coach / viewer).
+-- Chủ đơn vị thêm người vào đơn vị (owner / coach / viewer).
 create or replace function add_org_member(p_org uuid, p_email text, p_role text default 'coach') returns void
 language plpgsql security definer set search_path = public as $$
 declare uid uuid;
 begin
-  if not is_org_owner(p_org) then raise exception 'Chỉ chủ trung tâm mới thêm được thành viên.'; end if;
+  if not is_org_owner(p_org) then raise exception 'Chỉ chủ đơn vị mới thêm được thành viên.'; end if;
   if p_role not in ('owner','coach','viewer') then raise exception 'Vai trò không hợp lệ'; end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_email));
   if uid is null then raise exception 'Chưa có tài khoản này. Hãy nhờ họ đăng ký trước.'; end if;
   if exists (select 1 from org_members where user_id = uid and org_id <> p_org) then
-    raise exception 'Tài khoản này đã thuộc một trung tâm khác. Mỗi HLV chỉ thuộc một trung tâm.';
+    raise exception 'Tài khoản này đã thuộc một đơn vị khác. Mỗi HLV chỉ thuộc một đơn vị.';
   end if;
   insert into org_members (org_id, user_id, role) values (p_org, uid, p_role)
     on conflict (org_id, user_id) do update set role = excluded.role;
@@ -374,16 +374,16 @@ create or replace function add_member(p_squad uuid, p_email text, p_role text de
 language plpgsql security definer set search_path = public as $$
 declare uid uuid;
 begin
-  if not (is_admin(p_squad) or is_super()) then raise exception 'Chỉ admin tuyến hoặc chủ trung tâm mới thêm được thành viên.'; end if;
+  if not (is_admin(p_squad) or is_super()) then raise exception 'Chỉ admin tuyến hoặc chủ đơn vị mới thêm được thành viên.'; end if;
   if p_role not in ('admin','coach','viewer') then raise exception 'role không hợp lệ'; end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_email));
   if uid is null then raise exception 'Chưa có tài khoản với email này. Hãy nhờ họ đăng ký trước.'; end if;
   if exists (select 1 from org_members where user_id = uid and org_id <> org_of_squad(p_squad)) then
-    raise exception 'Tài khoản này đã thuộc một trung tâm khác. Mỗi HLV chỉ thuộc một trung tâm.';
+    raise exception 'Tài khoản này đã thuộc một đơn vị khác. Mỗi HLV chỉ thuộc một đơn vị.';
   end if;
   insert into members (squad_id, user_id, role) values (p_squad, uid, p_role)
     on conflict (squad_id, user_id) do update set role = excluded.role;
-  -- Người được mời vào tuyến cũng thành thành viên của trung tâm đó.
+  -- Người được mời vào tuyến cũng thành thành viên của đơn vị đó.
   insert into org_members (org_id, user_id, role) values (org_of_squad(p_squad), uid, case when p_role = 'viewer' then 'viewer' else 'coach' end)
     on conflict (org_id, user_id) do nothing;
 end $$;
@@ -546,7 +546,7 @@ begin
   return t;
 end $$;
 
--- Trận của token (null nếu sai / hết hạn / gói của trung tâm hết hạn).
+-- Trận của token (null nếu sai / hết hạn / gói của đơn vị hết hạn).
 create or replace function remote_game_of(p_token text) returns uuid
 language sql security definer stable set search_path = public as $$
   select r.game_id from remote_tokens r
@@ -690,7 +690,7 @@ language plpgsql security definer stable set search_path = public as $$
 declare s scoreboards; c real;
 begin
   select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
-  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của trung tâm đã hết hạn.'); end if;
+  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của đơn vị đã hết hạn.'); end if;
   c := sb_clock_now(s);
   return jsonb_build_object('name', s.name, 'league', s.league, 'home', s.home_name, 'away', s.away_name,
     'score', jsonb_build_object('home', s.home_score, 'away', s.away_score),
@@ -705,7 +705,7 @@ language plpgsql security definer set search_path = public as $$
 declare s scoreboards; c real; v int;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
-  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
   c := sb_clock_now(s);
   if p_action = 'score' then
     if p_side = 'home' then update scoreboards set home_score = greatest(0, least(999, home_score + coalesce(p_arg, 0))) where id = s.id;
@@ -746,7 +746,7 @@ language plpgsql security definer stable set search_path = public as $$
 declare s scoreboards; c real;
 begin
   select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
-  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của trung tâm đã hết hạn.'); end if;
+  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của đơn vị đã hết hạn.'); end if;
   c := sb_clock_now(s);
   return jsonb_build_object('name', s.name, 'league', s.league, 'home', s.home_name, 'away', s.away_name,
     'score', jsonb_build_object('home', s.home_score, 'away', s.away_score),
@@ -957,9 +957,9 @@ begin
 end $$;
 grant execute on function game_snapshot_save(uuid, text), game_snapshot_restore(uuid) to authenticated;
 
--- ===== Giải JET (riêng Junsport, bật bằng orgs.jet_enabled trong "Quản lý trung tâm") =====
+-- ===== Giải JET (riêng Junsport, bật bằng orgs.jet_enabled trong "Quản lý đơn vị") =====
 -- Mỗi đội giải JET là một "tuyến" (squads) có league = PRO.JET | JET | JR.JET | WJET. Cầu thủ nằm trong bảng players như mọi tuyến.
--- Nhân sự của trung tâm (chủ trung tâm, HLV) xem và sửa được MỌI đội JET của trung tâm đó, để người bấm stats chọn đội nào cũng có sẵn danh sách.
+-- Nhân sự của đơn vị (chủ đơn vị, HLV) xem và sửa được MỌI đội JET của đơn vị đó, để người bấm stats chọn đội nào cũng có sẵn danh sách.
 alter table orgs add column if not exists jet_enabled boolean not null default false;
 alter table squads add column if not exists league text;
 alter table squads add column if not exists season text not null default '';
@@ -992,11 +992,11 @@ create or replace function jet_team_create(p_org uuid, p_league text, p_season t
 language plpgsql security definer set search_path = public as $$
 declare sid uuid;
 begin
-  if not exists (select 1 from orgs where id = p_org and jet_enabled) then raise exception 'Trung tâm này chưa bật Giải JET.'; end if;
+  if not exists (select 1 from orgs where id = p_org and jet_enabled) then raise exception 'Đơn vị này chưa bật Giải JET.'; end if;
   if not (is_super() or exists (select 1 from org_members where org_id = p_org and user_id = auth.uid() and role in ('owner', 'coach'))) then
-    raise exception 'Chỉ chủ trung tâm hoặc HLV mới tạo được đội JET.';
+    raise exception 'Chỉ chủ đơn vị hoặc HLV mới tạo được đội JET.';
   end if;
-  if not (org_active(p_org) or is_super()) then raise exception 'Gói của trung tâm đã hết hạn. Liên hệ để gia hạn.'; end if;
+  if not (org_active(p_org) or is_super()) then raise exception 'Gói của đơn vị đã hết hạn. Liên hệ để gia hạn.'; end if;
   if p_league not in ('PRO.JET', 'JET', 'JR.JET', 'WJET') then raise exception 'Mã giải không hợp lệ.'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Nhập tên đội.'; end if;
   select id into sid from squads where org_id = p_org and league = p_league and season = coalesce(p_season, '') and lower(name) = lower(trim(p_name));
@@ -1031,7 +1031,7 @@ alter table players alter column number drop not null;
 update players set number = null where squad_id in (select id from squads where league is not null);
 alter table games add column if not exists away_squad_id uuid references squads on delete set null;
 
--- Giải JET chỉ dành cho Junsport: tự bật cho trung tâm có tên Junsport.
+-- Giải JET chỉ dành cho Junsport: tự bật cho đơn vị có tên Junsport.
 update orgs set jet_enabled = true where name ilike '%junsport%' and not jet_enabled;
 
 -- ================= Vai trò Giải JET: Trọng tài JET (jet_ref) và HLV JET (jet_coach) =================
@@ -1070,12 +1070,12 @@ create or replace function add_org_member(p_org uuid, p_email text, p_role text 
 language plpgsql security definer set search_path = public as $$
 declare uid uuid;
 begin
-  if not is_org_owner(p_org) then raise exception 'Chỉ chủ trung tâm mới thêm được thành viên.'; end if;
+  if not is_org_owner(p_org) then raise exception 'Chỉ chủ đơn vị mới thêm được thành viên.'; end if;
   if p_role not in ('owner','coach','viewer','jet_ref','jet_coach') then raise exception 'Vai trò không hợp lệ'; end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_email));
   if uid is null then raise exception 'Chưa có tài khoản này. Hãy nhờ họ đăng ký trước.'; end if;
   if exists (select 1 from org_members where user_id = uid and org_id <> p_org) then
-    raise exception 'Tài khoản này đã thuộc một trung tâm khác. Mỗi HLV chỉ thuộc một trung tâm.';
+    raise exception 'Tài khoản này đã thuộc một đơn vị khác. Mỗi HLV chỉ thuộc một đơn vị.';
   end if;
   insert into org_members (org_id, user_id, role) values (p_org, uid, p_role)
     on conflict (org_id, user_id) do update set role = excluded.role;
@@ -1085,9 +1085,9 @@ create or replace function jet_team_create(p_org uuid, p_league text, p_season t
 language plpgsql security definer set search_path = public as $$
 declare sid uuid;
 begin
-  if not exists (select 1 from orgs where id = p_org and jet_enabled) then raise exception 'Trung tâm này chưa bật Giải JET.'; end if;
-  if not jet_manager(p_org) then raise exception 'Chỉ chủ trung tâm hoặc Trọng tài JET mới tạo được đội JET.'; end if;
-  if not (org_active(p_org) or is_super()) then raise exception 'Gói của trung tâm đã hết hạn. Liên hệ để gia hạn.'; end if;
+  if not exists (select 1 from orgs where id = p_org and jet_enabled) then raise exception 'Đơn vị này chưa bật Giải JET.'; end if;
+  if not jet_manager(p_org) then raise exception 'Chỉ chủ đơn vị hoặc Trọng tài JET mới tạo được đội JET.'; end if;
+  if not (org_active(p_org) or is_super()) then raise exception 'Gói của đơn vị đã hết hạn. Liên hệ để gia hạn.'; end if;
   if p_league not in ('PRO.JET', 'JET', 'JR.JET', 'WJET') then raise exception 'Mã giải không hợp lệ.'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Nhập tên đội.'; end if;
   select id into sid from squads where org_id = p_org and league = p_league and season = coalesce(p_season, '') and lower(name) = lower(trim(p_name));
@@ -1117,7 +1117,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not (is_jet_squad(p_squad) and jet_manager(org_of_squad(p_squad)) and org_active(org_of_squad(p_squad))) then raise exception 'Bạn không có quyền giao HLV cho đội này.'; end if;
   if not exists (select 1 from org_members where org_id = org_of_squad(p_squad) and user_id = p_user and role = 'jet_coach') then
-    raise exception 'Tài khoản này không phải HLV JET của trung tâm.';
+    raise exception 'Tài khoản này không phải HLV JET của đơn vị.';
   end if;
   if p_on then
     insert into members (squad_id, user_id, role) values (p_squad, p_user, 'coach') on conflict (squad_id, user_id) do update set role = 'coach';
@@ -1292,7 +1292,7 @@ end $$;
 
 grant execute on function cam_state(text), cam_clock(text, text, int, int), cam_sub(text, uuid, uuid), cam_score(text, uuid, int), cam_mark_start(text, boolean), cam_undo(text) to anon, authenticated;
 
--- Sửa / xoá bình luận: tác giả hoặc người sửa được tuyến (HLV, chủ trung tâm). edited_at = lần sửa gần nhất.
+-- Sửa / xoá bình luận: tác giả hoặc người sửa được tuyến (HLV, chủ đơn vị). edited_at = lần sửa gần nhất.
 alter table comments add column if not exists edited_at timestamptz;
 drop policy if exists comments_update on comments;
 drop policy if exists comments_delete on comments;
@@ -1309,7 +1309,7 @@ alter table games add constraint games_jump_winner_check check (jump_winner is n
 alter table games add column if not exists arrow_log jsonb not null default '[]'::jsonb;
 
 -- ================= Tài khoản: email khôi phục, quên mật khẩu, bắt đổi mật khẩu tạm =================
--- account_security: chỉ chính chủ đọc được (không dùng bảng profiles vì người cùng trung tâm đọc được profiles).
+-- account_security: chỉ chính chủ đọc được (không dùng bảng profiles vì người cùng đơn vị đọc được profiles).
 --   recovery_email: nơi nhận mật khẩu mới khi quên (tài khoản đăng nhập bằng tên ngắn không có email thật).
 --   must_change_password: bật sau khi cấp mật khẩu ngẫu nhiên; app bắt đổi ngay khi đăng nhập.
 --   last_reset_at: chống lạm dụng (mỗi tài khoản 1 lần / 10 phút).
@@ -1416,12 +1416,12 @@ end $$;
 -- đội, hiệp, đồng hồ lấy từ chính trận đó. Bảng không nối thì chạy độc lập như cũ.
 alter table scoreboards add column if not exists game_id uuid references games on delete set null;
 
--- Chỉ nối với trận của cùng trung tâm.
+-- Chỉ nối với trận của cùng đơn vị.
 create or replace function sb_check_game() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if new.game_id is not null and org_of_squad(squad_of_game(new.game_id)) is distinct from new.org_id then
-    raise exception 'Trận này thuộc trung tâm khác.';
+    raise exception 'Trận này thuộc đơn vị khác.';
   end if;
   return new;
 end $$;
@@ -1434,7 +1434,7 @@ language plpgsql security definer stable set search_path = public as $$
 declare s scoreboards; g games; c real; hs int; aw int; per int; len int; run boolean; hn text; an text;
 begin
   select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
-  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của trung tâm đã hết hạn.'); end if;
+  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của đơn vị đã hết hạn.'); end if;
   hs := s.home_score; aw := s.away_score; per := s.period; len := s.period_len; hn := s.home_name; an := s.away_name;
   c := sb_clock_now(s); run := s.clock_running and c > 0;
   if s.game_id is not null then
@@ -1470,7 +1470,7 @@ language plpgsql security definer set search_path = public as $$
 declare s scoreboards; g games; c real; v int; glen int; gc real;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
-  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
   if s.game_id is not null then
     -- Nối với trận: điểm lấy từ Live Stats (không sửa tay). Phòng live chỉ điều khiển ĐỒNG HỒ và HIỆP của chính trận đó,
     -- nên người bấm stats cũng thấy đúng đồng hồ này.
@@ -1523,7 +1523,7 @@ begin
 end $$;
 grant execute on function sb_act(text, text, int, text) to anon, authenticated;
 
--- Thư viện logo + màu áo của đội, lưu một lần dùng cho mọi bảng tỉ số của trung tâm.
+-- Thư viện logo + màu áo của đội, lưu một lần dùng cho mọi bảng tỉ số của đơn vị.
 create table if not exists team_styles (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references orgs on delete cascade,
@@ -1555,7 +1555,7 @@ language plpgsql security definer stable set search_path = public as $$
 declare s scoreboards; g games; c real; hs int; aw int; per int; len int; run boolean; hn text; an text; fh int; fa int;
 begin
   select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
-  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của trung tâm đã hết hạn.'); end if;
+  if s.id is null then return jsonb_build_object('error', 'Mã không hợp lệ hoặc gói của đơn vị đã hết hạn.'); end if;
   hs := s.home_score; aw := s.away_score; per := s.period; len := s.period_len; hn := s.home_name; an := s.away_name;
   c := sb_clock_now(s); run := s.clock_running and c > 0;
   if s.game_id is not null then
@@ -1639,7 +1639,7 @@ language plpgsql security definer set search_path = public as $$
 declare s scoreboards;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
-  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
   if p_panel not in ('', 'compare') then return 'Lệnh không hợp lệ.'; end if;
   if p_panel = 'compare' and s.game_id is null then return 'Cần nối bảng với trận Live Stats để có số liệu so sánh.'; end if;
   update scoreboards set panel = p_panel where id = s.id;
@@ -1657,12 +1657,20 @@ language plpgsql security definer set search_path = public as $$
 declare s scoreboards;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
-  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của trung tâm đã hết hạn.'; end if;
+  if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
   if p_panel not in ('', 'compare', 'players') then return 'Lệnh không hợp lệ.'; end if;
   if p_panel <> '' and s.game_id is null then return 'Cần nối bảng với trận Live Stats để có số liệu.'; end if;
   update scoreboards set panel = p_panel where id = s.id;
   return 'ok';
 end $$;
 grant execute on function sb_panel(text, text) to anon, authenticated;
+
+-- ===== Khu vực của đơn vị: 'both' (mổ băng + livestream), 'coach' (chỉ mổ băng & Live Stats), 'stream' (chỉ Livestream) =====
+alter table orgs add column if not exists areas text not null default 'both';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'orgs_areas_check') then
+    alter table orgs add constraint orgs_areas_check check (areas in ('both', 'coach', 'stream'));
+  end if;
+end $$;
 
 notify pgrst, 'reload schema';

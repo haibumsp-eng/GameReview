@@ -30,7 +30,7 @@ export function Login() {
     }
     if (mode === 'up' && passwordProblem(password)) { setMsg(passwordProblem(password)); setBusy(false); return }
     if (mode === 'up' && recEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recEmail.trim())) { setMsg('Email khôi phục không hợp lệ.'); setBusy(false); return }
-    if (mode === 'up' && !newOwner && !/^\d{6}$/.test(code.trim())) { setMsg('Nhập mã trung tâm gồm 6 chữ số (hỏi chủ trung tâm / CLB).'); setBusy(false); return }
+    if (mode === 'up' && !newOwner && !/^\d{6}$/.test(code.trim())) { setMsg('Nhập mã đơn vị gồm 6 chữ số (hỏi chủ đơn vị / CLB).'); setBusy(false); return }
     const r = mode === 'in' ? await signIn(login, password) : await signUp(login, password, name, newOwner ? undefined : code, recEmail)
     setMsg(r); setBusy(false)
   }
@@ -51,13 +51,13 @@ export function Login() {
         {mode !== 'forgot' && <input type="password" placeholder={mode === 'up' ? 'Mật khẩu (ít nhất 8 ký tự, có chữ và số)' : 'Mật khẩu'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />}
         {mode === 'up' && !login.includes('@') && <input type="email" placeholder="Email khôi phục (để lấy lại mật khẩu khi quên)" value={recEmail} onChange={(e) => setRecEmail(e.target.value)} />}
         {mode === 'up' && !newOwner && (
-          <input inputMode="numeric" maxLength={6} placeholder="Mã trung tâm (6 số, hỏi chủ trung tâm)" value={code}
+          <input inputMode="numeric" maxLength={6} placeholder="Mã đơn vị (6 số, hỏi chủ đơn vị)" value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="code-input" />
         )}
         {mode === 'up' && (
           <label className="row tight muted small-note">
             <input type="checkbox" checked={newOwner} onChange={(e) => setNewOwner(e.target.checked)} />
-            Tôi là chủ trung tâm mới, chưa có mã
+            Tôi là chủ đơn vị mới, chưa có mã
           </label>
         )}
         {msg && <div className="err">{msg}</div>}
