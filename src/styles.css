@@ -1555,3 +1555,9 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .sd-llogo { height: 58px; width: auto; max-width: 90px; object-fit: contain; filter: drop-shadow(0 2px 6px #0007); }
 .nb-strip { padding-top: 5px; padding-bottom: 6px; }
 .nb-league { line-height: 1.15; }
+/* Hộp đồng hồ kiểu HKBC: nhỏ gọn hơn */
+.sd-foot { grid-template-columns: 1fr auto 124px; }
+.sd-clock { height: 34px; gap: 8px; border-radius: 5px; }
+.sd-time { font-size: 17px; }
+.sd-q { font-size: 9px; }
+.sd-llogo { height: 46px; }
