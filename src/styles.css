@@ -1561,3 +1561,6 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .sd-time { font-size: 17px; }
 .sd-q { font-size: 9px; }
 .sd-llogo { height: 46px; }
+/* Tên giải kiểu HKBC: hộp chữ chiếm hết chỗ tới logo, chữ tự co cho vừa */
+.sd-league { min-width: 0; width: 100%; overflow: hidden; font-size: 34px; }
+.sd-league .nb-lrow { width: max-content; }

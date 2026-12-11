@@ -17,6 +17,29 @@ function leagueRows(name: string, lines: number): string[] {
   return [t.slice(0, best), t.slice(best + 1)]
 }
 
+/** Tên giải kiểu HKBC: một hộp chữ kéo tới tận logo; chữ tự co lại cho vừa chiều rộng hộp (tối đa `max` px). */
+function FitLeague({ rows, font, max }: { rows: string[]; font?: string; max: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const text = rows.join('|')
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      let fs = max
+      el.style.fontSize = `${fs}px`
+      const w = el.clientWidth
+      const widest = () => Math.max(0, ...Array.from(el.children).map((c) => (c as HTMLElement).offsetWidth))
+      while (fs > 10 && widest() > w) { fs -= 1; el.style.fontSize = `${fs}px` }
+    }
+    fit()
+    void document.fonts?.ready.then(fit)
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [text, max, font])
+  return <span ref={ref} className="sd-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{rows.map((t, i) => <span key={i} className="nb-lrow">{t}</span>)}</span>
+}
+
 /** Thời điểm nhãn +N chạm hộp điểm (ms): khi đó số điểm mới nhảy. */
 const landMs = (pts: number) => (pts >= 3 ? 1000 : pts === 2 ? 750 : 500)
 const STARS3: [number, number, number, number][] = [[-74, -26, 24, 0.05], [-38, -40, 18, 0.12], [8, -44, 26, 0.02], [54, -34, 18, 0.16], [84, -6, 24, 0.08], [62, 30, 17, 0.2], [-22, 34, 21, 0.14], [-78, 18, 17, 0.1]]
@@ -192,7 +215,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
             {sdRow('home')}
             {sdRow('away')}
             <div className="sd-foot">
-              <span className="sd-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{leagueRows(st.league, leagueLines).map((t, i) => <span key={i} className="nb-lrow">{t}</span>)}</span>
+              <FitLeague rows={leagueRows(st.league, leagueLines)} font={font} max={leagueLines >= 2 ? 32 : 34} />
               {leagueLogo && <img className="sd-llogo" src={leagueLogo} alt="" />}
               <div className="sd-clock">
                 <span className={`sd-time ${st.running ? 'run' : ''}`}>{mmss(clock)}</span>
