@@ -762,8 +762,8 @@ language plpgsql security definer stable set search_path = public as $$
 declare s scoreboards;
 begin
   select * into s from scoreboards where (control_token = p_token or view_token = p_token) and org_active(org_id);
-  if s.id is null then return jsonb_build_object('home', null, 'away', null); end if;
-  return jsonb_build_object('home', s.home_logo, 'away', s.away_logo);
+  if s.id is null then return jsonb_build_object('home', null, 'away', null, 'league', null); end if;
+  return jsonb_build_object('home', s.home_logo, 'away', s.away_logo, 'league', s.league_logo);
 end $$;
 grant execute on function sb_state(text), sb_logos(text) to anon, authenticated;
 
@@ -1584,7 +1584,7 @@ begin
     'score', jsonb_build_object('home', hs, 'away', aw),
     'period', per, 'periodLen', len, 'clock', c, 'running', run,
     'homeColor', s.home_color, 'awayColor', s.away_color,
-    'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''),
+    'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''), 'leagueLogoV', coalesce(md5(s.league_logo), ''),
     'linked', s.game_id is not null,
     'fouls', case when fh is null then null else jsonb_build_object('home', fh, 'away', fa) end,
     'panel', case when s.game_id is not null then s.panel else '' end,
@@ -1816,5 +1816,11 @@ end $$;
 -- ===== Kiểu bảng tỉ số riêng của Stu.dium: chỉ đơn vị được bật mới chọn được =====
 alter table orgs add column if not exists studium_enabled boolean not null default false;
 update orgs set studium_enabled = true where name ilike '%stu%dium%' and not studium_enabled;
+
+-- ===== Logo giải (hiện trên bảng tỉ số) + đổi tên kiểu bảng Stu.dium thành HKBC =====
+alter table scoreboards add column if not exists league_logo text;
+alter table scoreboards drop constraint if exists scoreboards_league_logo_check;
+alter table scoreboards add constraint scoreboards_league_logo_check check (coalesce(length(league_logo), 0) < 200000);
+update orgs set studium_enabled = true where name ilike '%hkbc%' and not studium_enabled;
 
 notify pgrst, 'reload schema';

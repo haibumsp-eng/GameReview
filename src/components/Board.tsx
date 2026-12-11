@@ -8,6 +8,15 @@ import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, us
  * Phòng live bật "so sánh chỉ số" thì thêm bảng so sánh 2 đội và cầu thủ nổi bật (cần nối bảng với trận Live Stats).
  */
 /** Màu số điểm trên nền trắng: giữ đúng màu đội; chỉ khi màu quá sáng (vàng, lime) mới sẫm bớt (vẫn cùng tông) cho dễ đọc. */
+/** Chia tên giải làm 2 dòng cân nhau (cắt ở khoảng trắng gần giữa nhất). */
+function leagueRows(name: string, lines: number): string[] {
+  const t = name.trim()
+  if (lines < 2 || !t.includes(' ')) return [t]
+  let best = -1, bd = 1e9
+  for (let i = 0; i < t.length; i++) if (t[i] === ' ' && Math.abs(i - t.length / 2) < bd) { best = i; bd = Math.abs(i - t.length / 2) }
+  return [t.slice(0, best), t.slice(best + 1)]
+}
+
 /** Thời điểm nhãn +N chạm hộp điểm (ms): khi đó số điểm mới nhảy. */
 const landMs = (pts: number) => (pts >= 3 ? 1000 : pts === 2 ? 750 : 500)
 const STARS3: [number, number, number, number][] = [[-74, -26, 24, 0.05], [-38, -40, 18, 0.12], [8, -44, 26, 0.02], [54, -34, 18, 0.16], [84, -6, 24, 0.08], [62, 30, 17, 0.2], [-22, 34, 21, 0.14], [-78, 18, 17, 0.1]]
@@ -25,9 +34,9 @@ function numOn(hex: string): string {
   return `#${h(r)}${h(g)}${h(b)}`
 }
 
-export type BoardTheme = 'nba' | 'studium'
+export type BoardTheme = 'nba' | 'hkbc'
 
-export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', align = 'center' }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right' }) {
+export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', align = 'center', leagueLines = 1 }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right'; leagueLines?: 1 | 2 | number }) {
   const { st, err, clock } = useSbState(token, 1000)
   const logos = useSbLogos(token, st)
   const prev = useRef<{ home: number; away: number } | null>(null)
@@ -105,10 +114,11 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
 
   if (!st) return err ? <div className="obs-err">{err}</div> : null
   const tier = fx ? Math.min(3, fx.pts) : 0
+  const leagueLogo = logos.league || (theme === 'hkbc' ? '/hkbc-logo.png' : null) // HKBC: logo HKBC mặc định nếu chưa tải logo giải
   const hAbbr = abbrOf(st.home, st.homeAbbr), aAbbr = abbrOf(st.away, st.awayAbbr)
   // Font tên giải + chữ viết tắt: mặc định JET = SVN-Avengeance (đóng gói sẵn); kiểu Stu.dium = SVN-Heathergreen.
   const saved = safeFont(st.leagueFont)
-  const font = !saved || /^svn-aveng[ae]+nce$/i.test(saved) ? (theme === 'studium' ? 'SVN-Heathergreen' : 'SVN-Avengeance') : saved
+  const font = !saved || /^svn-aveng[ae]+nce$/i.test(saved) ? (theme === 'hkbc' ? 'SVN-Heathergreen' : 'SVN-Avengeance') : saved
   const side = (s: 'home' | 'away') => {
     const hit = fx?.side === s
     const abbr = s === 'home' ? hAbbr : aAbbr
@@ -177,12 +187,13 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
         ...(align === 'left' ? { margin: '0 0 0 24px' } : align === 'right' ? { margin: '0 24px 0 auto' } : {}),
       }}>
         {pos === 'bottom' && panelEl}
-        {theme === 'studium' ? (
+        {theme === 'hkbc' ? (
           <div className="sd">
             {sdRow('home')}
             {sdRow('away')}
             <div className="sd-foot">
-              <span className="sd-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{st.league}</span>
+              <span className="sd-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{leagueRows(st.league, leagueLines).map((t, i) => <span key={i} className="nb-lrow">{t}</span>)}</span>
+              {leagueLogo && <img className="sd-llogo" src={leagueLogo} alt="" />}
               <div className="sd-clock">
                 <span className={`sd-time ${st.running ? 'run' : ''}`}>{mmss(clock)}</span>
                 <span className="sd-q">{qLabel(st.period)}</span>
@@ -201,7 +212,10 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
           </div>
           <div className="nb-strip">
             {foulCell(fouls?.home, 'home')}
-            <span className="nb-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{st.league}</span>
+            <span className="nb-leaguebox">
+              {leagueLogo && <img className="nb-llogo" src={leagueLogo} alt="" />}
+              <span className="nb-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{leagueRows(st.league, leagueLines).map((t, i) => <span key={i} className="nb-lrow">{t}</span>)}</span>
+            </span>
             {foulCell(fouls?.away, 'away')}
           </div>
         </div>

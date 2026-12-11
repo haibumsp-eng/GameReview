@@ -154,7 +154,7 @@ function OrgRow({ org, squads, ownerCode }: { org: Org; squads: number; ownerCod
     <div className="ov-row org-row">
       <span className="item-title">{org.name} <span className="tag">{org.joinCode}</span> {ownerCode && <span className="tag" title="Đơn vị chưa có chủ: người chủ đăng ký rồi nhập mã này ở ô Mã đơn vị (dùng một lần)" style={{ background: 'var(--accent)', color: '#0b0b0c' }}>Mã chủ: {ownerCode}</span>} {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
         <button className={`chip ${org.jetEnabled ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Bật mục Giải JET (PRO.JET, JET, JR.JET, WJET) cho đơn vị này" onClick={async () => { const e = await updateOrg(org.id, { jetEnabled: !org.jetEnabled }); setSaved(e ?? '') }}>Giải JET {org.jetEnabled ? '✓' : ''}</button>
-        <button className={`chip ${org.studium ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Cho đơn vị này chọn kiểu bảng tỉ số Stu.dium" onClick={async () => { const e = await updateOrg(org.id, { studium: !org.studium }); setSaved(e ?? '') }}>Bảng Stu.dium {org.studium ? '✓' : ''}</button></span>
+        <button className={`chip ${org.studium ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Cho đơn vị này chọn kiểu bảng tỉ số HKBC" onClick={async () => { const e = await updateOrg(org.id, { studium: !org.studium }); setSaved(e ?? '') }}>Bảng HKBC {org.studium ? '✓' : ''}</button></span>
       <select value={org.areas ?? 'both'} title="Loại đơn vị" onChange={async (e) => { const r = await updateOrg(org.id, { areas: e.target.value as Org['areas'] }); setSaved(r ?? '') }}>
         <option value="both">Đầy đủ</option><option value="coach">Phân tích video &amp; stats</option><option value="stream">Livestream</option>
       </select>

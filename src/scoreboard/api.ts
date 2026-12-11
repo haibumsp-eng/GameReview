@@ -6,7 +6,7 @@ export interface SbState {
   score: { home: number; away: number }
   period: number; periodLen: number; clock: number; running: boolean; canControl: boolean; linked?: boolean
   homeAbbr?: string; awayAbbr?: string; leagueFont?: string; fouls?: { home: number; away: number } | null; panel?: Panel
-  homeColor: string; awayColor: string; homeLogoV: string; awayLogoV: string
+  homeColor: string; awayColor: string; homeLogoV: string; awayLogoV: string; leagueLogoV?: string
 }
 
 export const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`
@@ -49,14 +49,14 @@ export function useSbState(token: string, everyMs: number) {
 
 /** Logo 2 đội: chỉ tải lại khi mã logo (md5) thay đổi. */
 export function useSbLogos(token: string, st: SbState | null) {
-  const [logos, setLogos] = useState<{ home: string | null; away: string | null }>({ home: null, away: null })
-  const key = st ? `${st.homeLogoV}|${st.awayLogoV}` : ''
+  const [logos, setLogos] = useState<{ home: string | null; away: string | null; league: string | null }>({ home: null, away: null, league: null })
+  const key = st ? `${st.homeLogoV}|${st.awayLogoV}|${st.leagueLogoV ?? ''}` : ''
   useEffect(() => {
     if (!st) return
-    if (!st.homeLogoV && !st.awayLogoV) { setLogos({ home: null, away: null }); return }
+    if (!st.homeLogoV && !st.awayLogoV && !st.leagueLogoV) { setLogos({ home: null, away: null, league: null }); return }
     let live = true
     void supabase.rpc('sb_logos', { p_token: token }).then(({ data }) => {
-      if (live && data) setLogos({ home: (data as any).home ?? null, away: (data as any).away ?? null })
+      if (live && data) setLogos({ home: (data as any).home ?? null, away: (data as any).away ?? null, league: (data as any).league ?? null })
     })
     return () => { live = false }
   }, [token, key]) // eslint-disable-line react-hooks/exhaustive-deps

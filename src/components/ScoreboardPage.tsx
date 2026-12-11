@@ -15,9 +15,9 @@ const SWATCHES = ['#bedf00', '#9aa0ff', '#e5483b', '#ff8a1f', '#ffd23f', '#2ecc7
 interface Board {
   id: string; name: string; league: string; home: string; away: string; periodLen: number; controlToken: string; viewToken: string
   homeColor: string; awayColor: string; homeLogo: string | null; awayLogo: string | null; gameId: string | null
-  homeAbbr: string; awayAbbr: string; leagueFont: string
+  homeAbbr: string; awayAbbr: string; leagueFont: string; leagueLogo: string | null
 }
-const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null, homeAbbr: r.home_abbr ?? '', awayAbbr: r.away_abbr ?? '', leagueFont: r.league_font ?? '' })
+const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null, leagueLogo: r.league_logo ?? null, homeAbbr: r.home_abbr ?? '', awayAbbr: r.away_abbr ?? '', leagueFont: r.league_font ?? '' })
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Trang "Bảng tỉ số": riêng hoàn toàn với mổ băng và Live Stats. */
@@ -72,6 +72,7 @@ export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
     if (p.homeAbbr !== undefined) row.home_abbr = p.homeAbbr
     if (p.awayAbbr !== undefined) row.away_abbr = p.awayAbbr
     if (p.leagueFont !== undefined) row.league_font = p.leagueFont
+    if (p.leagueLogo !== undefined) row.league_logo = p.leagueLogo
     setBoards((l) => l.map((x) => (x.id === b.id ? { ...x, ...p } : x)))
     const { error } = await supabase.from('scoreboards').update(row).eq('id', b.id)
     if (error) { setErr(error.message); void load() }
@@ -127,13 +128,16 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const [qr, setQr] = useState('')
   const [pos, setPos] = useState<'top' | 'bottom'>('bottom')
   const [scale, setScale] = useState(1)
+  const [lines, setLinesState] = useState<1 | 2>(() => { try { return localStorage.getItem(`gr-sb-lines-${b.id}`) === '2' ? 2 : 1 } catch { return 1 } })
+  const setLines = (n: 1 | 2) => { setLinesState(n); try { localStorage.setItem(`gr-sb-lines-${b.id}`, String(n)) } catch { /* bỏ qua */ } }
+  const [logoErr, setLogoErr] = useState('')
   const [align, setAlign] = useState<'left' | 'center' | 'right'>('center')
   const [bonus, setBonus] = useState({ home: 0, away: 0 })
   const { orgId: myOrg } = useUi(useShallow((u) => ({ orgId: u.orgId })))
   const studiumOk = useData((d) => d.orgs.find((o) => o.id === myOrg)?.studium === true)
-  const [themePick, setThemeState] = useState<'nba' | 'studium'>(() => { try { return localStorage.getItem(`gr-sb-theme-${b.id}`) === 'studium' ? 'studium' : 'nba' } catch { return 'nba' } })
-  const theme: 'nba' | 'studium' = studiumOk ? themePick : 'nba' // kiểu Stu.dium chỉ dành cho đơn vị được bật
-  const setTheme = (t: 'nba' | 'studium') => { setThemeState(t); try { localStorage.setItem(`gr-sb-theme-${b.id}`, t) } catch { /* bỏ qua */ } }
+  const [themePick, setThemeState] = useState<'nba' | 'hkbc'>(() => { try { return ['hkbc', 'studium'].includes(localStorage.getItem(`gr-sb-theme-${b.id}`) ?? '') ? 'hkbc' : 'nba' } catch { return 'nba' } })
+  const theme: 'nba' | 'hkbc' = studiumOk ? themePick : 'nba' // kiểu HKBC chỉ dành cho đơn vị được bật
+  const setTheme = (t: 'nba' | 'hkbc') => { setThemeState(t); try { localStorage.setItem(`gr-sb-theme-${b.id}`, t) } catch { /* bỏ qua */ } }
   const [copied, setCopied] = useState('')
   // Bật / tắt bảng so sánh chỉ số ngay tại phần set up live (cùng nút với trang điều khiển điện thoại).
   const { st: live, reload: reloadLive, setSt: setLive } = useSbState(b.viewToken, 1500)
@@ -147,7 +151,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const compareOn = !!live?.panel
   const base = `${location.origin}${location.pathname}`
   const padUrl = `${base}#scorepad=${b.controlToken}`
-  const obsUrl = `${base}#board=${b.viewToken}${theme === 'studium' ? '&theme=studium' : ''}${pos === 'top' ? '&pos=top' : ''}${align !== 'center' ? `&align=${align}` : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
+  const obsUrl = `${base}#board=${b.viewToken}${theme === 'hkbc' ? '&theme=hkbc' : ''}${pos === 'top' ? '&pos=top' : ''}${lines === 2 ? '&lines=2' : ''}${align !== 'center' ? `&align=${align}` : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
 
   useEffect(() => { void QRCode.toDataURL(padUrl, { width: 260, margin: 1, errorCorrectionLevel: 'M' }).then(setQr) }, [padUrl])
   const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(''), 1500) })
@@ -185,6 +189,17 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
         </div>
       </div>
 
+      <div className="card stack">
+        <b>Logo giải (hiện trên bảng cạnh tên giải)</b>
+        <div className="sb-logo-row">
+          <div className="sb-logo">{b.leagueLogo ? <img src={b.leagueLogo} alt="" /> : 'Chưa có logo giải'}</div>
+          <label className="btn sm">Chọn ảnh…<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setLogoErr(''); onPatch({ leagueLogo: await fileToLogo(f) }) } catch (er) { setLogoErr((er as Error).message) } }} /></label>
+          {b.leagueLogo && <button className="btn sm ghost" onClick={() => onPatch({ leagueLogo: null })}>Bỏ logo</button>}
+        </div>
+        {!b.leagueLogo && theme === 'hkbc' && <div className="muted small-note">Kiểu HKBC tự dùng logo HKBC mặc định khi chưa tải logo giải.</div>}
+        {logoErr && <div className="err">{logoErr}</div>}
+      </div>
+
       {stream ? <StreamStatsBox b={b} onPatch={onPatch} onOpenStats={onOpenStats} /> : <GameLink b={b} onPatch={onPatch} />}
 
       <div className="sb-cols">
@@ -212,7 +227,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
         <div className="sb-obs">
           <div className="stack">
             <div className="obs-preview" title="Xem trước (nền xanh giả làm hình video)">
-              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} theme={theme} align={align} /></div>
+              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} theme={theme} align={align} leagueLines={lines} /></div>
             </div>
             <div className="row wrap">
               <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
@@ -229,8 +244,10 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           </div>
           <div className="stack">
             <div className="row">
+              <label className="muted small-note">Tên giải</label>
+              <select style={{ width: 'auto' }} value={lines} title="Tên giải dài thì chia 2 dòng" onChange={(e) => setLines(+e.target.value as 1 | 2)}><option value={1}>1 dòng</option><option value={2}>2 dòng</option></select>
               <label className="muted small-note">Kiểu bảng</label>
-              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'studium')}><option value="nba">Mặc định (JET)</option>{studiumOk && <option value="studium">Stu.dium (2 hàng)</option>}</select>
+              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'hkbc')}><option value="nba">Mặc định (JET)</option>{studiumOk && <option value="studium">HKBC (2 hàng)</option>}</select>
               <label className="muted small-note">Vị trí</label>
               <select style={{ width: 'auto' }} value={pos} onChange={(e) => setPos(e.target.value as 'top' | 'bottom')}><option value="top">Phía trên</option><option value="bottom">Phía dưới</option></select>
               <select style={{ width: 'auto' }} value={align} title="Góc đặt bảng" onChange={(e) => setAlign(e.target.value as 'left' | 'center' | 'right')}><option value="center">Giữa</option><option value="left">Góc trái</option><option value="right">Góc phải</option></select>
