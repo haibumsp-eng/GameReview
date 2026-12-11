@@ -11,6 +11,7 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
   const [msg, setMsg] = useState('')
   const [edit, setEdit] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmZero, setConfirmZero] = useState(false)
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 1800) }
   const act = async (action: string, arg?: number | null, side?: 'home' | 'away') => {
@@ -92,6 +93,9 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
       </div>
       <div className="pad-foot">
         {msg ? <span className="pad-msg">{msg}</span> : err ? <span className="err">{err}</span> : <span className="muted">{st.league || ' '}</span>}
+        {!st.linked && (confirmZero
+          ? <button className="pad-reset sure" onClick={() => { setConfirmZero(false); setSt((x) => (x ? { ...x, score: { home: 0, away: 0 } } : x)); void act('reset_score') }}>Bấm lần nữa: tỉ số về 0</button>
+          : <button className="pad-reset" onClick={() => { setConfirmZero(true); setTimeout(() => setConfirmZero(false), 3000) }}>Tỉ số về 0-0</button>)}
         {confirmReset
           ? <button className="pad-reset sure" onClick={() => { setConfirmReset(false); void act('reset') }}>Bấm lần nữa để đặt lại</button>
           : <button className="pad-reset" onClick={() => { setConfirmReset(true); setTimeout(() => setConfirmReset(false), 3000) }}>Đặt lại bảng</button>}

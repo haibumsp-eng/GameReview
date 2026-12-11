@@ -1492,7 +1492,7 @@ begin
       v := greatest(1, least(coalesce(p_arg, 1), 12));
       update games set clock_period = v, clock_running = false, clock_started_at = null,
         clock_remaining = case when v <= 4 then g.period_len else 300 end where id = g.id;
-    elsif p_action in ('score', 'reset') then
+    elsif p_action in ('score', 'reset', 'reset_score') then
       return 'Bảng đang nối với Live Stats: điểm lấy từ các pha đã bấm, không sửa tay ở đây.';
     else return 'Lệnh không hợp lệ.'; end if;
     return 'ok';
@@ -1516,6 +1516,8 @@ begin
       clock_remaining = case when v <= 4 then period_len else least(period_len, 300) end where id = s.id;
   elsif p_action = 'reset' then
     update scoreboards set home_score = 0, away_score = 0, period = 1, clock_running = false, clock_started_at = null, clock_remaining = period_len where id = s.id;
+  elsif p_action = 'reset_score' then
+    update scoreboards set home_score = 0, away_score = 0 where id = s.id;
   else return 'Lệnh không hợp lệ.'; end if;
   return 'ok';
 end $$;
