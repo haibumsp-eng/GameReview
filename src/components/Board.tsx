@@ -7,13 +7,17 @@ import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, us
  * Chỉ ĐỌC. Bảng gọn: [đội nhà · giờ/hiệp · đội khách] + dải tên giải và lỗi đồng đội.
  * Phòng live bật "so sánh chỉ số" thì thêm bảng so sánh 2 đội và cầu thủ nổi bật (cần nối bảng với trận Live Stats).
  */
-/** Màu số điểm trên nền trắng: dùng màu đội nếu đủ đậm, màu quá sáng thì chuyển sang đen cho dễ đọc. */
+/** Màu số điểm trên nền trắng: giữ đúng màu đội; chỉ khi màu quá sáng (vàng, lime) mới sẫm bớt (vẫn cùng tông) cho dễ đọc. */
 function numOn(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
   if (!m) return '#111'
   const n = parseInt(m[1], 16)
-  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
-  return lum > 0.62 ? '#111' : hex
+  const r = n >> 16, g = (n >> 8) & 255, b = n & 255
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  if (lum <= 0.72) return hex
+  const k = 0.62 / lum
+  const h = (v: number) => Math.round(v * k).toString(16).padStart(2, '0')
+  return `#${h(r)}${h(g)}${h(b)}`
 }
 
 export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number } }) {
