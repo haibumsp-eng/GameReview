@@ -1673,4 +1673,87 @@ do $$ begin
   end if;
 end $$;
 
+-- ===== KHOÁ CỨNG khu vực theo đơn vị (orgs.areas) =====
+-- 'stream'  : chỉ thấy/ghi tuyến ẩn "[Livestream] Ghi stats" (stats của bảng tỉ số). Mổ băng, tuyến đội, Giải JET bị chặn ở database.
+-- 'coach'   : không dùng bảng tỉ số livestream, không tạo được tuyến ẩn livestream.
+-- 'both'    : như trước. Quản trị hệ thống luôn qua mọi khoá. Chỉ quản trị hệ thống đổi được orgs.areas (policy orgs_write).
+create or replace function is_stream_squad(sid uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (select 1 from squads where id = sid and name = '[Livestream] Ghi stats')
+$$;
+create or replace function area_ok(sid uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select is_super() or coalesce((
+    select case o.areas when 'stream' then s.name = '[Livestream] Ghi stats'
+                        when 'coach' then s.name <> '[Livestream] Ghi stats'
+                        else true end
+    from squads s join orgs o on o.id = s.org_id where s.id = sid), false)
+$$;
+create or replace function is_member(sid uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select area_ok(sid) and (
+        is_super()
+     or exists (select 1 from members where squad_id = sid and user_id = auth.uid())
+     or is_org_owner(org_of_squad(sid))
+     or (is_jet_squad(sid) and exists (select 1 from org_members where org_id = org_of_squad(sid) and user_id = auth.uid() and role = 'jet_ref'))
+     or (is_stream_squad(sid) and exists (select 1 from org_members where org_id = org_of_squad(sid) and user_id = auth.uid() and role in ('owner', 'coach'))))
+$$;
+create or replace function is_editor(sid uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select area_ok(sid) and (is_super() or (
+    (exists (select 1 from members where squad_id = sid and user_id = auth.uid() and role in ('admin','coach'))
+       or is_org_owner(org_of_squad(sid))
+       or (is_jet_squad(sid) and exists (select 1 from org_members where org_id = org_of_squad(sid) and user_id = auth.uid() and role = 'jet_ref'))
+       or (is_stream_squad(sid) and exists (select 1 from org_members where org_id = org_of_squad(sid) and user_id = auth.uid() and role in ('owner', 'coach'))))
+    and org_active(org_of_squad(sid))))
+$$;
+create or replace function is_admin(sid uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select area_ok(sid) and (
+    exists (select 1 from members where squad_id = sid and user_id = auth.uid() and role = 'admin')
+    or is_org_owner(org_of_squad(sid)))
+$$;
+-- Bảng tỉ số và thư viện đội: chỉ đơn vị có khu Livestream.
+create or replace function is_stream_editor(oid uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select is_org_editor(oid) and (is_super() or exists (select 1 from orgs where id = oid and areas <> 'coach'))
+$$;
+drop policy if exists scoreboards_read   on scoreboards;
+drop policy if exists scoreboards_insert on scoreboards;
+drop policy if exists scoreboards_update on scoreboards;
+drop policy if exists scoreboards_delete on scoreboards;
+create policy scoreboards_read   on scoreboards for select to authenticated using (is_stream_editor(org_id));
+create policy scoreboards_insert on scoreboards for insert to authenticated with check (is_stream_editor(org_id));
+create policy scoreboards_update on scoreboards for update to authenticated using (is_stream_editor(org_id)) with check (is_stream_editor(org_id));
+create policy scoreboards_delete on scoreboards for delete to authenticated using (is_stream_editor(org_id));
+drop policy if exists team_styles_read  on team_styles;
+drop policy if exists team_styles_write on team_styles;
+create policy team_styles_read  on team_styles for select to authenticated using (is_stream_editor(org_id));
+create policy team_styles_write on team_styles for all to authenticated using (is_stream_editor(org_id)) with check (is_stream_editor(org_id));
+-- Tạo tuyến: tuyến ẩn livestream do chủ đơn vị hoặc HLV tạo, không tính vào số tuyến tối đa; đơn vị chỉ-Livestream không tạo tuyến thường.
+create or replace function create_squad(p_id uuid, p_name text, p_org uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare lim int; n int; ar text; strm boolean := (p_name = '[Livestream] Ghi stats');
+begin
+  select areas into ar from orgs where id = p_org;
+  if strm then
+    if not is_org_editor(p_org) then raise exception 'Chỉ chủ đơn vị hoặc HLV mới ghi được stats livestream.'; end if;
+    if ar = 'coach' and not is_super() then raise exception 'Đơn vị này không dùng khu Livestream.'; end if;
+  else
+    if not is_org_owner(p_org) then raise exception 'Chỉ chủ đơn vị mới tạo được tuyến đội.'; end if;
+    if ar = 'stream' and not is_super() then raise exception 'Đơn vị này chỉ dùng khu Livestream, không tạo được tuyến đội.'; end if;
+  end if;
+  if not (org_active(p_org) or is_super()) then raise exception 'Gói của đơn vị đã hết hạn. Liên hệ để gia hạn.'; end if;
+  if not strm then
+    select max_squads into lim from orgs where id = p_org;
+    select count(*) into n from squads where org_id = p_org and name <> '[Livestream] Ghi stats';
+    if lim is not null and n >= lim and not is_super() then
+      raise exception 'Gói hiện tại cho tối đa % tuyến đội. Liên hệ để nâng gói.', lim;
+    end if;
+  end if;
+  insert into squads (id, name, org_id) values (p_id, p_name, p_org);
+  insert into members (squad_id, user_id, role) values (p_id, auth.uid(), 'admin');
+  return p_id;
+end $$;
+
 notify pgrst, 'reload schema';
