@@ -79,15 +79,21 @@ export function OrgMembersModal(props: { onClose: () => void }) {
 
 /** Quản trị hệ thống: tạo đơn vị, đặt gói cước, ngày hết hạn. */
 export function OrgAdminModal(props: { onClose: () => void }) {
-  const { orgs, squads, createOrg } = useData()
-  const [form, setForm] = useState({ name: '', owner: '', plan: 'trial', max: '', expires: '' })
+  const { orgs, squads, createOrg, updateOrg } = useData()
+  const [form, setForm] = useState({ name: '', owner: '', plan: 'trial', max: '', expires: '', areas: 'both' as NonNullable<Org['areas']> })
   const [msg, setMsg] = useState('')
 
   const create = async () => {
     if (!form.name.trim() || !form.owner.trim()) return setMsg('Nhập tên đơn vị và tài khoản chủ đơn vị.')
     const err = await createOrg(form.name.trim(), form.owner, form.plan, form.max ? +form.max : null, form.expires || null)
-    setMsg(err ?? `Đã tạo đơn vị “${form.name}”.`)
-    if (!err) setForm({ name: '', owner: '', plan: 'trial', max: '', expires: '' })
+    let note = ''
+    if (!err && form.areas !== 'both') {
+      const o = useData.getState().orgs.find((x) => x.name === form.name.trim())
+      const e2 = o ? await updateOrg(o.id, { areas: form.areas }) : 'không tìm thấy đơn vị vừa tạo'
+      if (e2) note = ` Nhưng chưa đặt được khu vực (${e2}). Hãy chọn lại ở danh sách phía trên (cần chạy lại schema.sql).`
+    }
+    setMsg(err ?? `Đã tạo đơn vị “${form.name}”.${note}`)
+    if (!err) setForm({ name: '', owner: '', plan: 'trial', max: '', expires: '', areas: 'both' })
   }
 
   return (
@@ -103,6 +109,9 @@ export function OrgAdminModal(props: { onClose: () => void }) {
           <div className="org-form">
             <input placeholder="Tên đơn vị / CLB" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <input placeholder="Tài khoản chủ đơn vị (đã đăng ký)" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
+            <select value={form.areas} title="Khu vực đơn vị được dùng" onChange={(e) => setForm({ ...form, areas: e.target.value as NonNullable<Org['areas']> })}>
+              <option value="both">Khu vực: cả hai</option><option value="coach">Khu vực: chỉ Mổ băng &amp; Live Stats</option><option value="stream">Khu vực: chỉ Livestream</option>
+            </select>
             <select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
               {Object.entries(PLAN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
