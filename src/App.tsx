@@ -199,7 +199,7 @@ export default function App() {
       <div className="no-org area-pick">
         <div className="stack area-wrap">
           <Logo />
-          <b className="area-hi">Xin chào {me}. Bạn muốn làm việc ở khu nào?</b>
+          <b className="area-hi">Xin chào {me}. Bạn muốn dùng phần nào?</b>
           <div className="area-cards">
             <button className="area-card" onClick={() => setArea('coach')}>
               <span className="area-ico">🎬</span><b>Mổ băng &amp; Live Stats</b>
@@ -234,7 +234,7 @@ export default function App() {
           {role === 'owner' && <button className="btn sm ghost" onClick={() => setModal('members')}>Thành viên</button>}
           <span className="spacer" />
           {error && <span className="banner" title="Bấm để ẩn" onClick={() => useData.setState({ error: '' })}>{error}</span>}
-          {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
+          {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi phần</button>}
           <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>
           <button className="btn sm ghost" onClick={signOut}>Đăng xuất</button>
         </header>
@@ -278,7 +278,7 @@ export default function App() {
             <div><kbd>Esc</kbd> Huỷ / thoát ô nhập · <kbd>Del</kbd> Xoá mark</div>
           </div>
         </div>}
-        {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
+        {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi phần</button>}
         {!jetOnly && <button className="btn sm primary" onClick={() => set({ overview: true })}>Tất cả trận</button>}
 {cur === 'review' && <button className="btn sm ghost" title="Đưa các module về kích thước mặc định" onClick={L.reset}>Đặt lại bố cục</button>}
         <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>

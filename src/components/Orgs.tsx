@@ -90,7 +90,7 @@ export function OrgAdminModal(props: { onClose: () => void }) {
     if (!err && form.areas !== 'both') {
       const o = useData.getState().orgs.find((x) => x.name === form.name.trim())
       const e2 = o ? await updateOrg(o.id, { areas: form.areas }) : 'không tìm thấy đơn vị vừa tạo'
-      if (e2) note = ` Nhưng chưa đặt được khu vực (${e2}). Hãy chọn lại ở danh sách phía trên (cần chạy lại schema.sql).`
+      if (e2) note = ` Nhưng chưa đặt được loại đơn vị (${e2}). Hãy chọn lại ở danh sách phía trên (cần chạy lại schema.sql).`
     }
     setMsg(err ?? `Đã tạo đơn vị “${form.name}”.${note}`)
     if (!err) setForm({ name: '', owner: '', plan: 'trial', max: '', expires: '', areas: 'both' })
@@ -101,7 +101,7 @@ export function OrgAdminModal(props: { onClose: () => void }) {
       <div className="overview card stack" onClick={(e) => e.stopPropagation()}>
         <div className="row"><b className="grow">Quản lý đơn vị <span className="pill live">ADMIN HỆ THỐNG</span></b><button className="icon-btn" onClick={props.onClose}>×</button></div>
         <div className="ov-table">
-          <div className="ov-row org-row ov-head"><span>Đơn vị · mã</span><span>Khu vực</span><span>Gói</span><span>Tuyến tối đa</span><span>Hết hạn</span><span>Tuyến</span><span /></div>
+          <div className="ov-row org-row ov-head"><span>Đơn vị · mã</span><span>Loại đơn vị</span><span>Gói</span><span>Tuyến tối đa</span><span>Hết hạn</span><span>Tuyến</span><span /></div>
           {orgs.map((o) => <OrgRow key={o.id} org={o} squads={squads.filter((s) => s.orgId === o.id).length} />)}
         </div>
         <div className="card stack">
@@ -109,8 +109,8 @@ export function OrgAdminModal(props: { onClose: () => void }) {
           <div className="org-form">
             <input placeholder="Tên đơn vị / CLB" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <input placeholder="Tài khoản chủ đơn vị (đã đăng ký)" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
-            <select value={form.areas} title="Khu vực đơn vị được dùng" onChange={(e) => setForm({ ...form, areas: e.target.value as NonNullable<Org['areas']> })}>
-              <option value="both">Khu vực: cả hai</option><option value="coach">Khu vực: chỉ Mổ băng &amp; Live Stats</option><option value="stream">Khu vực: chỉ Livestream</option>
+            <select value={form.areas} title="Loại đơn vị" onChange={(e) => setForm({ ...form, areas: e.target.value as NonNullable<Org['areas']> })}>
+              <option value="both">Loại: Đầy đủ</option><option value="coach">Loại: Phân tích video &amp; stats</option><option value="stream">Loại: Livestream</option>
             </select>
             <select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
               {Object.entries(PLAN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -139,8 +139,8 @@ function OrgRow({ org, squads }: { org: Org; squads: number }) {
     <div className="ov-row org-row">
       <span className="item-title">{org.name} <span className="tag">{org.joinCode}</span> {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
         <button className={`chip ${org.jetEnabled ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Bật mục Giải JET (PRO.JET, JET, JR.JET, WJET) cho đơn vị này" onClick={async () => { const e = await updateOrg(org.id, { jetEnabled: !org.jetEnabled }); setSaved(e ?? '') }}>Giải JET {org.jetEnabled ? '✓' : ''}</button></span>
-      <select value={org.areas ?? 'both'} title="Khu vực đơn vị này được dùng" onChange={async (e) => { const r = await updateOrg(org.id, { areas: e.target.value as Org['areas'] }); setSaved(r ?? '') }}>
-        <option value="both">Cả hai khu</option><option value="coach">Chỉ Mổ băng &amp; Live Stats</option><option value="stream">Chỉ Livestream</option>
+      <select value={org.areas ?? 'both'} title="Loại đơn vị" onChange={async (e) => { const r = await updateOrg(org.id, { areas: e.target.value as Org['areas'] }); setSaved(r ?? '') }}>
+        <option value="both">Đầy đủ</option><option value="coach">Phân tích video &amp; stats</option><option value="stream">Livestream</option>
       </select>
       <select value={v.plan} onChange={(e) => setV({ ...v, plan: e.target.value })}>
         {Object.entries(PLAN_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}

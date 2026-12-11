@@ -1665,7 +1665,7 @@ begin
 end $$;
 grant execute on function sb_panel(text, text) to anon, authenticated;
 
--- ===== Khu vực của đơn vị: 'both' (mổ băng + livestream), 'coach' (chỉ mổ băng & Live Stats), 'stream' (chỉ Livestream) =====
+-- ===== Loại đơn vị: 'both' (đầy đủ), 'coach' (chỉ mổ băng & Live Stats), 'stream' (chỉ Livestream) =====
 alter table orgs add column if not exists areas text not null default 'both';
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'orgs_areas_check') then
@@ -1673,7 +1673,7 @@ do $$ begin
   end if;
 end $$;
 
--- ===== KHOÁ CỨNG khu vực theo đơn vị (orgs.areas) =====
+-- ===== KHOÁ CỨNG loại đơn vị (orgs.areas) =====
 -- 'stream'  : chỉ thấy/ghi tuyến ẩn "[Livestream] Ghi stats" (stats của bảng tỉ số). Mổ băng, tuyến đội, Giải JET bị chặn ở database.
 -- 'coach'   : không dùng bảng tỉ số livestream, không tạo được tuyến ẩn livestream.
 -- 'both'    : như trước. Quản trị hệ thống luôn qua mọi khoá. Chỉ quản trị hệ thống đổi được orgs.areas (policy orgs_write).
@@ -1738,10 +1738,10 @@ begin
   select areas into ar from orgs where id = p_org;
   if strm then
     if not is_org_editor(p_org) then raise exception 'Chỉ chủ đơn vị hoặc HLV mới ghi được stats livestream.'; end if;
-    if ar = 'coach' and not is_super() then raise exception 'Đơn vị này không dùng khu Livestream.'; end if;
+    if ar = 'coach' and not is_super() then raise exception 'Đơn vị này không dùng phần Livestream.'; end if;
   else
     if not is_org_owner(p_org) then raise exception 'Chỉ chủ đơn vị mới tạo được tuyến đội.'; end if;
-    if ar = 'stream' and not is_super() then raise exception 'Đơn vị này chỉ dùng khu Livestream, không tạo được tuyến đội.'; end if;
+    if ar = 'stream' and not is_super() then raise exception 'Đơn vị này chỉ dùng phần Livestream, không tạo được tuyến đội.'; end if;
   end if;
   if not (org_active(p_org) or is_super()) then raise exception 'Gói của đơn vị đã hết hạn. Liên hệ để gia hạn.'; end if;
   if not strm then

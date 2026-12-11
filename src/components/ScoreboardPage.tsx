@@ -362,7 +362,7 @@ function StreamStatsBox({ b, onPatch, onOpenStats }: { b: Board; onPatch: (p: Pa
     return (
       <div className="card stack">
         <b>📊 Đang ghi live stats cho bảng này</b>
-        <div className="ok-box">Tỉ số, hiệp, đồng hồ và các bảng so sánh lấy từ stats bạn bấm. Dữ liệu nằm riêng trong khu Livestream, không lẫn vào mổ băng / Live Stats của đội.</div>
+        <div className="ok-box">Tỉ số, hiệp, đồng hồ và các bảng so sánh lấy từ stats bạn bấm. Dữ liệu nằm riêng trong phần Livestream, không lẫn vào mổ băng / Live Stats của đội.</div>
         <div className="row wrap">
           <button className="btn primary" onClick={onOpenStats}>Mở giao diện bấm stats</button>
           <button className="btn ghost" onClick={() => onPatch({ gameId: null })}>Tắt ghi stats (giữ dữ liệu)</button>

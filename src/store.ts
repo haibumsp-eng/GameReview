@@ -287,7 +287,7 @@ export const useData = create<DataState>((set, get) => {
       })
       return id
     },
-    // Tuyến ẩn dành riêng cho khu Livestream: chứa các trận ghi stats của bảng tỉ số, tách khỏi mổ băng / Live Stats.
+    // Tuyến ẩn dành riêng cho phần Livestream: chứa các trận ghi stats của bảng tỉ số, tách khỏi mổ băng / Live Stats.
     ensureStreamSquad: async (orgId) => {
       const have = get().squads.find((q) => q.orgId === orgId && isStreamSquad(q))
       if (have) return have.id
