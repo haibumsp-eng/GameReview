@@ -230,6 +230,8 @@ export default function App() {
               {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             </select>
           ) : org && <span className="org-pill">{org.name}<span className="role">{ROLE[role ?? ''] ?? ''}</span></span>}
+          {isSuper && <button className="btn sm ghost" onClick={() => setModal('orgs')}>Quản lý đơn vị</button>}
+          {role === 'owner' && <button className="btn sm ghost" onClick={() => setModal('members')}>Thành viên</button>}
           <span className="spacer" />
           {error && <span className="banner" title="Bấm để ẩn" onClick={() => useData.setState({ error: '' })}>{error}</span>}
           {!forced && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
@@ -237,6 +239,8 @@ export default function App() {
           <button className="btn sm ghost" onClick={signOut}>Đăng xuất</button>
         </header>
         {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
+        {modal === 'members' && <OrgMembersModal onClose={() => setModal('')} />}
+        {modal === 'orgs' && <OrgAdminModal onClose={() => setModal('')} />}
         {orgExpired(org) && <div className="expired-bar">Gói của {org?.name} đã hết hạn ngày {org?.expiresOn}: bạn vẫn xem được nhưng không thêm/sửa được. Liên hệ để gia hạn.</div>}
         {toastMsg && <div className="toast">{toastMsg}</div>}
         <ScoreboardPage stream />
