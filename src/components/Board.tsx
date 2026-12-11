@@ -3,7 +3,7 @@ import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, us
 
 /**
  * Bảng tỉ số cho livestream (OBS → Browser Source). Nền trong suốt, không cần đăng nhập.
- * Địa chỉ: <trang>#board=<view_token>&pos=top|bottom&scale=1.2
+ * Địa chỉ: <trang>#board=<view_token>&pos=top|bottom&align=left|right&scale=1.2 (mặc định: bên dưới, giữa)
  * Chỉ ĐỌC. Bảng gọn: [đội nhà · giờ/hiệp · đội khách] + dải tên giải và lỗi đồng đội.
  * Phòng live bật "so sánh chỉ số" thì thêm bảng so sánh 2 đội và cầu thủ nổi bật (cần nối bảng với trận Live Stats).
  */
@@ -25,7 +25,9 @@ function numOn(hex: string): string {
   return `#${h(r)}${h(g)}${h(b)}`
 }
 
-export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number } }) {
+export type BoardTheme = 'nba' | 'studium'
+
+export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', align = 'center' }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right' }) {
   const { st, err, clock } = useSbState(token, 1000)
   const logos = useSbLogos(token, st)
   const prev = useRef<{ home: number; away: number } | null>(null)
@@ -41,7 +43,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
       const w = wrapRef.current?.clientWidth, i = innerRef.current?.offsetWidth, ih = innerRef.current?.offsetHeight
       const H = inline ? wrapRef.current?.parentElement?.clientHeight : window.innerHeight
       if (w && i) {
-        const fw = (w - 24) / (i * scale)
+        const fw = (w - (align === 'center' ? 24 : 48)) / (i * scale)
         const fh = H && ih ? (H - 24) / (ih * scale) : 1
         setFit(Math.min(1, fw, fh)) // vừa cả chiều ngang lẫn chiều dọc khung: bảng to (so sánh) không bị cắt
       }
@@ -127,6 +129,33 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
       </div>
     )
   }
+  // Kiểu Stu.dium: hai hàng [thanh cam: logo + tên đội | ô xanh: điểm], dưới là tên giải và ô xám đồng hồ + hiệp.
+  const sdRow = (s: 'home' | 'away') => {
+    const hit = fx?.side === s
+    const logo = logos[s]
+    const score = s === 'home' ? shownH : shownA
+    const name = (s === 'home' ? st.home : st.away) || (s === 'home' ? 'HOME' : 'AWAY')
+    const f = st.fouls?.[s]
+    return (
+      <div className={`sd-row ${s} ${hit && tier >= 2 ? `fx fx${tier}` : ''}`} key={`r${s}${hit ? fx!.n : 0}`} style={{ ['--land' as string]: `${landMs(fx?.pts ?? 1)}ms` }}>
+        <div className="sd-bar">
+          <i className="sd-dot" />
+          {logo ? <img className="sd-logo" src={logo} alt="" /> : <span className="sd-logo-ph" />}
+          <span className="sd-name">{name}</span>
+          {f != null && <span className={`sd-foul ${f >= 5 ? 'bonus' : ''}`}>{f >= 5 ? 'BONUS' : `F${f}`}</span>}
+        </div>
+        <div className="sd-sbw">
+          <div className="sd-score">
+            <span className={`nb-num ${hit && score === (s === 'home' ? realH : realA) ? 'land' : ''}`} key={score}>{score}</span>
+          </div>
+          {hit && <span className={`nb-chip t${tier}`} key={`c${fx!.n}`}>+{fx!.pts}</span>}
+          {hit && tier >= 2 && (tier >= 3 ? STARS3 : STARS2).map(([x, y, sz, d], i) => (
+            <i key={`s${fx!.n}-${i}`} className="nb-star" style={{ ['--x' as string]: `${x * 0.8}px`, ['--y' as string]: `${y * 0.9}px`, fontSize: sz, animationDelay: `${d}s` }}>✦</i>
+          ))}
+        </div>
+      </div>
+    )
+  }
   const foulCell = (n: number | undefined, s: 'home' | 'away') =>
     <span className={`nb-fouls ${s} ${n != null && n >= 5 ? 'bonus' : ''}`}>{n != null ? `FOULS ${n}${n >= 5 ? ' · BONUS' : ''}` : ''}</span>
   const fouls = st.fouls
@@ -139,8 +168,25 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
       ['--home' as string]: st.homeColor, ['--home-ink' as string]: inkOn(st.homeColor), ['--home-g' as string]: rgba(st.homeColor, 0.8), ['--home-num' as string]: numOn(st.homeColor),
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8), ['--away-num' as string]: numOn(st.awayColor),
     }}>
-      <div ref={innerRef} className={`obs-fit nb-stack ${pos}`} style={{ transform: `translateX(-50%) scale(${scale * fit})`, transformOrigin: pos === 'top' ? 'top center' : 'bottom center' }}>
+      <div ref={innerRef} className={`obs-fit nb-stack ${pos}`} style={{
+        transform: `${align === 'center' ? 'translateX(-50%) ' : ''}scale(${scale * fit})`,
+        transformOrigin: `${pos === 'top' ? 'top' : 'bottom'} ${align}`,
+        ...(align === 'left' ? { margin: '0 0 0 24px' } : align === 'right' ? { margin: '0 24px 0 auto' } : {}),
+      }}>
         {pos === 'bottom' && panelEl}
+        {theme === 'studium' ? (
+          <div className="sd">
+            {sdRow('home')}
+            {sdRow('away')}
+            <div className="sd-foot">
+              <span className="sd-league" style={font ? { fontFamily: `'${font}', var(--font-display)` } : undefined}>{st.league}</span>
+              <div className="sd-clock">
+                <span className={`sd-time ${st.running ? 'run' : ''}`}>{mmss(clock)}</span>
+                <span className="sd-q">{qLabel(st.period)}</span>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className={`nb ${fx ? `fx${tier} ${fx.side}` : ''}`}>
           <div className="nb-row">
             {side('home')}
@@ -156,6 +202,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
             {foulCell(fouls?.away, 'away')}
           </div>
         </div>
+        )}
         {pos === 'top' && panelEl}
         {err && <div className="obs-err small">{err}</div>}
       </div>

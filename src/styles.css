@@ -1483,3 +1483,32 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .area-ico { font-size: 44px; }
 .sb-stream-tabs { margin: 10px 14px 0; width: fit-content; }
 .sp-stream-title { font-size: 15px; }
+
+
+/* ===== Kiểu bảng Stu.dium (theo file SCOREBOARD_2.psd): thanh cam tên đội + ô xanh điểm, ô xám đồng hồ ===== */
+.sd { position: relative; width: 520px; padding-top: 30px; color: #fff; filter: drop-shadow(0 6px 14px #0006); display: grid; gap: 3px; }
+.sd-row { position: relative; display: grid; grid-template-columns: 1fr 108px; gap: 3px; height: 66px; --c: #ffe14d; }
+.sd-bar { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 16px; border-radius: 6px; background: linear-gradient(180deg, #ee4a29, #f77c2a); overflow: hidden; }
+.sd-dot { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--team, #fff); }
+.sd-row.home .sd-dot { --team: var(--home); } .sd-row.away .sd-dot { --team: var(--away); }
+.sd-logo { width: 50px; height: 50px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 4px #0006); }
+.sd-logo-ph { width: 8px; flex: none; }
+.sd-name { flex: 1; min-width: 0; font-size: 28px; font-weight: 900; font-stretch: 112%; letter-spacing: .02em; text-transform: uppercase; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 4px #0004; }
+.sd-foul { flex: none; font-size: 12px; font-weight: 800; letter-spacing: .08em; padding: 3px 7px; border-radius: 5px; background: #0003; } .sd-foul.bonus { background: #fff; color: #e5483b; }
+.sd-sbw { position: relative; display: flex; }
+.sd-score { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: linear-gradient(180deg, #656bca, #4d4ead); overflow: hidden; font-size: 44px; font-weight: 900; font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 2px 4px #0004; }
+.sd-foot { display: grid; grid-template-columns: 1fr 176px; gap: 3px; align-items: center; margin-top: 2px; }
+.sd-league { padding: 0 6px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 13px; color: #fff; text-shadow: 0 1px 4px #000a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-clock { height: 50px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 6px; background: rgba(154, 154, 154, .55); backdrop-filter: blur(4px); border: 1px solid #ffffff55; }
+.sd-time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 1px 4px #0008; } .sd-time.run { color: #ffe14d; }
+.sd-q { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-shadow: 0 1px 4px #0008; }
+/* Hiệu ứng ghi điểm dùng chung với kiểu mặc định: nhãn +N, sao glow, logo sáng, ô điểm nảy rồi số nhảy đúng lúc nhãn rơi vào. */
+.sd-row .nb-chip { background: #ffe14d; }
+.sd-row.fx3 .sd-logo { animation: logo3 1.7s ease-out; } .sd-row.fx2 .sd-logo { animation: logo2 1.2s ease-out; }
+.sd-row.fx2 .sd-score { animation: box2 .6s ease-out var(--land) both; }
+.sd-row.fx3 .sd-score { animation: box3 1s cubic-bezier(.2, 1.5, .4, 1) var(--land) both; }
+.sd-row.fx2 .nb-num.land { animation: nbroll .42s cubic-bezier(.2, 1.2, .3, 1) both, num2 .5s ease-out; }
+.sd-row.fx3 .nb-num.land { animation: nbroll .42s cubic-bezier(.2, 1.2, .3, 1) both, num3 .7s cubic-bezier(.2, 1.7, .4, 1); }
+.sd-row.fx2 .sd-score::after, .sd-row.fx3 .sd-score::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; background: linear-gradient(100deg, transparent, #fff, transparent); opacity: .5; animation: nbsweep .8s ease-out var(--land) both; pointer-events: none; }
+.sd-row.fx3 .sd-bar { animation: sdbar 1.4s ease-out var(--land) both; }
+@keyframes sdbar { 0% { filter: brightness(1); } 20% { filter: brightness(1.35) saturate(1.2); } 100% { filter: none; } }

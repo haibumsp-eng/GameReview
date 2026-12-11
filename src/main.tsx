@@ -27,14 +27,16 @@ const remoteToken = location.hash.match(/remote=([0-9a-f]{16,64})/)?.[1]
 // Điện thoại điều khiển bảng tỉ số: #scorepad=<control_token> (không đăng nhập).
 const padToken = location.hash.match(/scorepad=([0-9a-f]{16,64})/)?.[1]
 const boardToken = location.hash.match(/board=([0-9a-f]{16,64})/)?.[1]
-const boardPos = /pos=bottom/.test(location.hash) ? 'bottom' : 'top'
+const boardPos = /pos=top/.test(location.hash) ? 'top' : 'bottom' // mặc định: bên dưới
+const boardAlign = location.hash.match(/align=(left|right)/)?.[1] === 'left' ? 'left' : location.hash.match(/align=(left|right)/)?.[1] === 'right' ? 'right' : 'center'
+const boardTheme = /theme=studium/.test(location.hash) ? 'studium' : 'nba'
 const boardScale = Math.min(3, Math.max(0.4, parseFloat(location.hash.match(/scale=([0-9.]+)/)?.[1] ?? '1') || 1))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {configError ? <div className="login"><div className="card err" style={{ maxWidth: 480 }}>{configError}</div></div>
       : padToken ? <ScorePad token={padToken} />
-      : boardToken ? <BoardOverlay token={boardToken} pos={boardPos} scale={boardScale} />
+      : boardToken ? <BoardOverlay token={boardToken} pos={boardPos} scale={boardScale} theme={boardTheme} align={boardAlign} />
       : recToken ? <RecCam token={recToken} />
       : camToken ? <CamPad token={camToken} />
       : remoteToken ? <RemotePad token={remoteToken} /> : <><App /><DialogHost /></>}

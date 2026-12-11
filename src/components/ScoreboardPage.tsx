@@ -125,9 +125,12 @@ export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
 function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: boolean; onPatch: (p: Partial<Board>) => void; onOpenStats: () => void }) {
   const [f, setF] = useState({ name: b.name, league: b.league, home: b.home, away: b.away, homeAbbr: b.homeAbbr, awayAbbr: b.awayAbbr, font: b.leagueFont, mins: String(Math.round(b.periodLen / 60)) })
   const [qr, setQr] = useState('')
-  const [pos, setPos] = useState<'top' | 'bottom'>('top')
+  const [pos, setPos] = useState<'top' | 'bottom'>('bottom')
   const [scale, setScale] = useState(1)
+  const [align, setAlign] = useState<'left' | 'center' | 'right'>('center')
   const [bonus, setBonus] = useState({ home: 0, away: 0 })
+  const [theme, setThemeState] = useState<'nba' | 'studium'>(() => { try { return localStorage.getItem(`gr-sb-theme-${b.id}`) === 'studium' ? 'studium' : 'nba' } catch { return 'nba' } })
+  const setTheme = (t: 'nba' | 'studium') => { setThemeState(t); try { localStorage.setItem(`gr-sb-theme-${b.id}`, t) } catch { /* bỏ qua */ } }
   const [copied, setCopied] = useState('')
   // Bật / tắt bảng so sánh chỉ số ngay tại phần set up live (cùng nút với trang điều khiển điện thoại).
   const { st: live, reload: reloadLive, setSt: setLive } = useSbState(b.viewToken, 1500)
@@ -141,7 +144,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const compareOn = !!live?.panel
   const base = `${location.origin}${location.pathname}`
   const padUrl = `${base}#scorepad=${b.controlToken}`
-  const obsUrl = `${base}#board=${b.viewToken}${pos === 'bottom' ? '&pos=bottom' : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
+  const obsUrl = `${base}#board=${b.viewToken}${theme === 'studium' ? '&theme=studium' : ''}${pos === 'top' ? '&pos=top' : ''}${align !== 'center' ? `&align=${align}` : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
 
   useEffect(() => { void QRCode.toDataURL(padUrl, { width: 260, margin: 1, errorCorrectionLevel: 'M' }).then(setQr) }, [padUrl])
   const copy = (k: string, v: string) => navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(''), 1500) })
@@ -206,7 +209,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
         <div className="sb-obs">
           <div className="stack">
             <div className="obs-preview" title="Xem trước (nền xanh giả làm hình video)">
-              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} /></div>
+              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} theme={theme} align={align} /></div>
             </div>
             <div className="row wrap">
               <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
@@ -223,8 +226,11 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           </div>
           <div className="stack">
             <div className="row">
+              <label className="muted small-note">Kiểu bảng</label>
+              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'studium')}><option value="nba">Mặc định (ngang)</option><option value="studium">Stu.dium (2 hàng)</option></select>
               <label className="muted small-note">Vị trí</label>
               <select style={{ width: 'auto' }} value={pos} onChange={(e) => setPos(e.target.value as 'top' | 'bottom')}><option value="top">Phía trên</option><option value="bottom">Phía dưới</option></select>
+              <select style={{ width: 'auto' }} value={align} title="Góc đặt bảng" onChange={(e) => setAlign(e.target.value as 'left' | 'center' | 'right')}><option value="center">Giữa</option><option value="left">Góc trái</option><option value="right">Góc phải</option></select>
               <label className="muted small-note">Cỡ</label>
               <input type="range" min={0.6} max={1.6} step={0.1} value={scale} onChange={(e) => setScale(+e.target.value)} style={{ flex: 1 }} />
               <span className="muted small-note">{Math.round(scale * 100)}%</span>
