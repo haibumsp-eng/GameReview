@@ -54,17 +54,17 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
     <div className={`pad-team ${side}`}>
       <span className="pad-tname">{side === 'home' ? st.home : st.away}</span>
       <b className="pad-num">{st.score[side]}</b>
-      {!st.linked && <div className="pad-pts">
+      {<div className="pad-pts">
         {[1, 2, 3].map((n) => <button key={n} onClick={() => score(side, n)}>+{n}</button>)}
       </div>}
-      {!st.linked && <button className="pad-minus" onClick={() => score(side, -1)}>−1</button>}
+      {<button className="pad-minus" onClick={() => score(side, -1)}>−1</button>}
     </div>
   )
 
   return (
     <div className={`pad ${embedded ? 'embedded' : ''}`} style={{ ['--home' as string]: st.homeColor, ['--away' as string]: st.awayColor }}>
       {!embedded && <div className="pad-head"><Logo size={22} /><span className="muted pad-title">{st.name}</span></div>}
-      {st.linked && <div className="muted small-note" style={{ textAlign: 'center' }}>Điểm lấy từ Live Stats. Ở đây chỉ điều khiển đồng hồ và hiệp của trận.</div>}
+      {st.linked && <div className="muted small-note" style={{ textAlign: 'center' }}>Điểm lấy từ Live Stats. Bấm +/− ở mỗi đội để chỉnh tay nếu bấm stats sai (phần chỉnh được cộng vào điểm stats).</div>}
       <div className="pad-teams">{teamCol('home')}{teamCol('away')}</div>
       {st.linked && <div className="row" style={{ gap: 8 }}>
         <button className={`btn grow ${st.panel === 'compare' ? 'primary' : ''}`} onClick={() => void setPanel('compare')}>📊 So sánh đội{st.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
@@ -93,12 +93,12 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
       </div>
       <div className="pad-foot">
         {msg ? <span className="pad-msg">{msg}</span> : err ? <span className="err">{err}</span> : <span className="muted">{st.league || ' '}</span>}
-        {!st.linked && (confirmZero
+        {(confirmZero
           ? <button className="pad-reset sure" onClick={() => { setConfirmZero(false); setSt((x) => (x ? { ...x, score: { home: 0, away: 0 } } : x)); void act('reset_score') }}>Bấm lần nữa: tỉ số về 0</button>
           : <button className="pad-reset" onClick={() => { setConfirmZero(true); setTimeout(() => setConfirmZero(false), 3000) }}>Tỉ số về 0-0</button>)}
-        {confirmReset
+        {!st.linked && (confirmReset
           ? <button className="pad-reset sure" onClick={() => { setConfirmReset(false); void act('reset') }}>Bấm lần nữa để đặt lại</button>
-          : <button className="pad-reset" onClick={() => { setConfirmReset(true); setTimeout(() => setConfirmReset(false), 3000) }}>Đặt lại bảng</button>}
+          : <button className="pad-reset" onClick={() => { setConfirmReset(true); setTimeout(() => setConfirmReset(false), 3000) }}>Đặt lại bảng</button>)}
       </div>
     </div>
   )

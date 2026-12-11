@@ -1467,7 +1467,7 @@ grant execute on function sb_state(text) to anon, authenticated;
 -- Bảng nối với trận: điện thoại / phòng live chỉ điều khiển đồng hồ + hiệp của trận (điểm lấy từ Live Stats).
 create or replace function sb_act(p_token text, p_action text, p_arg int default null, p_side text default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare s scoreboards; g games; c real; v int; glen int; gc real;
+declare s scoreboards; g games; c real; v int; glen int; gc real; hs int; aw int;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
   if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
@@ -1492,8 +1492,20 @@ begin
       v := greatest(1, least(coalesce(p_arg, 1), 12));
       update games set clock_period = v, clock_running = false, clock_started_at = null,
         clock_remaining = case when v <= 4 then g.period_len else 300 end where id = g.id;
-    elsif p_action in ('score', 'reset', 'reset_score') then
-      return 'Bảng đang nối với Live Stats: điểm lấy từ các pha đã bấm, không sửa tay ở đây.';
+    elsif p_action in ('score', 'reset_score') then
+      -- Chỉnh tay phòng khi bấm sai: lưu phần chênh (home_adj / away_adj) cộng vào điểm tính từ stats.
+      select coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'home'), 0),
+             coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'away'), 0)
+        into hs, aw from stat_events where game_id = g.id;
+      if p_action = 'reset_score' then
+        update scoreboards set home_adj = -hs, away_adj = -aw where id = s.id;
+      elsif p_side = 'home' then
+        update scoreboards set home_adj = greatest(-hs, least(999 - hs, home_adj + coalesce(p_arg, 0))) where id = s.id;
+      elsif p_side = 'away' then
+        update scoreboards set away_adj = greatest(-aw, least(999 - aw, away_adj + coalesce(p_arg, 0))) where id = s.id;
+      else return 'Sai đội.'; end if;
+    elsif p_action = 'reset' then
+      return 'Bảng đang nối với Live Stats: không đặt lại cả hiệp và đồng hồ ở đây. Dùng "Tỉ số về 0-0" nếu chỉ cần xoá điểm.';
     else return 'Lệnh không hợp lệ.'; end if;
     return 'ok';
   end if;
@@ -1564,6 +1576,7 @@ begin
       select coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'home'), 0),
              coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'away'), 0)
         into hs, aw from stat_events where game_id = g.id;
+      hs := greatest(0, hs + s.home_adj); aw := greatest(0, aw + s.away_adj); -- cộng phần chỉnh tay
       per := coalesce(g.clock_period, 1);
       len := case when per <= 4 then g.period_len else 300 end;
       c := coalesce(g.clock_remaining, len)::real;
@@ -1571,8 +1584,14 @@ begin
         c := greatest(0, c - extract(epoch from now() - g.clock_started_at))::real;
       end if;
       run := g.clock_running and g.clock_started_at is not null and c > 0;
-      hn := coalesce(nullif(g.home_name, ''), (select name from squads where id = g.squad_id), s.home_name);
-      an := coalesce(nullif(g.away_name, ''), (select name from squads where id = g.away_squad_id), s.away_name);
+      if exists (select 1 from squads where id = g.squad_id and name = '[Livestream] Ghi stats') then
+        -- Trận stats riêng của khu Livestream: tên đội lấy từ bảng tỉ số (không dùng tên tuyến ẩn).
+        hn := coalesce(nullif(s.home_name, ''), nullif(g.home_name, ''), 'HOME');
+        an := coalesce(nullif(s.away_name, ''), nullif(g.away_name, ''), 'AWAY');
+      else
+        hn := coalesce(nullif(g.home_name, ''), (select name from squads where id = g.squad_id), s.home_name);
+        an := coalesce(nullif(g.away_name, ''), (select name from squads where id = g.away_squad_id), s.away_name);
+      end if;
       -- Lỗi đồng đội của hiệp hiện tại (Q4 và hiệp phụ cộng dồn, như bảng bấm điện thoại).
       select count(*) filter (where side = 'home'), count(*) filter (where side = 'away') into fh, fa
         from stat_events where game_id = g.id and game_player_id is not null and type in ('PF','PFS','PFT','PFU','PFD')
@@ -1822,5 +1841,17 @@ alter table scoreboards add column if not exists league_logo text;
 alter table scoreboards drop constraint if exists scoreboards_league_logo_check;
 alter table scoreboards add constraint scoreboards_league_logo_check check (coalesce(length(league_logo), 0) < 200000);
 update orgs set studium_enabled = true where name ilike '%hkbc%' and not studium_enabled;
+
+-- ===== Chỉnh điểm tay khi bảng nối với Live Stats (phòng khi bấm stats sai): điểm hiển thị = điểm từ stats + phần chỉnh =====
+alter table scoreboards add column if not exists home_adj int not null default 0;
+alter table scoreboards add column if not exists away_adj int not null default 0;
+-- Đổi / bỏ trận nối thì xoá phần chỉnh cũ.
+create or replace function sb_reset_adj() returns trigger language plpgsql as $$
+begin
+  if new.game_id is distinct from old.game_id then new.home_adj := 0; new.away_adj := 0; end if;
+  return new;
+end $$;
+drop trigger if exists sb_reset_adj_trg on scoreboards;
+create trigger sb_reset_adj_trg before update on scoreboards for each row execute function sb_reset_adj();
 
 notify pgrst, 'reload schema';
