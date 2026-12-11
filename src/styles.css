@@ -1564,3 +1564,18 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 /* Tên giải kiểu HKBC: hộp chữ chiếm hết chỗ tới logo, chữ tự co cho vừa */
 .sd-league { min-width: 0; width: 100%; overflow: hidden; font-size: 34px; }
 .sd-league .nb-lrow { width: max-content; }
+
+/* Kiểu HKBC theo PSD: một tấm nền TRẮNG bo góc chứa thanh cam + ô xanh điểm + tên giải + logo; ô xám đồng hồ nằm sát góc phải dưới. Không có vạch màu đội. */
+.sd { background: none; gap: 0; display: block; }
+.sd-panel { background: #fff; border-radius: 14px; padding: 8px 8px 0; display: grid; gap: 4px; }
+.sd-row { height: 60px; gap: 4px; grid-template-columns: 1fr 104px; }
+.sd-name { font-size: 19px; }
+.sd-score { font-size: 34px; }
+.sd-foot { margin: 2px -8px 0 0; height: 50px; grid-template-columns: 1fr auto 128px; gap: 6px; align-items: stretch; }
+.sd-league { color: #17171c; text-shadow: none; align-self: center; }
+.sd-llogo { align-self: center; height: 44px; filter: none; }
+.sd-clock { height: auto; border-radius: 8px 0 14px 0; border: 0; background: rgba(120, 120, 120, .6); backdrop-filter: blur(6px); }
+.sd-time { font-size: 20px; } .sd-time.run { color: #ffe14d; }
+.sd-q { font-size: 10px; }
+.sd-clock { background: rgba(80, 80, 84, .78); }
+.sd-league { padding-right: 8px; box-sizing: border-box; }

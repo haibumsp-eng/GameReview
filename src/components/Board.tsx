@@ -174,7 +174,6 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
     return (
       <div className={`sd-row ${s} ${hit && tier >= 2 ? `fx fx${tier}` : ''}`} key={`r${s}${hit ? fx!.n : 0}`} style={{ ['--land' as string]: `${landMs(fx?.pts ?? 1)}ms` }}>
         <div className="sd-bar">
-          <i className="sd-dot" />
           {logo ? <img className="sd-logo" src={logo} alt="" /> : <span className="sd-logo-ph" />}
           <span className="sd-name">{name}</span>
           {f != null && <span className={`sd-foul ${f >= 5 ? 'bonus' : ''}`}>{f >= 5 ? 'BONUS' : `F${f}`}</span>}
@@ -212,6 +211,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
         {pos === 'bottom' && panelEl}
         {theme === 'hkbc' ? (
           <div className="sd">
+            <div className="sd-panel">
             {sdRow('home')}
             {sdRow('away')}
             <div className="sd-foot">
@@ -221,6 +221,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
                 <span className={`sd-time ${st.running ? 'run' : ''}`}>{mmss(clock)}</span>
                 <span className="sd-q">{qLabel(st.period)}</span>
               </div>
+            </div>
             </div>
           </div>
         ) : (
