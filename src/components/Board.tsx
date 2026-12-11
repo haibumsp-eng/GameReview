@@ -106,7 +106,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
   if (!st) return err ? <div className="obs-err">{err}</div> : null
   const tier = fx ? Math.min(3, fx.pts) : 0
   const hAbbr = abbrOf(st.home, st.homeAbbr), aAbbr = abbrOf(st.away, st.awayAbbr)
-  const font = safeFont(st.leagueFont)
+  const font = safeFont(st.leagueFont) || 'SVN-Heathergreen' // mặc định: font riêng của giải
   const side = (s: 'home' | 'away') => {
     const hit = fx?.side === s
     const abbr = s === 'home' ? hAbbr : aAbbr

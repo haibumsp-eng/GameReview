@@ -1512,3 +1512,26 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .sd-row.fx2 .sd-score::after, .sd-row.fx3 .sd-score::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; background: linear-gradient(100deg, transparent, #fff, transparent); opacity: .5; animation: nbsweep .8s ease-out var(--land) both; pointer-events: none; }
 .sd-row.fx3 .sd-bar { animation: sdbar 1.4s ease-out var(--land) both; }
 @keyframes sdbar { 0% { filter: brightness(1); } 20% { filter: brightness(1.35) saturate(1.2); } 100% { filter: none; } }
+
+
+/* ===== Font riêng của giải cho bảng tỉ số: Unbounded (tên đội, số, đồng hồ) + SVN-Heathergreen (tên giải). File nằm trong public/fonts. ===== */
+@font-face { font-family: 'Unbounded'; font-weight: 500; font-display: swap; src: url('/fonts/Unbounded-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Unbounded'; font-weight: 700; font-display: swap; src: url('/fonts/Unbounded-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Unbounded'; font-weight: 800; font-display: swap; src: url('/fonts/Unbounded-ExtraBold.woff2') format('woff2'); }
+@font-face { font-family: 'SVN-Heathergreen'; font-weight: 400; font-display: swap; src: url('/fonts/SVN-Heathergreen.woff2') format('woff2'); }
+.nb, .sd, .nb-chip, .nb-star { font-family: 'Unbounded', var(--font-display); font-stretch: 100%; }
+.nb *, .sd *, .nb-chip { font-stretch: 100%; }
+.nb-abbr { font-weight: 800; font-size: 13px; letter-spacing: .08em; }
+.nb-score { font-weight: 800; font-size: 32px; }
+.nb-clock { font-weight: 700; font-size: 21px; }
+.nb-q { font-weight: 700; font-size: 10px; }
+.nb-fouls { font-weight: 500; font-size: 10px; }
+.nb-league, .sd-league { font-weight: 400; letter-spacing: .1em; font-size: 15px; }
+.sd-name { font-weight: 800; font-size: 20px; letter-spacing: 0; }
+.sd-score { font-weight: 800; font-size: 36px; }
+.sd-time { font-weight: 700; font-size: 22px; }
+.sd-q { font-weight: 700; font-size: 11px; }
+.sd-foul { font-weight: 700; font-size: 10px; }
+.nb-chip { font-weight: 800; }
+.sd-league { font-size: 22px; line-height: 1; }
+.nb-league { line-height: 1; }
