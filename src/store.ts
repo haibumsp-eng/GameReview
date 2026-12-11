@@ -298,7 +298,7 @@ export const useData = create<DataState>((set, get) => {
       return id
     },
     createOrg: async (name, ownerLogin, plan, maxSquads, expiresOn) => {
-      const { error } = await supabase.rpc('create_org', { p_name: name, p_owner_email: toLoginEmail(ownerLogin), p_plan: plan, p_max_squads: maxSquads, p_expires: expiresOn })
+      const { error } = await supabase.rpc('create_org', { p_name: name, p_owner_email: ownerLogin.trim() ? toLoginEmail(ownerLogin) : '', p_plan: plan, p_max_squads: maxSquads, p_expires: expiresOn })
       if (!error) get().loadBase()
       return error?.message ?? null
     },

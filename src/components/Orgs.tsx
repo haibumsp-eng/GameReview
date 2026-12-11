@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '../supabase'
 import { useData, useUi, myOrgRole, orgExpired } from '../store'
 import type { Org } from '../types'
 import { confirmDialog, alertDialog } from '../lib/dialog'
@@ -82,9 +83,16 @@ export function OrgAdminModal(props: { onClose: () => void }) {
   const { orgs, squads, createOrg, updateOrg } = useData()
   const [form, setForm] = useState({ name: '', owner: '', plan: 'trial', max: '', expires: '', areas: 'both' as NonNullable<Org['areas']> })
   const [msg, setMsg] = useState('')
+  // Mã chủ (một lần) của các đơn vị lập trước, chưa có chủ.
+  const [codes, setCodes] = useState<Record<string, string>>({})
+  const loadCodes = async () => {
+    const { data } = await supabase.from('org_owner_codes').select('org_id, code')
+    setCodes(Object.fromEntries((data ?? []).map((r: { org_id: string; code: string }) => [r.org_id, r.code])))
+  }
+  useEffect(() => { void loadCodes() }, [])
 
   const create = async () => {
-    if (!form.name.trim() || !form.owner.trim()) return setMsg('Nhập tên đơn vị và tài khoản chủ đơn vị.')
+    if (!form.name.trim()) return setMsg('Nhập tên đơn vị.')
     const err = await createOrg(form.name.trim(), form.owner, form.plan, form.max ? +form.max : null, form.expires || null)
     let note = ''
     if (!err && form.areas !== 'both') {
@@ -92,7 +100,14 @@ export function OrgAdminModal(props: { onClose: () => void }) {
       const e2 = o ? await updateOrg(o.id, { areas: form.areas }) : 'không tìm thấy đơn vị vừa tạo'
       if (e2) note = ` Nhưng chưa đặt được loại đơn vị (${e2}). Hãy chọn lại ở danh sách phía trên (cần chạy lại schema.sql).`
     }
-    setMsg(err ?? `Đã tạo đơn vị “${form.name}”.${note}`)
+    let ownerNote = ''
+    if (!err && !form.owner.trim()) {
+      const o = useData.getState().orgs.find((x) => x.name === form.name.trim())
+      const { data } = o ? await supabase.from('org_owner_codes').select('code').eq('org_id', o.id).maybeSingle() : { data: null }
+      ownerNote = data ? ` Mã chủ đơn vị: ${data.code} (dùng một lần). Người chủ đăng ký tài khoản và nhập mã này ở ô "Mã đơn vị" để trở thành chủ.` : ' Chưa lấy được mã chủ (cần chạy lại schema.sql).'
+      void loadCodes()
+    }
+    setMsg(err ?? `Đã tạo đơn vị “${form.name}”.${ownerNote}${note}`)
     if (!err) setForm({ name: '', owner: '', plan: 'trial', max: '', expires: '', areas: 'both' })
   }
 
@@ -102,13 +117,13 @@ export function OrgAdminModal(props: { onClose: () => void }) {
         <div className="row"><b className="grow">Quản lý đơn vị <span className="pill live">ADMIN HỆ THỐNG</span></b><button className="icon-btn" onClick={props.onClose}>×</button></div>
         <div className="ov-table">
           <div className="ov-row org-row ov-head"><span>Đơn vị · mã</span><span>Loại đơn vị</span><span>Gói</span><span>Tuyến tối đa</span><span>Hết hạn</span><span>Tuyến</span><span /></div>
-          {orgs.map((o) => <OrgRow key={o.id} org={o} squads={squads.filter((s) => s.orgId === o.id).length} />)}
+          {orgs.map((o) => <OrgRow key={o.id} org={o} ownerCode={codes[o.id]} squads={squads.filter((s) => s.orgId === o.id).length} />)}
         </div>
         <div className="card stack">
           <b>Tạo đơn vị mới</b>
           <div className="org-form">
             <input placeholder="Tên đơn vị / CLB" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input placeholder="Tài khoản chủ đơn vị (đã đăng ký)" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
+            <input placeholder="Tài khoản chủ đơn vị (để trống = lập đơn vị trước, chủ đăng ký sau bằng mã chủ)" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} />
             <select value={form.areas} title="Loại đơn vị" onChange={(e) => setForm({ ...form, areas: e.target.value as NonNullable<Org['areas']> })}>
               <option value="both">Loại: Đầy đủ</option><option value="coach">Loại: Phân tích video &amp; stats</option><option value="stream">Loại: Livestream</option>
             </select>
@@ -126,7 +141,7 @@ export function OrgAdminModal(props: { onClose: () => void }) {
   )
 }
 
-function OrgRow({ org, squads }: { org: Org; squads: number }) {
+function OrgRow({ org, squads, ownerCode }: { org: Org; squads: number; ownerCode?: string }) {
   const { updateOrg } = useData()
   const [v, setV] = useState({ plan: org.plan, max: org.maxSquads?.toString() ?? '', expires: org.expiresOn ?? '' })
   const [saved, setSaved] = useState('')
@@ -137,7 +152,7 @@ function OrgRow({ org, squads }: { org: Org; squads: number }) {
   }
   return (
     <div className="ov-row org-row">
-      <span className="item-title">{org.name} <span className="tag">{org.joinCode}</span> {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
+      <span className="item-title">{org.name} <span className="tag">{org.joinCode}</span> {ownerCode && <span className="tag" title="Đơn vị chưa có chủ: người chủ đăng ký rồi nhập mã này ở ô Mã đơn vị (dùng một lần)" style={{ background: 'var(--accent)', color: '#0b0b0c' }}>Mã chủ: {ownerCode}</span>} {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
         <button className={`chip ${org.jetEnabled ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Bật mục Giải JET (PRO.JET, JET, JR.JET, WJET) cho đơn vị này" onClick={async () => { const e = await updateOrg(org.id, { jetEnabled: !org.jetEnabled }); setSaved(e ?? '') }}>Giải JET {org.jetEnabled ? '✓' : ''}</button></span>
       <select value={org.areas ?? 'both'} title="Loại đơn vị" onChange={async (e) => { const r = await updateOrg(org.id, { areas: e.target.value as Org['areas'] }); setSaved(r ?? '') }}>
         <option value="both">Đầy đủ</option><option value="coach">Phân tích video &amp; stats</option><option value="stream">Livestream</option>

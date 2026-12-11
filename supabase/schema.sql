@@ -1756,4 +1756,61 @@ begin
   return p_id;
 end $$;
 
+-- ===== Lập đơn vị trước, chủ đơn vị đăng ký sau: mã chủ (6 số, dùng một lần) =====
+create table if not exists org_owner_codes (
+  org_id uuid primary key references orgs on delete cascade,
+  code text not null unique
+);
+alter table org_owner_codes enable row level security;
+drop policy if exists org_owner_codes_read on org_owner_codes;
+create policy org_owner_codes_read on org_owner_codes for select to authenticated using (is_super());
+create or replace function create_org(p_name text, p_owner_email text, p_plan text default 'trial',
+                                      p_max_squads int default null, p_expires date default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare oid uuid; uid uuid; c text;
+begin
+  if not is_super() then raise exception 'Chỉ quản trị hệ thống mới tạo được đơn vị.'; end if;
+  if coalesce(trim(p_owner_email), '') <> '' and trim(p_owner_email) !~ '^@' then
+    select id into uid from auth.users where lower(email) = lower(trim(p_owner_email));
+    if uid is null then raise exception 'Chủ đơn vị chưa có tài khoản. Hãy để trống ô chủ đơn vị để lập đơn vị trước, rồi gửi "mã chủ" cho họ.'; end if;
+    if exists (select 1 from org_members where user_id = uid) then
+      raise exception 'Tài khoản này đã thuộc một đơn vị khác. Hãy dùng tài khoản khác làm chủ đơn vị.';
+    end if;
+  end if;
+  insert into orgs (name, plan, max_squads, expires_on) values (p_name, p_plan, p_max_squads, p_expires) returning id into oid;
+  if uid is not null then
+    insert into org_members (org_id, user_id, role) values (oid, uid, 'owner');
+  else
+    loop
+      c := lpad(floor(random() * 1000000)::int::text, 6, '0');
+      exit when not exists (select 1 from orgs where join_code = c) and not exists (select 1 from org_owner_codes where code = c);
+    end loop;
+    insert into org_owner_codes (org_id, code) values (oid, c);
+  end if;
+  return oid;
+end $$;
+-- Nhập mã 6 số: mã chủ (dùng một lần) thành CHỦ đơn vị; mã tham gia thường thành HLV như trước.
+create or replace function join_org_by_code(p_code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare oid uuid; n int;
+begin
+  if auth.uid() is null then return 'auth'; end if;
+  if exists (select 1 from org_members where user_id = auth.uid()) then return 'already'; end if;
+  select count(*) into n from join_attempts where user_id = auth.uid() and at > now() - interval '1 hour';
+  if n >= 10 then return 'too_many'; end if;
+  select org_id into oid from org_owner_codes where code = trim(p_code);
+  if oid is not null then
+    insert into org_members (org_id, user_id, role) values (oid, auth.uid(), 'owner');
+    delete from org_owner_codes where org_id = oid;
+    return 'ok';
+  end if;
+  select id into oid from orgs where join_code = trim(p_code);
+  if oid is null then
+    insert into join_attempts (user_id) values (auth.uid());
+    return 'bad_code';
+  end if;
+  insert into org_members (org_id, user_id, role) values (oid, auth.uid(), 'coach');
+  return 'ok';
+end $$;
+
 notify pgrst, 'reload schema';
