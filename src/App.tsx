@@ -2,7 +2,7 @@ import { dialogOpen } from './lib/dialog'
 import { useShallow } from 'zustand/react/shallow'
 import { Logo } from './components/Logo'
 import { useEffect, useRef, useState } from 'react'
-import { useData, useUi, selectGame, myOrgRole, orgExpired, isJetSquad } from './store'
+import { useData, useUi, selectGame, myOrgRole, orgExpired, isJetSquad, isStreamSquad } from './store'
 import { ProfileModal } from './components/Profile'
 import { supabase } from './supabase'
 import { OrgAdminModal, OrgMembersModal } from './components/Orgs'
@@ -105,11 +105,16 @@ export default function App() {
     void supabase.rpc('my_security').then(({ data }) => setMustChange(!!(data as { mustChange?: boolean } | null)?.mustChange))
   }, [uid])
   // Hai trang: Mổ băng (video) và Live Stats (thống kê). Nhớ trang đang mở; link #stats mở thẳng trang stats.
-  const [view, setViewState] = useState<'review' | 'stats' | 'board' | 'jet'>(() => {
+  const [view, setViewState] = useState<'review' | 'stats' | 'jet'>(() => {
     if (location.hash.includes('stats')) return 'stats'
-    try { const v = localStorage.getItem('gr-view'); return v === 'stats' || v === 'board' || v === 'jet' ? v : 'review' } catch { return 'review' }
+    try { const v = localStorage.getItem('gr-view'); return v === 'stats' || v === 'jet' ? v : 'review' } catch { return 'review' }
   })
-  const setView = (v: 'review' | 'stats' | 'board' | 'jet') => { setViewState(v); try { localStorage.setItem('gr-view', v) } catch { /* bỏ qua */ } }
+  const setView = (v: 'review' | 'stats' | 'jet') => { setViewState(v); try { localStorage.setItem('gr-view', v) } catch { /* bỏ qua */ } }
+  // Hai khu vực tách hẳn: "Mổ băng & Live Stats" và "Livestream" (bảng tỉ số + stats riêng). Chọn ở màn hình đầu, nhớ lại lần sau.
+  const [area, setAreaState] = useState<'coach' | 'stream' | null>(() => {
+    try { const v = localStorage.getItem('gr-area'); return v === 'coach' || v === 'stream' ? v : null } catch { return null }
+  })
+  const setArea = (a: 'coach' | 'stream' | null) => { setAreaState(a); try { if (a) localStorage.setItem('gr-area', a); else localStorage.removeItem('gr-area') } catch { /* bỏ qua */ } }
   const landed = useRef(false)
   const L = useLayout()
 
@@ -127,11 +132,12 @@ export default function App() {
   // Chọn tuyến đội đầu tiên của trung tâm khi chưa có / không còn tồn tại.
   useEffect(() => {
     // Tuyến JET không nằm trong danh sách tuyến thường: không tự chọn, nhưng giữ nếu đang mở trận JET.
-    const mine = squads.filter((s) => s.orgId === orgId)
+    if (area === 'stream') return // khu Livestream tự chọn tuyến / trận ẩn của nó
+    const mine = squads.filter((s) => s.orgId === orgId && !isStreamSquad(s))
     const cur = mine.find((s) => s.id === squadId)
     if (cur && (!isJetSquad(cur) || games.some((g) => g.id === gameId && g.squadId === cur.id))) return
     set({ squadId: mine.find((s) => !isJetSquad(s))?.id ?? '' }); selectGame(null)
-  }, [squads, games, gameId, orgId, squadId, set])
+  }, [squads, games, gameId, orgId, squadId, area, set])
   useEffect(() => { loadGame(gameId) }, [gameId, loadGame])
 
   // Link chia sẻ: #g=<gameId>&p=<playlistId>
@@ -161,7 +167,9 @@ export default function App() {
   const ROLE: Record<string, string> = { owner: 'Chủ trung tâm', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET', jet_coach: 'HLV JET' }
   // Trọng tài JET / HLV JET chỉ làm việc trong Giải JET (và Live Stats của trận JET), không thấy mổ băng hay bảng tỉ số.
   const jetOnly = !isSuper && (role === 'jet_ref' || role === 'jet_coach')
-  const cur = jetOnly && (view === 'review' || view === 'board') ? 'jet' : view
+  const cur = jetOnly && view === 'review' ? 'jet' : view
+  const canStream = isSuper || role === 'owner' || role === 'coach'
+  const where = jetOnly || !canStream ? 'coach' : area
 
   // Tài khoản chưa thuộc trung tâm nào.
   if (baseLoaded && !isSuper && !myOrgId) {
@@ -182,6 +190,55 @@ export default function App() {
       </div>
     )
   }
+  if (where === null) {
+    return (
+      <div className="no-org area-pick">
+        <div className="stack area-wrap">
+          <Logo />
+          <b className="area-hi">Xin chào {me}. Bạn muốn làm việc ở khu nào?</b>
+          <div className="area-cards">
+            <button className="area-card" onClick={() => setArea('coach')}>
+              <span className="area-ico">🎬</span><b>Mổ băng &amp; Live Stats</b>
+              <span className="muted">Phân tích video, đánh dấu tình huống, bấm Live Stats cho trận của đội{org?.jetEnabled ? ' và Giải JET' : ''}.</span>
+            </button>
+            <button className="area-card" onClick={() => setArea('stream')}>
+              <span className="area-ico">📺</span><b>Livestream</b>
+              <span className="muted">Bảng tỉ số cho OBS. Có thể bật thêm ghi live stats và bảng so sánh riêng cho trận livestream.</span>
+            </button>
+          </div>
+          <div className="row">
+            <button className="btn ghost" onClick={() => setProfileOpen(true)}>👤 Hồ sơ</button>
+            <button className="btn ghost" onClick={signOut}>Đăng xuất</button>
+          </div>
+        </div>
+        {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
+      </div>
+    )
+  }
+  if (where === 'stream') {
+    return (
+      <div className="app">
+        <header className="topbar">
+          <Logo />
+          <span className="pill live">📺 LIVESTREAM</span>
+          {isSuper ? (
+            <select className="org-select" value={orgId} onChange={(e) => { set({ orgId: e.target.value }); try { localStorage.setItem('gr-org', e.target.value) } catch { /* bỏ qua */ } }}>
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          ) : org && <span className="org-pill">{org.name}<span className="role">{ROLE[role ?? ''] ?? ''}</span></span>}
+          <span className="spacer" />
+          {error && <span className="banner" title="Bấm để ẩn" onClick={() => useData.setState({ error: '' })}>{error}</span>}
+          <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>
+          <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>
+          <button className="btn sm ghost" onClick={signOut}>Đăng xuất</button>
+        </header>
+        {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
+        {orgExpired(org) && <div className="expired-bar">Gói của {org?.name} đã hết hạn ngày {org?.expiresOn}: bạn vẫn xem được nhưng không thêm/sửa được. Liên hệ để gia hạn.</div>}
+        {toastMsg && <div className="toast">{toastMsg}</div>}
+        <ScoreboardPage stream />
+      </div>
+    )
+  }
   return (
     <div className="app">
       {cur === 'review' && <><Hotkeys /><PlaylistRunner /><SpotlightRunner /></>}
@@ -190,7 +247,6 @@ export default function App() {
         <div className="seg-toggle view-switch">
           {!jetOnly && <button className={cur === 'review' ? 'on' : ''} onClick={() => setView('review')}>Mổ băng</button>}
           <button className={cur === 'stats' ? 'on' : ''} onClick={() => setView('stats')}>Live Stats</button>
-          {!jetOnly && <button className={cur === 'board' ? 'on' : ''} onClick={() => setView('board')}>Bảng tỉ số</button>}
           {org?.jetEnabled && <button className={cur === 'jet' ? 'on' : ''} onClick={() => setView('jet')}>Giải JET</button>}
         </div>
         {isSuper ? (
@@ -214,6 +270,7 @@ export default function App() {
             <div><kbd>Esc</kbd> Huỷ / thoát ô nhập · <kbd>Del</kbd> Xoá mark</div>
           </div>
         </div>}
+        {canStream && !jetOnly && <button className="btn sm ghost" onClick={() => setArea(null)}>⇄ Đổi khu vực</button>}
         {!jetOnly && <button className="btn sm primary" onClick={() => set({ overview: true })}>Tất cả trận</button>}
 {cur === 'review' && <button className="btn sm ghost" title="Đưa các module về kích thước mặc định" onClick={L.reset}>Đặt lại bố cục</button>}
         <button className="btn sm ghost me-btn" title="Hồ sơ và bảo mật (đổi mật khẩu)" onClick={() => setProfileOpen(true)}>👤 <span className="me">{me}</span></button>
@@ -228,7 +285,7 @@ export default function App() {
       <RecordHud />
       {toastMsg && inPoint == null && <div className="toast">{toastMsg}</div>}
       {inPoint != null && <div className="inpoint-flag">Đang chờ điểm Ra… bấm <kbd>O</kbd> để kết thúc, <kbd>Esc</kbd> để huỷ</div>}
-      {cur === 'stats' ? <StatsPage /> : cur === 'board' && !jetOnly ? <ScoreboardPage /> : cur === 'jet' && org?.jetEnabled ? <JetPage onOpenStats={() => setView('stats')} /> : (
+      {cur === 'stats' ? <StatsPage /> : cur === 'jet' && org?.jetEnabled ? <JetPage onOpenStats={() => setView('stats')} /> : (
       <div className={`workspace ${focusPlayer ? 'focus' : ''} ${theater ? 'theater' : ''}`}>
         <div className="col" style={{ width: `min(${L.left}px, 21vw)` }}>
           <SplitV frac={L.leftSplit} setFrac={(f) => L.set({ leftSplit: f })} top={<Library />} bottom={<Roster />} />

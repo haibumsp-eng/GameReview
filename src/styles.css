@@ -1463,3 +1463,15 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .ok-box { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 13px; }
 .me-btn { max-width: 190px; } .me-btn .me { overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; max-width: 140px; }
 @media (max-width: 1560px) { .me-btn .me { display: none; } }
+
+/* Màn hình chọn khu vực (Mổ băng & Live Stats / Livestream) */
+.area-wrap { width: min(760px, 92vw); text-align: center; align-items: center; gap: 18px; }
+.area-hi { font-size: 20px; }
+.area-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; width: 100%; }
+.area-card { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 28px 20px; border-radius: 16px; border: 2px solid var(--line-2); background: var(--panel-2, var(--panel-3)); color: inherit; cursor: pointer; font: inherit; }
+.area-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.area-card b { font-size: 20px; }
+.area-card .muted { font-size: 13px; line-height: 1.4; }
+.area-ico { font-size: 44px; }
+.sb-stream-tabs { margin: 10px 14px 0; width: fit-content; }
+.sp-stream-title { font-size: 15px; }

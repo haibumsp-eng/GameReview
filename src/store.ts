@@ -35,6 +35,7 @@ interface DataState {
   loadBase: () => Promise<void>
   loadGame: (gameId: string | null) => Promise<void>
   addSquad: (name: string, orgId: string) => string
+  ensureStreamSquad: (orgId: string) => Promise<string>
   createOrg: (name: string, ownerLogin: string, plan: string, maxSquads: number | null, expiresOn: string | null) => Promise<string | null>
   updateOrg: (id: string, patch: Partial<Org>) => Promise<string | null>
   addOrgMember: (orgId: string, login: string, role: string) => Promise<string | null>
@@ -284,6 +285,16 @@ export const useData = create<DataState>((set, get) => {
         alertDialog({ title: 'Chưa tạo được tuyến đội', message: error.message })
         get().loadBase()
       })
+      return id
+    },
+    // Tuyến ẩn dành riêng cho khu Livestream: chứa các trận ghi stats của bảng tỉ số, tách khỏi mổ băng / Live Stats.
+    ensureStreamSquad: async (orgId) => {
+      const have = get().squads.find((q) => q.orgId === orgId && isStreamSquad(q))
+      if (have) return have.id
+      const id = uid()
+      const { error } = await supabase.rpc('create_squad', { p_id: id, p_name: STREAM_SQUAD, p_org: orgId })
+      if (error) { alertDialog({ title: 'Chưa tạo được khu ghi stats Livestream', message: error.message }); return '' }
+      set((s) => ({ squads: [...s.squads, { id, name: STREAM_SQUAD, orgId }] }))
       return id
     },
     createOrg: async (name, ownerLogin, plan, maxSquads, expiresOn) => {
@@ -712,12 +723,18 @@ export type StatPatch = Partial<Pick<StatEvent, 'gamePlayerId' | 'side' | 'type'
 /** Đội đang giữ mũi tên bóng luân phiên: ban đầu là đội THUA nhảy bóng, mỗi lần dùng thì đổi hướng. */
 export const arrowHolder = (winner: TeamSide, used: number): TeamSide => ((used % 2 === 0) === (winner === 'home') ? 'away' : 'home')
 
+/* ---------- Khu Livestream (bảng tỉ số + stats riêng) tách khỏi mổ băng / Live Stats ---------- */
+export const STREAM_SQUAD = '[Livestream] Ghi stats'
+export const isStreamSquad = (s: { name: string } | undefined): boolean => !!s && s.name === STREAM_SQUAD
+
 /* ---------- Giải JET tách riêng khỏi tuyến đội / trận thường ---------- */
 /** Tuyến thuộc Giải JET: đội giải (có league) hoặc tuyến cũ có chữ "JET" trong tên. */
-export const isJetSquad = (s: { name: string; league?: string | null } | undefined): boolean => !!s && (!!s.league || /jet/i.test(s.name))
+export const isJetSquad = (s: { name: string; league?: string | null } | undefined): boolean => !!s && !isStreamSquad(s) && (!!s.league || /jet/i.test(s.name))
 /** Trận thuộc Giải JET: nằm trong tuyến JET hoặc có chữ "JET" trong tên trận. */
 export function isJetGame(g: { squadId: string; title: string }, squads: { id: string; name: string; league?: string | null }[]): boolean {
-  return /jet/i.test(g.title) || isJetSquad(squads.find((s) => s.id === g.squadId))
+  const sq = squads.find((s) => s.id === g.squadId)
+  if (isStreamSquad(sq)) return false
+  return /jet/i.test(g.title) || isJetSquad(sq)
 }
 
 /* ---------- Số áo theo trận ---------- */

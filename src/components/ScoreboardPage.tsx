@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { supabase } from '../supabase'
-import { useData, useUi, myOrgRole } from '../store'
+import { useData, useUi, myOrgRole, selectGame, isStreamSquad } from '../store'
+import { StatsPage } from './StatsPage'
 import { confirmDialog, promptDialog } from '../lib/dialog'
 import { BoardOverlay } from './Board'
 import { ScorePad } from './ScorePad'
@@ -20,7 +21,7 @@ const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, 
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Trang "Bảng tỉ số": riêng hoàn toàn với mổ băng và Live Stats. */
-export function ScoreboardPage() {
+export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
   const { orgId } = useUi(useShallow((s) => ({ orgId: s.orgId })))
   const isSuper = useData((s) => s.isSuper)
   const canEdit = isSuper || ['owner', 'coach'].includes(myOrgRole(orgId) ?? '')
@@ -28,6 +29,7 @@ export function ScoreboardPage() {
   const [sel, setSel] = useState('')
   const [err, setErr] = useState('')
   const [loaded, setLoaded] = useState(false)
+  const [tab, setTab] = useState<'board' | 'stats'>('board')
 
   const load = useCallback(async () => {
     if (!orgId || !canEdit) { setLoaded(true); return }
@@ -76,8 +78,24 @@ export function ScoreboardPage() {
   }
 
   const cur = boards.find((b) => b.id === sel)
+  const statsOn = !!stream && !!cur?.gameId
+  const sGame = useData((st) => st.games.find((g) => g.id === cur?.gameId))
+  // Mở giao diện bấm stats: chọn đúng trận livestream của bảng này.
+  useEffect(() => {
+    if (!statsOn || tab !== 'stats' || !sGame) return
+    useUi.getState().set({ squadId: sGame.squadId }); selectGame(sGame.id)
+  }, [statsOn, tab, sGame])
+  useEffect(() => { if (!statsOn) setTab('board') }, [statsOn])
 
   return (
+    <>
+    {statsOn && (
+      <div className="sb-stream-tabs seg-toggle">
+        <button className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>📺 Bảng tỉ số</button>
+        <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>📊 Ghi stats &amp; phân tích</button>
+      </div>
+    )}
+    {statsOn && tab === 'stats' ? <StatsPage stream /> : (
     <div className="sb">
       <div className="sb-side card stack">
         <div className="row"><b className="grow">Bảng tỉ số</b>{canEdit && <button className="btn sm primary" onClick={add}>+ Bảng mới</button>}</div>
@@ -96,13 +114,15 @@ export function ScoreboardPage() {
 
       <div className="sb-main">
         {err && <div className="card err" onClick={() => setErr('')}>{err}</div>}
-        {cur ? <BoardDetail key={cur.id} b={cur} onPatch={(p) => patch(cur, p)} /> : loaded && canEdit && boards.length > 0 && <div className="card muted">Chọn một bảng bên trái.</div>}
+        {cur ? <BoardDetail key={cur.id} b={cur} stream={stream} onPatch={(p) => patch(cur, p)} onOpenStats={() => setTab('stats')} /> : loaded && canEdit && boards.length > 0 && <div className="card muted">Chọn một bảng bên trái.</div>}
       </div>
     </div>
+    )}
+    </>
   )
 }
 
-function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) => void }) {
+function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: boolean; onPatch: (p: Partial<Board>) => void; onOpenStats: () => void }) {
   const [f, setF] = useState({ name: b.name, league: b.league, home: b.home, away: b.away, homeAbbr: b.homeAbbr, awayAbbr: b.awayAbbr, font: b.leagueFont, mins: String(Math.round(b.periodLen / 60)) })
   const [qr, setQr] = useState('')
   const [pos, setPos] = useState<'top' | 'bottom'>('top')
@@ -159,7 +179,7 @@ function BoardDetail({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) =>
         </div>
       </div>
 
-      <GameLink b={b} onPatch={onPatch} />
+      {stream ? <StreamStatsBox b={b} onPatch={onPatch} onOpenStats={onOpenStats} /> : <GameLink b={b} onPatch={onPatch} />}
 
       <div className="sb-cols">
         <TeamStyle title={b.home || 'Đội nhà'} teamName={b.home} color={b.homeColor} logo={b.homeLogo} onColor={(c) => onPatch({ homeColor: c })} onLogo={(l) => onPatch({ homeLogo: l })} onApply={(c, l) => onPatch({ homeColor: c, homeLogo: l })} />
@@ -306,6 +326,71 @@ function GameLink({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) => vo
       {b.gameId
         ? <div className="ok-box">Đang nối: điểm lấy từ các pha ghi điểm bạn bấm trong Live Stats (2 điểm, 3 điểm, ném phạt), tên đội, hiệp và đồng hồ lấy từ chính trận đó. Sửa hoặc xoá một pha thì tỉ số trên livestream đổi theo. Phòng live vẫn bấm được ĐỒNG HỒ và HIỆP (trên điện thoại hoặc ô điều khiển bên dưới), đó chính là đồng hồ của trận nên người bấm stats cũng thấy cùng giờ. Nút cộng/trừ điểm bị ẩn.</div>
         : <div className="muted small-note">Chọn trận đang bấm Live Stats để tỉ số trên màn hình livestream tự đổi theo. Đội, hiệp và đồng hồ cũng lấy từ trận.</div>}
+    </div>
+  )
+}
+
+/** Khu Livestream: hỏi có ghi live stats không. Có thì tạo trận riêng (tách khỏi mổ băng / Live Stats của HLV) và nối với bảng. */
+function StreamStatsBox({ b, onPatch, onOpenStats }: { b: Board; onPatch: (p: Partial<Board>) => void; onOpenStats: () => void }) {
+  const orgId = useUi((s) => s.orgId)
+  const { games, squads, ensureStreamSquad, addGame, setTeamNames, setClock } = useData()
+  const key = `gr-sb-nostats-${b.id}`
+  const [declined, setDeclined] = useState(() => { try { return localStorage.getItem(key) === '1' } catch { return false } })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const old = games.filter((g) => isStreamSquad(squads.find((q) => q.id === g.squadId)) && squads.find((q) => q.id === g.squadId)?.orgId === orgId)
+    .sort((a, c) => (c.date || '').localeCompare(a.date || ''))
+  const setDecl = (v: boolean) => { setDeclined(v); try { localStorage.setItem(key, v ? '1' : '0') } catch { /* bỏ qua */ } }
+  const start = async () => {
+    setBusy(true); setMsg('')
+    const sq = await ensureStreamSquad(orgId)
+    if (!sq) { setBusy(false); return }
+    const { gameId } = addGame({ squadId: sq, title: `${b.home || 'HOME'} vs ${b.away || 'AWAY'}`, date: new Date().toISOString().slice(0, 10) }, [])
+    setTeamNames(gameId, b.home, b.away)
+    // Chờ trận có trên máy chủ rồi mới nối với bảng.
+    let ok = false
+    for (let i = 0; i < 8 && !ok; i++) {
+      await new Promise((r) => setTimeout(r, 500))
+      const { data } = await supabase.from('games').select('id').eq('id', gameId).maybeSingle()
+      ok = !!data
+    }
+    if (!ok) { setBusy(false); return setMsg('Chưa tạo được trận stats, thử lại.') }
+    setClock(gameId, { periodLen: b.periodLen, clockPeriod: 1, clockRemaining: b.periodLen, clockRunning: false, clockStartedAt: null })
+    onPatch({ gameId }); setBusy(false); setDecl(false); onOpenStats()
+  }
+  if (b.gameId) {
+    return (
+      <div className="card stack">
+        <b>📊 Đang ghi live stats cho bảng này</b>
+        <div className="ok-box">Tỉ số, hiệp, đồng hồ và các bảng so sánh lấy từ stats bạn bấm. Dữ liệu nằm riêng trong khu Livestream, không lẫn vào mổ băng / Live Stats của đội.</div>
+        <div className="row wrap">
+          <button className="btn primary" onClick={onOpenStats}>Mở giao diện bấm stats</button>
+          <button className="btn ghost" onClick={() => onPatch({ gameId: null })}>Tắt ghi stats (giữ dữ liệu)</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="card stack">
+      <b>📊 Bạn có muốn ghi live stats cho trận này không?</b>
+      {declined ? (
+        <div className="row wrap"><span className="muted small-note">Bảng chạy độc lập: tự bấm điểm và đồng hồ.</span><button className="btn sm" onClick={() => setDecl(false)}>Đổi ý, ghi stats</button></div>
+      ) : (
+        <>
+          <div className="muted small-note">Chọn “Có” sẽ mở thêm giao diện bấm stats và các chỉ số phân tích riêng cho trận livestream này. Tỉ số trên màn hình tự đổi theo.</div>
+          <div className="row wrap">
+            <button className="btn primary" disabled={busy} onClick={start}>{busy ? 'Đang tạo…' : 'Có, ghi live stats'}</button>
+            <button className="btn" disabled={busy} onClick={() => setDecl(true)}>Không, chỉ dùng bảng tỉ số</button>
+          </div>
+          {old.length > 0 && (
+            <select value="" onChange={(e) => e.target.value && onPatch({ gameId: e.target.value })}>
+              <option value="">Hoặc nối lại một trận stats livestream cũ…</option>
+              {old.map((g) => <option key={g.id} value={g.id}>{g.date ? `${g.date} · ` : ''}{g.title}</option>)}
+            </select>
+          )}
+        </>
+      )}
+      {msg && <div className="err small-note">{msg}</div>}
     </div>
   )
 }

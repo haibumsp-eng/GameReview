@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame } from '../store'
+import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame, isStreamSquad } from '../store'
 import { isFoul, lineOf, periodLabel, STAT_LABEL } from '../lib/boxscore'
 import { clockNow, mmss, offCourtStats, onCourt, periodLength, secondsPlayed } from '../lib/minutes'
 import type { GamePlayer, StatEvent, StatType, TeamSide } from '../types'
@@ -41,7 +41,7 @@ const ACTIONS: { type: StatType; label: string; pts?: string; tone?: 'made' | 'm
 ]
 
 /** Trang Live Stats riêng: ghi thống kê 2 đội (dùng cho trận của đội hoặc giải đấu), không cần video. */
-export function StatsPage() {
+export function StatsPage({ stream }: { stream?: boolean } = {}) {
   const { orgId, squadId, gameId, videoId, set } = useUi(useShallow((s) => ({ orgId: s.orgId, squadId: s.squadId, gameId: s.gameId, videoId: s.videoId, set: s.set })))
   const L = useLayout()
   const [remoteOpen, setRemoteOpen] = useState(false)
@@ -69,7 +69,7 @@ export function StatsPage() {
   const [, tick] = useState(0)
   const [newGame, setNewGame] = useState<{ title: string; home: string; away: string; date: string; len: number } | null>(null)
   // Giải JET là mục riêng: không lẫn vào tuyến đội / trận thường (trừ khi đang mở đúng trận JET đó).
-  const orgSquads = squads.filter((s) => s.orgId === orgId && (!isJetSquad(s) || s.id === squadId))
+  const orgSquads = squads.filter((s) => s.orgId === orgId && isStreamSquad(s) === !!stream && (!isJetSquad(s) || s.id === squadId))
   const squadGames = games.filter((g) => g.squadId === squadId && (!isJetGame(g, squads) || g.id === gameId))
   const game = games.find((g) => g.id === gameId)
   const squad = squads.find((s) => s.id === squadId)
@@ -546,6 +546,7 @@ export function StatsPage() {
   return (
     <div className="sp">
       <div className="sp-bar">
+        {stream ? <b className="sp-stream-title">📺 Ghi stats cho bảng tỉ số{game ? ` · ${game.homeName || 'HOME'} vs ${game.awayName || 'AWAY'}` : ''}</b> : <>
         <select className="sp-select" value={squadId} onChange={(e) => { set({ squadId: e.target.value }); selectGame(null) }}>
           {orgSquads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
@@ -554,6 +555,7 @@ export function StatsPage() {
           {squadGames.map((g) => <option key={g.id} value={g.id}>{g.date ? `${g.date} · ` : ''}{g.title}</option>)}
         </select>
         {canEdit && <button className="btn primary" disabled={!squadId} onClick={() => setNewGame({ title: '', home: squad?.name ?? '', away: '', date: new Date().toISOString().slice(0, 10), len: 600 })}>+ Trận mới</button>}
+        </>}
         <span className="spacer" />
         {game && canEdit && <button className="btn sm" onClick={() => setRemoteOpen(true)}>📱 Điện thoại</button>}
         {game && VIDEO_ENABLED && (

@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
-import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame } from '../store'
+import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame, isStreamSquad } from '../store'
 import { defaultLabel, parseYouTubeId, toLoginEmail } from '../util'
 import { Panel } from './Panel'
 import { confirmDialog, promptDialog, formDialog, alertDialog } from '../lib/dialog'
@@ -10,7 +10,7 @@ export function Library() {
   const { orgId, squadId, gameId, set } = useUi(useShallow((s) => ({ orgId: s.orgId, squadId: s.squadId, gameId: s.gameId, set: s.set })))
   const isOwner = useData((s) => s.isSuper) || myOrgRole(orgId) === 'owner'
   // Giải JET là mục riêng: không lẫn vào tuyến đội / trận thường (trừ khi đang mở đúng trận JET đó).
-  const orgSquads = squads.filter((s) => s.orgId === orgId && (!isJetSquad(s) || s.id === squadId))
+  const orgSquads = squads.filter((s) => s.orgId === orgId && !isStreamSquad(s) && (!isJetSquad(s) || s.id === squadId))
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [links, setLinks] = useState<string[]>(['', '', '', ''])

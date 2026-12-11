@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
-import { useData, useUi, selectGame } from '../store'
+import { useData, useUi, selectGame, STREAM_SQUAD } from '../store'
 
 interface Row { game_id: string; squad_id: string; squad_name: string; org_id: string; org_name: string | null; title: string; played_on: string | null; videos: number; clips: number }
 
@@ -17,7 +17,7 @@ export function Overview() {
   useEffect(() => {
     supabase.rpc('game_overview').then(({ data, error }) => {
       if (error) setErr(error.message)
-      else setRows((data ?? []) as Row[])
+      else setRows(((data ?? []) as Row[]).filter((r) => r.squad_name !== STREAM_SQUAD))
     })
     input.current?.focus()
   }, [])
