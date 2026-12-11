@@ -8,6 +8,11 @@ import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, us
  * Phòng live bật "so sánh chỉ số" thì thêm bảng so sánh 2 đội và cầu thủ nổi bật (cần nối bảng với trận Live Stats).
  */
 /** Màu số điểm trên nền trắng: giữ đúng màu đội; chỉ khi màu quá sáng (vàng, lime) mới sẫm bớt (vẫn cùng tông) cho dễ đọc. */
+/** Thời điểm nhãn +N chạm hộp điểm (ms): khi đó số điểm mới nhảy. */
+const landMs = (pts: number) => (pts >= 3 ? 1000 : pts === 2 ? 750 : 500)
+const STARS3: [number, number, number, number][] = [[-74, -26, 24, 0.05], [-38, -40, 18, 0.12], [8, -44, 26, 0.02], [54, -34, 18, 0.16], [84, -6, 24, 0.08], [62, 30, 17, 0.2], [-22, 34, 21, 0.14], [-78, 18, 17, 0.1]]
+const STARS2: [number, number, number, number][] = [[-52, -30, 13, 0.05], [34, -38, 12, 0.1], [66, 4, 11, 0.15], [-34, 32, 11, 0.12]]
+
 function numOn(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
   if (!m) return '#111'
@@ -55,20 +60,31 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
     return () => document.documentElement.classList.remove('obs')
   }, [inline])
 
-  // Điểm hiển thị = điểm thật (+ điểm thử khi xem trước). Tăng lên thì chạy hiệu ứng.
-  const shownH = (st?.score.home ?? 0) + (bonus?.home ?? 0), shownA = (st?.score.away ?? 0) + (bonus?.away ?? 0)
+  // Điểm thật (+ điểm thử khi xem trước). Điểm HIỂN THỊ chậm hơn một nhịp khi ghi điểm: nhãn +N bật lên, sao nổ, logo sáng,
+  // rồi nhãn rơi xuống hộp điểm thì số mới nhảy thêm. Giảm điểm / sửa điểm thì đổi ngay.
+  const realH = (st?.score.home ?? 0) + (bonus?.home ?? 0), realA = (st?.score.away ?? 0) + (bonus?.away ?? 0)
+  const [disp, setDisp] = useState<{ home: number; away: number } | null>(null)
+  const latest = useRef({ home: 0, away: 0 })
+  const landT = useRef<ReturnType<typeof setTimeout> | null>(null)
+  latest.current = { home: realH, away: realA }
+  const hasSt = !!st
   useEffect(() => {
-    if (!st) return
+    if (!hasSt) return
     const pv = prev.current
-    if (pv) {
-      const dh = shownH - pv.home, da = shownA - pv.away
-      if (dh > 0 || da > 0) setFx({ side: dh >= da ? 'home' : 'away', pts: Math.max(dh, da), n: ++fxN.current })
-    }
-    prev.current = { home: shownH, away: shownA }
-  }, [shownH, shownA]) // eslint-disable-line react-hooks/exhaustive-deps
+    const dh = pv ? realH - pv.home : 0, da = pv ? realA - pv.away : 0
+    if (pv && (dh > 0 || da > 0)) {
+      const pts = Math.max(dh, da)
+      setFx({ side: dh >= da ? 'home' : 'away', pts, n: ++fxN.current })
+      if (landT.current) clearTimeout(landT.current)
+      landT.current = setTimeout(() => { landT.current = null; setDisp({ ...latest.current }) }, landMs(pts))
+    } else if (!landT.current) setDisp({ home: realH, away: realA })
+    prev.current = { home: realH, away: realA }
+  }, [realH, realA, hasSt]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (landT.current) clearTimeout(landT.current) }, [])
+  const shownH = disp?.home ?? realH, shownA = disp?.away ?? realA
   useEffect(() => {
     if (!fx) return
-    const t = setTimeout(() => setFx(null), fx.pts >= 3 ? 2500 : fx.pts === 2 ? 1800 : 1300)
+    const t = setTimeout(() => setFx(null), fx.pts >= 3 ? 2300 : fx.pts === 2 ? 1700 : 1300)
     return () => clearTimeout(t)
   }, [fx])
 
@@ -95,14 +111,19 @@ export function BoardOverlay({ token, pos, scale, inline, bonus }: { token: stri
     const logo = logos[s]
     const score = s === 'home' ? shownH : shownA
     return (
-      <div className={`nb-team ${s} ${hit && tier >= 2 ? `fx fx${tier}` : ''}`} key={`t${s}${hit ? fx!.n : 0}`}>
+      <div className={`nb-team ${s} ${hit && tier >= 2 ? `fx fx${tier}` : ''}`} key={`t${s}${hit ? fx!.n : 0}`} style={{ ['--land' as string]: `${landMs(fx?.pts ?? 1)}ms` }}>
         <span className="nb-abbr">{abbr}</span>
         {logo ? <img className="nb-logo" src={logo} alt="" /> : <span className="nb-logo-ph" />}
         <svg className="nb-div" viewBox="0 0 10 30" aria-hidden><path d="M2 1 L7 15 L2 29" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <div className="nb-scorebox">
-          <span className="nb-score"><span className="nb-num" key={score}>{score}</span></span>
+        <div className="nb-sbw">
+          <div className="nb-scorebox">
+            <span className="nb-score"><span className={`nb-num ${hit && score === (s === 'home' ? realH : realA) ? 'land' : ''}`} key={score}>{score}</span></span>
+          </div>
+          {hit && <span className={`nb-chip t${tier}`} key={`c${fx!.n}`}>+{fx!.pts}</span>}
+          {hit && tier >= 2 && (tier >= 3 ? STARS3 : STARS2).map(([x, y, sz, d], i) => (
+            <i key={`s${fx!.n}-${i}`} className="nb-star" style={{ ['--x' as string]: `${s === 'home' ? x : -x}px`, ['--y' as string]: `${y}px`, fontSize: sz, animationDelay: `${d}s` }}>✦</i>
+          ))}
         </div>
-        {hit && <span className={`nb-chip t${tier}`} key={`c${fx!.n}`}>+{fx!.pts}</span>}
       </div>
     )
   }
