@@ -1170,6 +1170,18 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 
 .sp-reb { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--accent-line); border-radius: 10px; }
 .sp-reb .skip { justify-self: start; }
+.sp-fu-q.big { font-size: 16px; }
+.reb-big { display: flex; flex-wrap: wrap; gap: 8px; }
+.reb-big button { flex: 1 1 110px; min-height: 58px; font-size: 22px; font-weight: 800; letter-spacing: .5px; border-radius: 12px; border: 2px solid var(--line-2); background: var(--panel-3); color: inherit; cursor: pointer; }
+.reb-big button:hover { border-color: var(--accent); }
+.reb-big button.ok { border-color: #3ecf6e; color: #3ecf6e; }
+.reb-big button.bad { border-color: #ff6b6b; color: #ff6b6b; }
+.reb-big button.or { border-color: var(--accent); color: var(--accent); }
+.reb-big button.dr { border-color: #9aa0ff; color: #9aa0ff; }
+.reb-big button.blk { border-color: #ffb84d; color: #ffb84d; }
+.reb-big.players button { flex: 1 1 130px; display: grid; gap: 2px; min-height: 64px; }
+.reb-big.players button b { font-size: 24px; }
+.reb-big.players button span { font-size: 12px; font-weight: 600; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .ft-queue { display: grid; gap: 6px; }
 .ft-queue .icon-btn { margin-left: 4px; }
