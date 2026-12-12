@@ -1646,3 +1646,14 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .ht-score b { min-width: 0; }
 .ht-label { top: 120px; font-size: 36px; }
 .obs-stage .ht-wrap { position: absolute; z-index: 2; }
+/* Thu gọn: chữ mờ đi → logo co lại và chạy về giữa → vòng cam co về tâm → nền xanh khép từ hai bên vào giữa */
+.ht-wrap.out .ht-title, .ht-wrap.out .ht-label, .ht-wrap.out .ht-score, .ht-wrap.out .ht-name { animation: htdn .3s ease-in both; }
+.ht-wrap.out .ht-logo.home { animation: htoh .55s cubic-bezier(.6, 0, .8, .4) .12s both; }
+.ht-wrap.out .ht-logo.away { animation: htoa .55s cubic-bezier(.6, 0, .8, .4) .12s both; }
+.ht-wrap.out .ht-orb { animation: htoo .5s cubic-bezier(.6, 0, .8, .4) .3s both; }
+.ht-wrap.out .ht-bg { animation: htob .5s cubic-bezier(.7, 0, .3, 1) .45s both; }
+@keyframes htdn { to { transform: translateY(14px) scale(.94); opacity: 0; } }
+@keyframes htoh { to { transform: translateX(520px) scale(.1); opacity: 0; } }
+@keyframes htoa { to { transform: translateX(-520px) scale(.1); opacity: 0; } }
+@keyframes htoo { to { transform: scale(0); opacity: 0; } }
+@keyframes htob { to { clip-path: inset(0 50% 0 50%); } }

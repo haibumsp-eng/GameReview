@@ -133,7 +133,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
     if (wantPanel) { setShown(wantPanel); setLeaving(false); return }
     if (!shown) return
     setLeaving(true)
-    const t = setTimeout(() => { setShown(''); setLeaving(false) }, 600)
+    const t = setTimeout(() => { setShown(''); setLeaving(false) }, shown === 'half' || shown === 'full' ? 1000 : 600)
     return () => clearTimeout(t)
   }, [wantPanel]) // eslint-disable-line react-hooks/exhaustive-deps
   const compare = useCompare(token, shown === 'compare' || shown === 'players')
