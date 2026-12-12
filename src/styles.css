@@ -1579,3 +1579,25 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .sd-q { font-size: 10px; }
 .sd-clock { background: rgba(80, 80, 84, .78); }
 .sd-league { padding-right: 8px; box-sizing: border-box; }
+
+/* HKBC v3: theo mẫu của giải — hàng cam (tên + 5 gạch phạm lỗi) | ô điểm xanh; chân: hiệp + giờ, logo giải, ô xám tên giải */
+.sd { width: 560px; padding-top: 0; }
+.sd-panel { padding: 8px 8px 8px; border-radius: 6px; gap: 5px; }
+.sd-row { height: 72px; grid-template-columns: 1fr 112px; gap: 5px; }
+.sd-bar { border-radius: 0; padding: 0 16px; gap: 12px; }
+.sd-score { border-radius: 0; font-size: 46px; font-weight: 800; }
+.sd-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+.sd-name { flex: none; font-size: 28px; font-weight: 800; text-shadow: none; }
+.sd-dashes { display: flex; gap: 6px; height: 4px; }
+.sd-dashes i { width: 34px; height: 4px; background: rgba(255,255,255,.35); border-radius: 1px; }
+.sd-dashes i.on { background: #fff; }
+.sd-logo { width: 46px; height: 46px; filter: none; }
+.sd-foot { margin: 0; height: 56px; display: grid; grid-template-columns: auto 1fr 190px; gap: 12px; align-items: center; padding-top: 2px; }
+.sd-info { display: flex; align-items: baseline; gap: 34px; color: #111; padding-left: 12px; }
+.sd-info .sd-q { font-size: 26px; font-weight: 800; letter-spacing: 0; text-shadow: none; color: #111; }
+.sd-info .sd-time { font-size: 30px; font-weight: 800; text-shadow: none; color: #111; } .sd-info .sd-time.run { color: #d6361d; }
+.sd-llogo { justify-self: center; height: 52px; max-width: 80px; }
+.sd-lbox { height: 100%; box-sizing: border-box; background: #dcdcdc; display: flex; align-items: center; justify-content: center; padding: 0 10px; overflow: hidden; }
+.sd-lbox .sd-league { color: #222; text-align: center; align-items: center; padding: 0; width: 100%; }
+.sd-info .sd-q sup { font-size: .55em; vertical-align: top; position: relative; top: -.15em; margin-left: 1px; }
+.sd-info .sd-time.run { color: #111; }

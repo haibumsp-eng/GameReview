@@ -174,9 +174,11 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
     return (
       <div className={`sd-row ${s} ${hit && tier >= 2 ? `fx fx${tier}` : ''}`} key={`r${s}${hit ? fx!.n : 0}`} style={{ ['--land' as string]: `${landMs(fx?.pts ?? 1)}ms` }}>
         <div className="sd-bar">
-          {logo ? <img className="sd-logo" src={logo} alt="" /> : <span className="sd-logo-ph" />}
-          <span className="sd-name">{name}</span>
-          {f != null && <span className={`sd-foul ${f >= 5 ? 'bonus' : ''}`}>{f >= 5 ? 'BONUS' : `F${f}`}</span>}
+          {logo && <img className="sd-logo" src={logo} alt="" />}
+          <div className="sd-nm">
+            <span className="sd-name">{name}</span>
+            {f != null && <span className="sd-dashes">{[0, 1, 2, 3, 4].map(i => <i key={i} className={i < f ? 'on' : ''} />)}</span>}
+          </div>
         </div>
         <div className="sd-sbw">
           <div className="sd-score">
@@ -215,11 +217,13 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
             {sdRow('home')}
             {sdRow('away')}
             <div className="sd-foot">
-              <FitLeague rows={leagueRows(st.league, leagueLines)} font={font} max={leagueLines >= 2 ? 32 : 34} />
-              {leagueLogo && <img className="sd-llogo" src={leagueLogo} alt="" />}
-              <div className="sd-clock">
+              <div className="sd-info">
+                <span className="sd-q">{st.period <= 4 ? <>{st.period}<sup>{['ST', 'ND', 'RD', 'TH'][st.period - 1]}</sup></> : `OT${st.period - 4}`}</span>
                 <span className={`sd-time ${st.running ? 'run' : ''}`}>{mmss(clock)}</span>
-                <span className="sd-q">{qLabel(st.period)}</span>
+              </div>
+              {leagueLogo && <img className="sd-llogo" src={leagueLogo} alt="" />}
+              <div className="sd-lbox">
+                <FitLeague rows={leagueRows(st.league, leagueLines)} font={font} max={leagueLines >= 2 ? 20 : 24} />
               </div>
             </div>
             </div>
