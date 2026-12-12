@@ -1601,3 +1601,9 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .sd-lbox .sd-league { color: #222; text-align: center; align-items: center; padding: 0; width: 100%; }
 .sd-info .sd-q sup { font-size: .55em; vertical-align: top; position: relative; top: -.15em; margin-left: 1px; }
 .sd-info .sd-time.run { color: #111; }
+.sd-foot { grid-template-columns: auto 1fr; }
+.sd-llogo { justify-self: start; margin-left: 40px; }
+.pad-foulrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.pad-foulrow b { color: var(--text, #fff); font-size: 18px; margin-left: 4px; }
+.pad-foulrow button { width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+.pad-foulrow button:active { background: var(--tc, var(--accent)); color: #000; }

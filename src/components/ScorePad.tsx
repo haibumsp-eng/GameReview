@@ -25,6 +25,10 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
     setSt((s) => (s ? { ...s, score: { ...s.score, [side]: Math.max(0, s.score[side] + d) } } : s))
     void act('score', d, side)
   }
+  const foul = (side: 'home' | 'away', d: number) => {
+    setSt((x) => (x ? { ...x, fouls: { home: x.fouls?.home ?? 0, away: x.fouls?.away ?? 0, [side]: Math.max(0, (x.fouls?.[side] ?? 0) + d) } } : x))
+    void act('foul', d, side)
+  }
   const toggle = () => {
     if (!st) return
     setSt({ ...st, running: !st.running, clock })
@@ -58,6 +62,11 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
         {[1, 2, 3].map((n) => <button key={n} onClick={() => score(side, n)}>+{n}</button>)}
       </div>}
       {<button className="pad-minus" onClick={() => score(side, -1)}>−1</button>}
+      <div className="pad-foulrow">
+        <button onClick={() => foul(side, -1)} aria-label="Bớt 1 lỗi">−</button>
+        <span>Lỗi đội <b>{st.fouls?.[side] ?? 0}</b></span>
+        <button onClick={() => foul(side, 1)} aria-label="Thêm 1 lỗi">+</button>
+      </div>
     </div>
   )
 

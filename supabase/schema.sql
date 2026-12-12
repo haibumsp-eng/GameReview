@@ -1467,7 +1467,7 @@ grant execute on function sb_state(text) to anon, authenticated;
 -- Bảng nối với trận: điện thoại / phòng live chỉ điều khiển đồng hồ + hiệp của trận (điểm lấy từ Live Stats).
 create or replace function sb_act(p_token text, p_action text, p_arg int default null, p_side text default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare s scoreboards; g games; c real; v int; glen int; gc real; hs int; aw int;
+declare s scoreboards; g games; c real; v int; glen int; gc real; hs int; aw int; fh int; fa int;
 begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
   if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
@@ -1492,6 +1492,7 @@ begin
       v := greatest(1, least(coalesce(p_arg, 1), 12));
       update games set clock_period = v, clock_running = false, clock_started_at = null,
         clock_remaining = case when v <= 4 then g.period_len else 300 end where id = g.id;
+      update scoreboards set home_fl = 0, away_fl = 0 where id = s.id;
     elsif p_action in ('score', 'reset_score') then
       -- Chỉnh tay phòng khi bấm sai: lưu phần chênh (home_adj / away_adj) cộng vào điểm tính từ stats.
       select coalesce(sum(case type when '2PM' then 2 when '3PM' then 3 when 'FTM' then 1 else 0 end) filter (where side = 'home'), 0),
@@ -1504,6 +1505,15 @@ begin
       elsif p_side = 'away' then
         update scoreboards set away_adj = greatest(-aw, least(999 - aw, away_adj + coalesce(p_arg, 0))) where id = s.id;
       else return 'Sai đội.'; end if;
+    elsif p_action = 'foul' then
+      -- Lỗi đồng đội: số tính từ stats của hiệp hiện tại + phần chỉnh tay (home_fl / away_fl).
+      v := coalesce(g.clock_period, 1);
+      select count(*) filter (where side = 'home'), count(*) filter (where side = 'away') into fh, fa
+        from stat_events where game_id = g.id and game_player_id is not null and type in ('PF','PFS','PFT','PFU','PFD')
+        and (case when v >= 4 then period >= 4 else period = v end);
+      if p_side = 'home' then update scoreboards set home_fl = greatest(-fh, least(20 - fh, home_fl + coalesce(p_arg, 0))) where id = s.id;
+      elsif p_side = 'away' then update scoreboards set away_fl = greatest(-fa, least(20 - fa, away_fl + coalesce(p_arg, 0))) where id = s.id;
+      else return 'Sai đội.'; end if;
     elsif p_action = 'reset' then
       return 'Bảng đang nối với Live Stats: không đặt lại cả hiệp và đồng hồ ở đây. Dùng "Tỉ số về 0-0" nếu chỉ cần xoá điểm.';
     else return 'Lệnh không hợp lệ.'; end if;
@@ -1513,6 +1523,10 @@ begin
   if p_action = 'score' then
     if p_side = 'home' then update scoreboards set home_score = greatest(0, least(999, home_score + coalesce(p_arg, 0))) where id = s.id;
     elsif p_side = 'away' then update scoreboards set away_score = greatest(0, least(999, away_score + coalesce(p_arg, 0))) where id = s.id;
+    else return 'Sai đội.'; end if;
+  elsif p_action = 'foul' then
+    if p_side = 'home' then update scoreboards set home_fl = greatest(0, least(20, home_fl + coalesce(p_arg, 0))) where id = s.id;
+    elsif p_side = 'away' then update scoreboards set away_fl = greatest(0, least(20, away_fl + coalesce(p_arg, 0))) where id = s.id;
     else return 'Sai đội.'; end if;
   elsif p_action = 'start' then
     if c <= 0 then return 'Hết giờ hiệp này.'; end if;
@@ -1524,10 +1538,11 @@ begin
       clock_started_at = case when clock_running then now() else null end where id = s.id;
   elsif p_action = 'period' then
     v := greatest(1, least(coalesce(p_arg, 1), 12));
+    update scoreboards set home_fl = 0, away_fl = 0 where id = s.id;
     update scoreboards set period = v, clock_running = false, clock_started_at = null,
       clock_remaining = case when v <= 4 then period_len else least(period_len, 300) end where id = s.id;
   elsif p_action = 'reset' then
-    update scoreboards set home_score = 0, away_score = 0, period = 1, clock_running = false, clock_started_at = null, clock_remaining = period_len where id = s.id;
+    update scoreboards set home_fl = 0, away_fl = 0, home_score = 0, away_score = 0, period = 1, clock_running = false, clock_started_at = null, clock_remaining = period_len where id = s.id;
   elsif p_action = 'reset_score' then
     update scoreboards set home_score = 0, away_score = 0 where id = s.id;
   else return 'Lệnh không hợp lệ.'; end if;
@@ -1605,7 +1620,7 @@ begin
     'homeColor', s.home_color, 'awayColor', s.away_color,
     'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''), 'leagueLogoV', coalesce(md5(s.league_logo), ''),
     'linked', s.game_id is not null,
-    'fouls', case when fh is null then null else jsonb_build_object('home', fh, 'away', fa) end,
+    'fouls', jsonb_build_object('home', greatest(0, coalesce(fh, 0) + s.home_fl), 'away', greatest(0, coalesce(fa, 0) + s.away_fl)),
     'panel', case when s.game_id is not null then s.panel else '' end,
     'canControl', s.control_token = p_token);
 end $$;
@@ -1853,5 +1868,14 @@ begin
 end $$;
 drop trigger if exists sb_reset_adj_trg on scoreboards;
 create trigger sb_reset_adj_trg before update on scoreboards for each row execute function sb_reset_adj();
+
+-- ===== Lỗi đồng đội chỉnh tay (+/−): bảng không nối = số lỗi; bảng nối stats = phần chỉnh cộng vào lỗi tính từ stats =====
+alter table scoreboards add column if not exists home_fl int not null default 0;
+alter table scoreboards add column if not exists away_fl int not null default 0;
+create or replace function sb_reset_adj() returns trigger language plpgsql as $$
+begin
+  if new.game_id is distinct from old.game_id then new.home_adj := 0; new.away_adj := 0; new.home_fl := 0; new.away_fl := 0; end if;
+  return new;
+end $$;
 
 notify pgrst, 'reload schema';

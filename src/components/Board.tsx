@@ -177,7 +177,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
           {logo && <img className="sd-logo" src={logo} alt="" />}
           <div className="sd-nm">
             <span className="sd-name">{name}</span>
-            {f != null && <span className="sd-dashes">{[0, 1, 2, 3, 4].map(i => <i key={i} className={i < f ? 'on' : ''} />)}</span>}
+            <span className="sd-dashes">{[0, 1, 2, 3, 4].map(i => <i key={i} className={i < (f ?? 0) ? 'on' : ''} />)}</span>
           </div>
         </div>
         <div className="sd-sbw">
@@ -193,7 +193,7 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
     )
   }
   const foulCell = (n: number | undefined, s: 'home' | 'away') =>
-    <span className={`nb-fouls ${s} ${n != null && n >= 5 ? 'bonus' : ''}`}>{n != null ? `FOULS ${n}${n >= 5 ? ' · BONUS' : ''}` : ''}</span>
+    <span className={`nb-fouls ${s} ${n != null && n >= 5 ? 'bonus' : ''}`}>{n != null && (st.linked || n > 0) ? `FOULS ${n}${n >= 5 ? ' · BONUS' : ''}` : ''}</span>
   const fouls = st.fouls
   const info: Info = { home: st.home, away: st.away, hc: st.homeColor, ac: st.awayColor, hl: logos.home, al: logos.away }
   const panelEl = shown === 'compare' ? <TeamPanel key="t" st={info} data={compare} leaving={leaving} pos={pos} />
@@ -222,9 +222,6 @@ export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', 
                 <span className={`sd-time ${st.running ? 'run' : ''}`}>{mmss(clock)}</span>
               </div>
               {leagueLogo && <img className="sd-llogo" src={leagueLogo} alt="" />}
-              <div className="sd-lbox">
-                <FitLeague rows={leagueRows(st.league, leagueLines)} font={font} max={leagueLines >= 2 ? 20 : 24} />
-              </div>
             </div>
             </div>
           </div>
