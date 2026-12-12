@@ -1663,7 +1663,7 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .obs-stage .gt-wrap { position: absolute; z-index: 2; }
 .gt-top { height: 200px; display: flex; align-items: flex-end; justify-content: center; color: #fff; font-weight: 800; font-size: 44px; text-transform: uppercase; text-align: center; filter: drop-shadow(0 4px 14px #0006); }
 .gt-top img { max-height: 200px; max-width: 700px; object-fit: contain; }
-.gt-strip { display: grid; grid-template-columns: 220px 260px 180px 260px 220px; height: 214px; width: 1140px; border-radius: 26px; overflow: hidden; border: 3px solid #fff; background: #000; box-sizing: border-box; filter: drop-shadow(0 10px 30px #0006); }
+.gt-strip { display: grid; grid-template-columns: 220px 260px 180px 260px 220px; height: 214px; width: 1140px; border-radius: 26px; overflow: hidden; position: relative; background: #000; box-sizing: border-box; filter: drop-shadow(0 10px 30px #0006); }
 .gt-logo { background: #000; display: flex; align-items: center; justify-content: center; padding: 22px; box-sizing: border-box; overflow: hidden; }
 .gt-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .gt-logo span { color: #fff; font-weight: 800; font-size: 28px; text-align: center; text-transform: uppercase; line-height: 1.1; }
@@ -1673,7 +1673,7 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .gt-mid span { color: #fff; font-weight: 800; font-size: 54px; font-style: italic; letter-spacing: .02em; }
 .gt-wrap.in .gt-strip { animation: gtopen .8s cubic-bezier(.7, 0, .2, 1) both; }
 .gt-wrap.in .gt-top { animation: gtdrop .7s cubic-bezier(.2, 1, .3, 1) .5s both; }
-.gt-wrap.in .gt-logo.home { animation: gtlh .7s cubic-bezier(.2, 1, .3, 1) .55s both; } .gt-wrap.in .gt-logo.away { animation: gtla .7s cubic-bezier(.2, 1, .3, 1) .55s both; }
+.gt-wrap.in .gt-logo.home { animation: gtlh .7s cubic-bezier(.2, 1, .3, 1) .6s both; } .gt-wrap.in .gt-logo.away { animation: gtla .7s cubic-bezier(.2, 1, .3, 1) .6s both; }
 .gt-wrap.in .gt-num b { animation: htup .55s cubic-bezier(.2, 1.4, .4, 1) .6s both; }
 .gt-wrap.out .gt-top { animation: htdn .3s ease-in both; }
 .gt-wrap.out .gt-num b, .gt-wrap.out .gt-mid span { animation: htdn .3s ease-in both; }
@@ -1681,12 +1681,15 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .gt-wrap.out .gt-strip { animation: gtopen .55s cubic-bezier(.7, 0, .3, 1) .35s reverse both; }
 @keyframes gtopen { from { clip-path: inset(0 50% 0 50% round 26px); } to { clip-path: inset(0 0 0 0 round 26px); } }
 @keyframes gtdrop { from { transform: translateY(-30px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes gtlh { from { transform: translateX(420px) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes gtla { from { transform: translateX(-420px) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes gtoh { to { transform: translateX(420px) scale(.2); opacity: 0; } }
-@keyframes gtoa { to { transform: translateX(-420px) scale(.2); opacity: 0; } }
+@keyframes gtlh { from { transform: translateX(240px); } to { transform: none; } }
+@keyframes gtla { from { transform: translateX(-240px); } to { transform: none; } }
+@keyframes gtoh { to { transform: translateX(240px); } }
+@keyframes gtoa { to { transform: translateX(-240px); } }
 .gt-num b { font-size: 128px; text-shadow: 5px 5px 0 #00000055; }
 .gt-mid span { font-size: 50px; }
 .gt-top { font-size: 34px; }
 .gt-strip { grid-template-columns: 215px 250px 210px 250px 215px; }
 .gt-mid span { font-size: 46px; padding-right: 6px; }
+
+.gt-logo { position: relative; z-index: 1; } .gt-num { position: relative; z-index: 3; } .gt-mid { position: relative; z-index: 2; }
+.nb-stack { transition: opacity .3s; } .nb-stack.ht-hide { opacity: 0; }

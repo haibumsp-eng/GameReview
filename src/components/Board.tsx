@@ -59,11 +59,12 @@ function numOn(hex: string): string {
 
 export type BoardTheme = 'nba' | 'hkbc'
 
-export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, theme: themeP = 'nba', align: alignP = 'center', leagueLines: linesP = 1 }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right'; leagueLines?: 1 | 2 | number }) {
+export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, theme: themeP = 'nba', align: alignP = 'center', leagueLines: linesP = 1, htLogo: htLogoP = 1 }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right'; leagueLines?: 1 | 2 | number; htLogo?: number }) {
   const { st, err, clock } = useSbState(token, 1000)
   const logos = useSbLogos(token, st)
   // Cỡ / vị trí / kiểu lưu trên máy chủ (đặt ở trang quản lý) thắng tham số trong link; xem trước trong app dùng giá trị đang chỉnh.
   const cfg = inline ? null : st?.cfg
+  const htLogo = inline ? htLogoP : (cfg?.ht ?? htLogoP)
   const pos = cfg?.pos ?? posP, scale = cfg?.scale ?? scaleP, theme = cfg?.theme ?? themeP, align = cfg?.align ?? alignP, leagueLines = cfg?.lines ?? linesP
   const prev = useRef<{ home: number; away: number } | null>(null)
   // Hiệu ứng ghi điểm: ô logo + "+N" trượt từ mép ngoài vào che ô đội, giữ một lúc rồi trượt ra. 3 điểm nhiều hiệu ứng hơn 2 điểm.
@@ -203,7 +204,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
     : shown === 'players' ? <PlayerPanel key="p" st={info} data={compare} leaving={leaving} pos={pos} /> : null
   const htEl = (shown === 'half' || shown === 'full') ? (theme === 'hkbc'
     ? <HalfTime key={shown} kind={shown} st={st} logos={logos} league={st.league} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} />
-    : <HalfTimeJet key={shown} kind={shown} st={st} logos={logos} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} />) : null
+    : <HalfTimeJet key={shown} kind={shown} st={st} logos={logos} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} logoScale={htLogo} />) : null
 
   return (
     <>
@@ -212,7 +213,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
       ['--lg-font' as string]: `'${font}', var(--font-display)`,
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8), ['--away-num' as string]: numOn(st.awayColor),
     }}>
-      <div ref={innerRef} className={`obs-fit nb-stack ${pos}`} style={{
+      <div ref={innerRef} className={`obs-fit nb-stack ${pos} ${!inline && (shown === 'half' || shown === 'full') && !leaving ? 'ht-hide' : ''}`} style={{
         transform: `${align === 'center' ? 'translateX(-50%) ' : ''}scale(${scale * fit})`,
         transformOrigin: `${pos === 'top' ? 'top' : 'bottom'} ${align}`,
         ...(align === 'left' ? { margin: '0 0 0 24px' } : align === 'right' ? { margin: '0 24px 0 auto' } : {}),
@@ -401,7 +402,7 @@ function HalfTime({ kind, st, logos, league, leaving, scale, inline }: { kind: '
 }
 
 /** Graphic HALF / FULL TIME kiểu JET: logo league phía trên, dải đen bo góc [logo | điểm | HALF | điểm | logo] mở từ giữa ra hai bên. Khung gốc 1200 rộng. */
-function HalfTimeJet({ kind, st, logos, leaving, scale, inline }: { kind: 'half' | 'full'; st: SbState; logos: { home: string | null; away: string | null; league: string | null }; leaving: boolean; scale: number; inline: boolean }) {
+function HalfTimeJet({ kind, st, logos, leaving, scale, inline, logoScale }: { logoScale: number; kind: 'half' | 'full'; st: SbState; logos: { home: string | null; away: string | null; league: string | null }; leaving: boolean; scale: number; inline: boolean }) {
   const [k, setK] = useState(1)
   useEffect(() => {
     const m = () => setK(inline ? ((document.querySelector('.obs-stage') as HTMLElement | null)?.clientWidth ?? 960) / 1920 : Math.min(1, (window.innerWidth - 24) / 1200))
@@ -414,7 +415,7 @@ function HalfTimeJet({ kind, st, logos, leaving, scale, inline }: { kind: 'half'
   const num = (s: 'home' | 'away') => <div className={`gt-num ${s}`}><b style={{ color: numOn(s === 'home' ? st.homeColor : st.awayColor) }}>{s === 'home' ? st.score.home : st.score.away}</b></div>
   return (
     <div className={`gt-wrap ${leaving ? 'out' : 'in'}`} style={{ ['--k' as string]: k * scale }}>
-      <div className="gt-top">{logos.league ? <img src={logos.league} alt="" /> : <span>{st.league}</span>}</div>
+      <div className="gt-top" style={{ height: 200 * logoScale }}>{logos.league ? <img src={logos.league} alt="" style={{ maxHeight: 200 * logoScale, maxWidth: 700 * logoScale }} /> : <span>{st.league}</span>}</div>
       <div className="gt-strip">
         {logoCell('home')}{num('home')}
         <div className="gt-mid"><span>{kind === 'half' ? 'HALF' : 'FULL'}</span></div>

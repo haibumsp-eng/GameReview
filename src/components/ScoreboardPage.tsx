@@ -18,7 +18,7 @@ interface Board {
   homeAbbr: string; awayAbbr: string; leagueFont: string; leagueLogo: string | null
   viewCfg: ViewCfg | null
 }
-export interface ViewCfg { pos: 'top' | 'bottom'; scale: number; align: 'left' | 'center' | 'right'; theme: 'nba' | 'hkbc'; lines: 1 | 2 }
+export interface ViewCfg { pos: 'top' | 'bottom'; scale: number; align: 'left' | 'center' | 'right'; theme: 'nba' | 'hkbc'; lines: 1 | 2; ht?: number }
 const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null, leagueLogo: r.league_logo ?? null, homeAbbr: r.home_abbr ?? '', awayAbbr: r.away_abbr ?? '', leagueFont: r.league_font ?? '', viewCfg: r.view_cfg && typeof r.view_cfg === 'object' ? r.view_cfg : null })
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -131,6 +131,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const [qr, setQr] = useState('')
   const [pos, setPos] = useState<'top' | 'bottom'>(b.viewCfg?.pos ?? 'bottom')
   const [scale, setScale] = useState(b.viewCfg?.scale ?? 1)
+  const [htLogo, setHtLogo] = useState(b.viewCfg?.ht ?? 1)
   const [lines, setLinesState] = useState<1 | 2>(() => { if (b.viewCfg) return b.viewCfg.lines === 2 ? 2 : 1; try { return localStorage.getItem(`gr-sb-lines-${b.id}`) === '2' ? 2 : 1 } catch { return 1 } })
   const setLines = (n: 1 | 2) => { setLinesState(n); try { localStorage.setItem(`gr-sb-lines-${b.id}`, String(n)) } catch { /* bỏ qua */ } }
   const [logoErr, setLogoErr] = useState('')
@@ -157,11 +158,11 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   // Lưu cỡ / vị trí / góc / kiểu / số dòng lên máy chủ: bảng đang chạy trong OBS đổi theo ngay, không phải dán lại link.
   useEffect(() => {
     const c = b.viewCfg
-    if (c && c.pos === pos && c.scale === scale && c.align === align && c.theme === theme && c.lines === lines) return
-    if (!c && pos === 'bottom' && scale === 1 && align === 'center' && theme === 'nba' && lines === 1) return
-    const t = setTimeout(() => onPatch({ viewCfg: { pos, scale: Math.round(scale * 10) / 10, align, theme, lines } }), 500)
+    if (c && c.pos === pos && c.scale === scale && c.align === align && c.theme === theme && c.lines === lines && (c.ht ?? 1) === htLogo) return
+    if (!c && pos === 'bottom' && scale === 1 && align === 'center' && theme === 'nba' && lines === 1 && htLogo === 1) return
+    const t = setTimeout(() => onPatch({ viewCfg: { pos, scale: Math.round(scale * 10) / 10, align, theme, lines, ht: Math.round(htLogo * 10) / 10 } }), 500)
     return () => clearTimeout(t)
-  }, [pos, scale, align, theme, lines]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pos, scale, align, theme, lines, htLogo]) // eslint-disable-line react-hooks/exhaustive-deps
   const obsUrl = `${base}#board=${b.viewToken}${theme === 'hkbc' ? '&theme=hkbc' : ''}${pos === 'top' ? '&pos=top' : ''}${lines === 2 ? '&lines=2' : ''}${align !== 'center' ? `&align=${align}` : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
 
   useEffect(() => { void QRCode.toDataURL(padUrl, { width: 260, margin: 1, errorCorrectionLevel: 'M' }).then(setQr) }, [padUrl])
@@ -238,7 +239,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
         <div className="sb-obs">
           <div className="stack">
             <div className="obs-preview" title="Xem trước (nền xanh giả làm hình video)">
-              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} theme={theme} align={align} leagueLines={lines} /></div>
+              <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} theme={theme} align={align} leagueLines={lines} htLogo={htLogo} /></div>
             </div>
             <div className="row wrap">
               <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
@@ -269,6 +270,9 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
               <label className="muted small-note">Cỡ</label>
               <input type="range" min={0.6} max={1.6} step={0.1} value={scale} onChange={(e) => setScale(+e.target.value)} style={{ flex: 1 }} />
               <span className="muted small-note">{Math.round(scale * 100)}%</span>
+              {theme === 'nba' && <><label className="muted small-note" title="Cỡ logo giải ở graphic Half/Full time">Logo giải (Half/Full)</label>
+              <input type="range" min={0.5} max={1.6} step={0.1} value={htLogo} onChange={(e) => setHtLogo(+e.target.value)} style={{ flex: 1 }} />
+              <span className="muted small-note">{Math.round(htLogo * 100)}%</span></>}
             </div>
             <div className="row"><input readOnly value={obsUrl} onFocus={(e) => e.currentTarget.select()} /><button className="btn sm" onClick={() => copy('obs', obsUrl)}>{copied === 'obs' ? '✓' : 'Copy'}</button></div>
             <ol className="muted small-note">

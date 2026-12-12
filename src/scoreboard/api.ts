@@ -6,7 +6,7 @@ export interface SbState {
   score: { home: number; away: number }
   period: number; periodLen: number; clock: number; running: boolean; canControl: boolean; linked?: boolean
   homeAbbr?: string; awayAbbr?: string; leagueFont?: string; fouls?: { home: number; away: number } | null; panel?: Panel; studium?: boolean
-  cfg?: { pos?: 'top' | 'bottom'; scale?: number; align?: 'left' | 'center' | 'right'; theme?: 'nba' | 'hkbc'; lines?: number } | null
+  cfg?: { pos?: 'top' | 'bottom'; scale?: number; align?: 'left' | 'center' | 'right'; theme?: 'nba' | 'hkbc'; lines?: number; ht?: number } | null
   homeColor: string; awayColor: string; homeLogoV: string; awayLogoV: string; leagueLogoV?: string
 }
 
