@@ -136,7 +136,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const { orgId: myOrg } = useUi(useShallow((u) => ({ orgId: u.orgId })))
   const studiumOk = useData((d) => d.orgs.find((o) => o.id === myOrg)?.studium === true)
   const [themePick, setThemeState] = useState<'nba' | 'hkbc'>(() => { try { return ['hkbc', 'studium'].includes(localStorage.getItem(`gr-sb-theme-${b.id}`) ?? '') ? 'hkbc' : 'nba' } catch { return 'nba' } })
-  const theme: 'nba' | 'hkbc' = studiumOk ? themePick : 'nba' // kiểu HKBC chỉ dành cho đơn vị được bật
+  const theme: 'nba' | 'hkbc' = studiumOk ? themePick : 'nba' // kiểu Stu.dium chỉ dành cho đơn vị được bật
   const setTheme = (t: 'nba' | 'hkbc') => { setThemeState(t); try { localStorage.setItem(`gr-sb-theme-${b.id}`, t) } catch { /* bỏ qua */ } }
   const [copied, setCopied] = useState('')
   // Bật / tắt bảng so sánh chỉ số ngay tại phần set up live (cùng nút với trang điều khiển điện thoại).
@@ -196,7 +196,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           <label className="btn sm">Chọn ảnh…<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setLogoErr(''); onPatch({ leagueLogo: await fileToLogo(f) }) } catch (er) { setLogoErr((er as Error).message) } }} /></label>
           {b.leagueLogo && <button className="btn sm ghost" onClick={() => onPatch({ leagueLogo: null })}>Bỏ logo</button>}
         </div>
-        {!b.leagueLogo && theme === 'hkbc' && <div className="muted small-note">Kiểu HKBC tự dùng logo HKBC mặc định khi chưa tải logo giải.</div>}
+        {!b.leagueLogo && theme === 'hkbc' && <div className="muted small-note">Kiểu Stu.dium tự dùng logo HKBC mặc định khi chưa tải logo giải.</div>}
         {logoErr && <div className="err">{logoErr}</div>}
       </div>
 
@@ -247,7 +247,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
               <label className="muted small-note">Tên giải</label>
               <select style={{ width: 'auto' }} value={lines} title="Tên giải dài thì chia 2 dòng" onChange={(e) => setLines(+e.target.value as 1 | 2)}><option value={1}>1 dòng</option><option value={2}>2 dòng</option></select>
               <label className="muted small-note">Kiểu bảng</label>
-              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'hkbc')}><option value="nba">Mặc định (JET)</option>{studiumOk && <option value="studium">HKBC (2 hàng)</option>}</select>
+              <select style={{ width: 'auto' }} value={theme} onChange={(e) => setTheme(e.target.value as 'nba' | 'hkbc')}><option value="nba">Mặc định (JET)</option>{studiumOk && <option value="hkbc">Stu.dium (2 hàng, cam)</option>}</select>
               <label className="muted small-note">Vị trí</label>
               <select style={{ width: 'auto' }} value={pos} onChange={(e) => setPos(e.target.value as 'top' | 'bottom')}><option value="top">Phía trên</option><option value="bottom">Phía dưới</option></select>
               <select style={{ width: 'auto' }} value={align} title="Góc đặt bảng" onChange={(e) => setAlign(e.target.value as 'left' | 'center' | 'right')}><option value="center">Giữa</option><option value="left">Góc trái</option><option value="right">Góc phải</option></select>
