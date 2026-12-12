@@ -271,7 +271,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
               <input type="range" min={0.6} max={1.6} step={0.1} value={scale} onChange={(e) => setScale(+e.target.value)} style={{ flex: 1 }} />
               <span className="muted small-note">{Math.round(scale * 100)}%</span>
               {theme === 'nba' && <><label className="muted small-note" title="Cỡ logo giải ở graphic Half/Full time">Logo giải (Half/Full)</label>
-              <input type="range" min={0.5} max={1.6} step={0.1} value={htLogo} onChange={(e) => setHtLogo(+e.target.value)} style={{ flex: 1 }} />
+              <input type="range" min={0.5} max={3} step={0.1} value={htLogo} onChange={(e) => setHtLogo(+e.target.value)} style={{ flex: 1 }} />
               <span className="muted small-note">{Math.round(htLogo * 100)}%</span></>}
             </div>
             <div className="row"><input readOnly value={obsUrl} onFocus={(e) => e.currentTarget.select()} /><button className="btn sm" onClick={() => copy('obs', obsUrl)}>{copied === 'obs' ? '✓' : 'Copy'}</button></div>

@@ -1672,10 +1672,10 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .gt-mid { background: #000; display: flex; align-items: center; justify-content: center; }
 .gt-mid span { color: #fff; font-weight: 800; font-size: 54px; font-style: italic; letter-spacing: .02em; }
 .gt-wrap.in .gt-strip { animation: gtopen .8s cubic-bezier(.7, 0, .2, 1) both; }
-.gt-wrap.in .gt-top { animation: gtdrop .7s cubic-bezier(.2, 1, .3, 1) .5s both; }
+.gt-wrap.in .gt-topin { animation: gtdrop .7s cubic-bezier(.2, 1, .3, 1) .5s both; }
 .gt-wrap.in .gt-logo.home { animation: gtlh .7s cubic-bezier(.2, 1, .3, 1) .6s both; } .gt-wrap.in .gt-logo.away { animation: gtla .7s cubic-bezier(.2, 1, .3, 1) .6s both; }
 .gt-wrap.in .gt-num b { animation: htup .55s cubic-bezier(.2, 1.4, .4, 1) .6s both; }
-.gt-wrap.out .gt-top { animation: htdn .3s ease-in both; }
+.gt-wrap.out .gt-topin { animation: htdn .3s ease-in both; }
 .gt-wrap.out .gt-num b, .gt-wrap.out .gt-mid span { animation: htdn .3s ease-in both; }
 .gt-wrap.out .gt-logo.home { animation: gtoh .45s ease-in .1s both; } .gt-wrap.out .gt-logo.away { animation: gtoa .45s ease-in .1s both; }
 .gt-wrap.out .gt-strip { animation: gtopen .55s cubic-bezier(.7, 0, .3, 1) .35s reverse both; }
@@ -1693,3 +1693,8 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 
 .gt-logo { position: relative; z-index: 1; } .gt-num { position: relative; z-index: 3; } .gt-mid { position: relative; z-index: 2; }
 .nb-stack { transition: opacity .3s; } .nb-stack.ht-hide { opacity: 0; }
+/* Logo giải của Half/Full: nằm ngoài dòng chảy, neo ở cạnh sát dải điểm; phóng to thì lớn lên phía trên, dải điểm đứng yên */
+.gt-wrap { gap: 0; }
+.gt-top { position: absolute; left: 50%; bottom: calc(100% + 24px); width: 700px; margin-left: -350px; height: 200px; transform-origin: 50% 100%; }
+.gt-top img { max-height: 200px; max-width: 700px; }
+.gt-topin { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; }

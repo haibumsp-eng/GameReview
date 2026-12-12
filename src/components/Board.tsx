@@ -213,7 +213,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
       ['--lg-font' as string]: `'${font}', var(--font-display)`,
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8), ['--away-num' as string]: numOn(st.awayColor),
     }}>
-      <div ref={innerRef} className={`obs-fit nb-stack ${pos} ${!inline && (shown === 'half' || shown === 'full') && !leaving ? 'ht-hide' : ''}`} style={{
+      <div ref={innerRef} className={`obs-fit nb-stack ${pos} ${(shown === 'half' || shown === 'full') && !leaving ? 'ht-hide' : ''}`} style={{
         transform: `${align === 'center' ? 'translateX(-50%) ' : ''}scale(${scale * fit})`,
         transformOrigin: `${pos === 'top' ? 'top' : 'bottom'} ${align}`,
         ...(align === 'left' ? { margin: '0 0 0 24px' } : align === 'right' ? { margin: '0 24px 0 auto' } : {}),
@@ -415,7 +415,7 @@ function HalfTimeJet({ kind, st, logos, leaving, scale, inline, logoScale }: { l
   const num = (s: 'home' | 'away') => <div className={`gt-num ${s}`}><b style={{ color: numOn(s === 'home' ? st.homeColor : st.awayColor) }}>{s === 'home' ? st.score.home : st.score.away}</b></div>
   return (
     <div className={`gt-wrap ${leaving ? 'out' : 'in'}`} style={{ ['--k' as string]: k * scale }}>
-      <div className="gt-top" style={{ height: 200 * logoScale }}>{logos.league ? <img src={logos.league} alt="" style={{ maxHeight: 200 * logoScale, maxWidth: 700 * logoScale }} /> : <span>{st.league}</span>}</div>
+      <div className="gt-top" style={{ transform: `scale(${logoScale})` }}><div className="gt-topin">{logos.league ? <img src={logos.league} alt="" /> : <span>{st.league}</span>}</div></div>
       <div className="gt-strip">
         {logoCell('home')}{num('home')}
         <div className="gt-mid"><span>{kind === 'half' ? 'HALF' : 'FULL'}</span></div>
