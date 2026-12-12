@@ -1607,3 +1607,6 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .pad-foulrow b { color: var(--text, #fff); font-size: 18px; margin-left: 4px; }
 .pad-foulrow button { width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
 .pad-foulrow button:active { background: var(--tc, var(--accent)); color: #000; }
+/* Stu.dium: góc phải dưới của khung trắng bị KHUYẾT (trong suốt, không có gì) */
+.sd-panel { padding-bottom: 0; background: linear-gradient(#fff, #fff) top left / 100% calc(100% - 58px) no-repeat, linear-gradient(#fff, #fff) bottom left / calc(100% - 190px) 58px no-repeat; }
+.sd-foot { height: 58px; padding-top: 0; }
