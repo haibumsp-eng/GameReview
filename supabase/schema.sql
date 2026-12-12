@@ -1620,6 +1620,7 @@ begin
     'homeColor', s.home_color, 'awayColor', s.away_color,
     'homeLogoV', coalesce(md5(s.home_logo), ''), 'awayLogoV', coalesce(md5(s.away_logo), ''), 'leagueLogoV', coalesce(md5(s.league_logo), ''),
     'linked', s.game_id is not null,
+    'cfg', s.view_cfg,
     'fouls', jsonb_build_object('home', greatest(0, coalesce(fh, 0) + s.home_fl), 'away', greatest(0, coalesce(fa, 0) + s.away_fl)),
     'panel', case when s.game_id is not null then s.panel else '' end,
     'canControl', s.control_token = p_token);
@@ -1877,5 +1878,10 @@ begin
   if new.game_id is distinct from old.game_id then new.home_adj := 0; new.away_adj := 0; new.home_fl := 0; new.away_fl := 0; end if;
   return new;
 end $$;
+
+-- ===== Cỡ / vị trí / góc / kiểu bảng lưu trên máy chủ để OBS đổi theo ngay =====
+alter table scoreboards add column if not exists view_cfg jsonb;
+alter table scoreboards drop constraint if exists scoreboards_view_cfg_check;
+alter table scoreboards add constraint scoreboards_view_cfg_check check (view_cfg is null or (jsonb_typeof(view_cfg) = 'object' and length(view_cfg::text) < 300));
 
 notify pgrst, 'reload schema';

@@ -16,8 +16,10 @@ interface Board {
   id: string; name: string; league: string; home: string; away: string; periodLen: number; controlToken: string; viewToken: string
   homeColor: string; awayColor: string; homeLogo: string | null; awayLogo: string | null; gameId: string | null
   homeAbbr: string; awayAbbr: string; leagueFont: string; leagueLogo: string | null
+  viewCfg: ViewCfg | null
 }
-const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null, leagueLogo: r.league_logo ?? null, homeAbbr: r.home_abbr ?? '', awayAbbr: r.away_abbr ?? '', leagueFont: r.league_font ?? '' })
+export interface ViewCfg { pos: 'top' | 'bottom'; scale: number; align: 'left' | 'center' | 'right'; theme: 'nba' | 'hkbc'; lines: 1 | 2 }
+const fromRow = (r: any): Board => ({ id: r.id, name: r.name, league: r.league, home: r.home_name, away: r.away_name, periodLen: r.period_len, controlToken: r.control_token, viewToken: r.view_token, homeColor: r.home_color, awayColor: r.away_color, homeLogo: r.home_logo, awayLogo: r.away_logo, gameId: r.game_id ?? null, leagueLogo: r.league_logo ?? null, homeAbbr: r.home_abbr ?? '', awayAbbr: r.away_abbr ?? '', leagueFont: r.league_font ?? '', viewCfg: r.view_cfg && typeof r.view_cfg === 'object' ? r.view_cfg : null })
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Trang "Bảng tỉ số": riêng hoàn toàn với mổ băng và Live Stats. */
@@ -73,6 +75,7 @@ export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
     if (p.awayAbbr !== undefined) row.away_abbr = p.awayAbbr
     if (p.leagueFont !== undefined) row.league_font = p.leagueFont
     if (p.leagueLogo !== undefined) row.league_logo = p.leagueLogo
+    if (p.viewCfg !== undefined) row.view_cfg = p.viewCfg
     setBoards((l) => l.map((x) => (x.id === b.id ? { ...x, ...p } : x)))
     const { error } = await supabase.from('scoreboards').update(row).eq('id', b.id)
     if (error) { setErr(error.message); void load() }
@@ -126,16 +129,16 @@ export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
 function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: boolean; onPatch: (p: Partial<Board>) => void; onOpenStats: () => void }) {
   const [f, setF] = useState({ name: b.name, league: b.league, home: b.home, away: b.away, homeAbbr: b.homeAbbr, awayAbbr: b.awayAbbr, font: b.leagueFont, mins: String(Math.round(b.periodLen / 60)) })
   const [qr, setQr] = useState('')
-  const [pos, setPos] = useState<'top' | 'bottom'>('bottom')
-  const [scale, setScale] = useState(1)
-  const [lines, setLinesState] = useState<1 | 2>(() => { try { return localStorage.getItem(`gr-sb-lines-${b.id}`) === '2' ? 2 : 1 } catch { return 1 } })
+  const [pos, setPos] = useState<'top' | 'bottom'>(b.viewCfg?.pos ?? 'bottom')
+  const [scale, setScale] = useState(b.viewCfg?.scale ?? 1)
+  const [lines, setLinesState] = useState<1 | 2>(() => { if (b.viewCfg) return b.viewCfg.lines === 2 ? 2 : 1; try { return localStorage.getItem(`gr-sb-lines-${b.id}`) === '2' ? 2 : 1 } catch { return 1 } })
   const setLines = (n: 1 | 2) => { setLinesState(n); try { localStorage.setItem(`gr-sb-lines-${b.id}`, String(n)) } catch { /* bỏ qua */ } }
   const [logoErr, setLogoErr] = useState('')
-  const [align, setAlign] = useState<'left' | 'center' | 'right'>('center')
+  const [align, setAlign] = useState<'left' | 'center' | 'right'>(b.viewCfg?.align ?? 'center')
   const [bonus, setBonus] = useState({ home: 0, away: 0 })
   const { orgId: myOrg } = useUi(useShallow((u) => ({ orgId: u.orgId })))
   const studiumOk = useData((d) => d.orgs.find((o) => o.id === myOrg)?.studium === true)
-  const [themePick, setThemeState] = useState<'nba' | 'hkbc'>(() => { try { return ['hkbc', 'studium'].includes(localStorage.getItem(`gr-sb-theme-${b.id}`) ?? '') ? 'hkbc' : 'nba' } catch { return 'nba' } })
+  const [themePick, setThemeState] = useState<'nba' | 'hkbc'>(() => { if (b.viewCfg) return b.viewCfg.theme === 'hkbc' ? 'hkbc' : 'nba'; try { return ['hkbc', 'studium'].includes(localStorage.getItem(`gr-sb-theme-${b.id}`) ?? '') ? 'hkbc' : 'nba' } catch { return 'nba' } })
   const theme: 'nba' | 'hkbc' = studiumOk ? themePick : 'nba' // kiểu Stu.dium chỉ dành cho đơn vị được bật
   const setTheme = (t: 'nba' | 'hkbc') => { setThemeState(t); try { localStorage.setItem(`gr-sb-theme-${b.id}`, t) } catch { /* bỏ qua */ } }
   const [copied, setCopied] = useState('')
@@ -151,6 +154,14 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
   const compareOn = !!live?.panel
   const base = `${location.origin}${location.pathname}`
   const padUrl = `${base}#scorepad=${b.controlToken}`
+  // Lưu cỡ / vị trí / góc / kiểu / số dòng lên máy chủ: bảng đang chạy trong OBS đổi theo ngay, không phải dán lại link.
+  useEffect(() => {
+    const c = b.viewCfg
+    if (c && c.pos === pos && c.scale === scale && c.align === align && c.theme === theme && c.lines === lines) return
+    if (!c && pos === 'bottom' && scale === 1 && align === 'center' && theme === 'nba' && lines === 1) return
+    const t = setTimeout(() => onPatch({ viewCfg: { pos, scale: Math.round(scale * 10) / 10, align, theme, lines } }), 500)
+    return () => clearTimeout(t)
+  }, [pos, scale, align, theme, lines]) // eslint-disable-line react-hooks/exhaustive-deps
   const obsUrl = `${base}#board=${b.viewToken}${theme === 'hkbc' ? '&theme=hkbc' : ''}${pos === 'top' ? '&pos=top' : ''}${lines === 2 ? '&lines=2' : ''}${align !== 'center' ? `&align=${align}` : ''}${scale !== 1 ? `&scale=${scale.toFixed(1)}` : ''}`
 
   useEffect(() => { void QRCode.toDataURL(padUrl, { width: 260, margin: 1, errorCorrectionLevel: 'M' }).then(setQr) }, [padUrl])
@@ -259,7 +270,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
             <ol className="muted small-note">
               <li>OBS → Sources → <b>+</b> → <b>Browser</b>.</li>
               <li>Dán địa chỉ vào ô <b>URL</b>, đặt Width <b>1920</b>, Height <b>1080</b>.</li>
-              <li>Địa chỉ đã gồm vị trí và cỡ bạn chọn. Trong OBS nền trong suốt, ô xanh chỉ để xem trước.</li>
+              <li>Cỡ, vị trí, góc đặt và kiểu bảng được lưu: chỉnh ở đây là bảng trong OBS đổi theo ngay, không cần dán lại địa chỉ. Trong OBS nền trong suốt, ô xanh chỉ để xem trước.</li>
             </ol>
             <div className="muted small-note">Địa chỉ OBS chỉ <b>xem</b>, không điều khiển được. Có thể để lộ mà không sợ ai đổi tỉ số.</div>
             <button className="btn danger" onClick={regen}>Đổi mã (thu hồi địa chỉ cũ)</button>

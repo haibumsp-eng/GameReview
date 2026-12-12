@@ -59,9 +59,12 @@ function numOn(hex: string): string {
 
 export type BoardTheme = 'nba' | 'hkbc'
 
-export function BoardOverlay({ token, pos, scale, inline, bonus, theme = 'nba', align = 'center', leagueLines = 1 }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right'; leagueLines?: 1 | 2 | number }) {
+export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, theme: themeP = 'nba', align: alignP = 'center', leagueLines: linesP = 1 }: { token: string; pos: 'top' | 'bottom'; scale: number; inline?: boolean; bonus?: { home: number; away: number }; theme?: BoardTheme; align?: 'left' | 'center' | 'right'; leagueLines?: 1 | 2 | number }) {
   const { st, err, clock } = useSbState(token, 1000)
   const logos = useSbLogos(token, st)
+  // Cỡ / vị trí / kiểu lưu trên máy chủ (đặt ở trang quản lý) thắng tham số trong link; xem trước trong app dùng giá trị đang chỉnh.
+  const cfg = inline ? null : st?.cfg
+  const pos = cfg?.pos ?? posP, scale = cfg?.scale ?? scaleP, theme = cfg?.theme ?? themeP, align = cfg?.align ?? alignP, leagueLines = cfg?.lines ?? linesP
   const prev = useRef<{ home: number; away: number } | null>(null)
   // Hiệu ứng ghi điểm: ô logo + "+N" trượt từ mép ngoài vào che ô đội, giữ một lúc rồi trượt ra. 3 điểm nhiều hiệu ứng hơn 2 điểm.
   const [fx, setFx] = useState<{ side: 'home' | 'away'; pts: number; n: number } | null>(null)
