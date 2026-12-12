@@ -1645,3 +1645,4 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .ht-score { left: 370px; right: 370px; font-size: 150px; gap: 28px; top: 210px; }
 .ht-score b { min-width: 0; }
 .ht-label { top: 120px; font-size: 36px; }
+.obs-stage .ht-wrap { position: absolute; z-index: 2; }

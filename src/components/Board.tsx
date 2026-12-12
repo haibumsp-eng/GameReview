@@ -201,9 +201,10 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
   const info: Info = { home: st.home, away: st.away, hc: st.homeColor, ac: st.awayColor, hl: logos.home, al: logos.away }
   const panelEl = shown === 'compare' ? <TeamPanel key="t" st={info} data={compare} leaving={leaving} pos={pos} />
     : shown === 'players' ? <PlayerPanel key="p" st={info} data={compare} leaving={leaving} pos={pos} /> : null
-  const htEl = !inline && (shown === 'half' || shown === 'full') ? <HalfTime key={shown} kind={shown} st={st} logos={logos} league={st.league} leaving={leaving} scale={scale} inline={!!inline} /> : null
+  const htEl = (shown === 'half' || shown === 'full') ? <HalfTime key={shown} kind={shown} st={st} logos={logos} league={st.league} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} /> : null
 
   return (
+    <>
     <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
       ['--home' as string]: st.homeColor, ['--home-ink' as string]: inkOn(st.homeColor), ['--home-g' as string]: rgba(st.homeColor, 0.8), ['--home-num' as string]: numOn(st.homeColor),
       ['--lg-font' as string]: `'${font}', var(--font-display)`,
@@ -252,8 +253,10 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
         {pos === 'top' && panelEl}
         {err && <div className="obs-err small">{err}</div>}
       </div>
-      {htEl}
+      {!inline && htEl}
     </div>
+    {inline && htEl}
+    </>
   )
 }
 
@@ -368,7 +371,7 @@ function PlayerPanel({ st, data, leaving, pos }: { st: Info; data: Compare | nul
 function HalfTime({ kind, st, logos, league, leaving, scale, inline }: { kind: 'half' | 'full'; st: SbState; logos: { home: string | null; away: string | null }; league: string; leaving: boolean; scale: number; inline: boolean }) {
   const [k, setK] = useState(1)
   useEffect(() => {
-    const m = () => setK(Math.min(1, ((inline ? (document.querySelector('.obs-stage') as HTMLElement | null)?.clientWidth ?? 900 : window.innerWidth) - 24) / 1500))
+    const m = () => setK(inline ? ((document.querySelector('.obs-stage') as HTMLElement | null)?.clientWidth ?? 960) / 1920 : Math.min(1, (window.innerWidth - 24) / 1500)) // xem trước: đúng tỉ lệ như khung OBS 1920
     m(); window.addEventListener('resize', m); return () => window.removeEventListener('resize', m)
   }, [inline])
   const team = (s: 'home' | 'away') => {
