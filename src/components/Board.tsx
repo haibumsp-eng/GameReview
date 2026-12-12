@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, useSbState, type BestPlayer, type Compare, type Panel, type TeamTotals } from '../scoreboard/api'
+import { abbrOf, inkOn, mmss, qLabel, rgba, safeFont, useCompare, useSbLogos, useSbState, type BestPlayer, type Compare, type Panel, type SbState, type TeamTotals } from '../scoreboard/api'
 
 /**
  * Bảng tỉ số cho livestream (OBS → Browser Source). Nền trong suốt, không cần đăng nhập.
@@ -136,7 +136,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
     const t = setTimeout(() => { setShown(''); setLeaving(false) }, 600)
     return () => clearTimeout(t)
   }, [wantPanel]) // eslint-disable-line react-hooks/exhaustive-deps
-  const compare = useCompare(token, !!shown)
+  const compare = useCompare(token, shown === 'compare' || shown === 'players')
 
   if (!st) return err ? <div className="obs-err">{err}</div> : null
   const tier = fx ? Math.min(3, fx.pts) : 0
@@ -201,6 +201,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
   const info: Info = { home: st.home, away: st.away, hc: st.homeColor, ac: st.awayColor, hl: logos.home, al: logos.away }
   const panelEl = shown === 'compare' ? <TeamPanel key="t" st={info} data={compare} leaving={leaving} pos={pos} />
     : shown === 'players' ? <PlayerPanel key="p" st={info} data={compare} leaving={leaving} pos={pos} /> : null
+  const htEl = !inline && (shown === 'half' || shown === 'full') ? <HalfTime key={shown} kind={shown} st={st} logos={logos} league={st.league} leaving={leaving} scale={scale} inline={!!inline} /> : null
 
   return (
     <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
@@ -251,6 +252,7 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
         {pos === 'top' && panelEl}
         {err && <div className="obs-err small">{err}</div>}
       </div>
+      {htEl}
     </div>
   )
 }
@@ -359,5 +361,36 @@ function PlayerPanel({ st, data, leaving, pos }: { st: Info; data: Compare | nul
       <div className="np-cards">{card(hp, 'home')}{card(ap, 'away')}</div>
       <Rows rows={rows} base={450} />
     </Shell>
+  )
+}
+
+/** Graphic HALF TIME / FULL TIME (Stu.dium): nền xanh + vòng cam mở từ giữa ra hai bên, logo trượt ra hai đầu, hiện tên đội và tỉ số. Khung gốc 1500×560. */
+function HalfTime({ kind, st, logos, league, leaving, scale, inline }: { kind: 'half' | 'full'; st: SbState; logos: { home: string | null; away: string | null }; league: string; leaving: boolean; scale: number; inline: boolean }) {
+  const [k, setK] = useState(1)
+  useEffect(() => {
+    const m = () => setK(Math.min(1, ((inline ? (document.querySelector('.obs-stage') as HTMLElement | null)?.clientWidth ?? 900 : window.innerWidth) - 24) / 1500))
+    m(); window.addEventListener('resize', m); return () => window.removeEventListener('resize', m)
+  }, [inline])
+  const team = (s: 'home' | 'away') => {
+    const name = (s === 'home' ? st.home : st.away) || (s === 'home' ? 'HOME' : 'AWAY')
+    const logo = logos[s]
+    return (
+      <>
+        <div className={`ht-logo ${s}`}>{logo ? <img src={logo} alt="" /> : <span>{(s === 'home' ? st.homeAbbr : st.awayAbbr) || name.slice(0, 3)}</span>}</div>
+        <div className={`ht-name ${s}`}><span style={{ fontSize: name.length > 18 ? 26 : name.length > 12 ? 32 : 38 }}>{name}</span></div>
+      </>
+    )
+  }
+  return (
+    <div className={`ht-wrap ${leaving ? 'out' : 'in'}`} style={{ ['--k' as string]: k * scale }}>
+      <div className="ht">
+        <div className="ht-bg" />
+        <div className="ht-orb" />
+        <div className="ht-title">{league}</div>
+        <div className="ht-label">{kind === 'half' ? 'HALF TIME' : 'FULL TIME'}</div>
+        <div className="ht-score"><b>{st.score.home}</b><i>–</i><b>{st.score.away}</b></div>
+        {team('home')}{team('away')}
+      </div>
+    </div>
   )
 }

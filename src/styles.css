@@ -1610,3 +1610,38 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 /* Stu.dium: góc phải dưới của khung trắng bị KHUYẾT (trong suốt, không có gì) */
 .sd-panel { padding-bottom: 0; background: linear-gradient(#fff, #fff) top left / 100% calc(100% - 58px) no-repeat, linear-gradient(#fff, #fff) bottom left / calc(100% - 190px) 58px no-repeat; }
 .sd-foot { height: 58px; padding-top: 0; }
+
+/* ===== Graphic HALF TIME / FULL TIME (Stu.dium), khung gốc 1500×560 theo PSD ===== */
+.ht-wrap { position: fixed; left: 50%; top: 50%; width: 1500px; height: 560px; transform: translate(-50%, -50%) scale(var(--k, 1)); transform-origin: center; pointer-events: none; font-family: 'Unbounded', var(--font-display); color: #fff; }
+.ht { position: absolute; inset: 0; overflow: hidden; filter: drop-shadow(0 10px 30px #0006); }
+.ht-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #656bca, #4d4ead); clip-path: inset(0 0 0 0); }
+.ht-bg::after, .ht-orb::after { content: ''; position: absolute; inset: 0; opacity: .16; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>"); }
+.ht-orb { position: absolute; left: 260px; top: -200px; width: 980px; height: 980px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #ee4a29 0, #f35a2a 45%, #f77c2a 80%, #ffb865 100%); box-shadow: 0 0 60px #ffa24a88; overflow: hidden; }
+.ht-title { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-weight: 700; font-size: 34px; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.ht-label { position: absolute; left: 0; right: 0; top: 130px; text-align: center; font-weight: 700; font-size: 40px; letter-spacing: .3em; padding-left: .3em; opacity: .95; }
+.ht-score { position: absolute; left: 260px; right: 260px; top: 200px; display: flex; align-items: center; justify-content: center; gap: 40px; font-weight: 800; font-size: 190px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 6px 18px #0004; }
+.ht-score b { min-width: 230px; text-align: center; font-weight: 800; } .ht-score i { font-style: normal; font-weight: 500; opacity: .85; }
+.ht-logo { position: absolute; top: 159px; width: 242px; height: 242px; border-radius: 50%; background: #fff; border: 5px solid #656bca; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ht-logo.home { left: 114px; } .ht-logo.away { left: 1144px; }
+.ht-logo img { width: 80%; height: 80%; object-fit: contain; }
+.ht-logo span { color: #4d4ead; font-weight: 800; font-size: 64px; text-transform: uppercase; }
+.ht-name { position: absolute; top: 430px; width: 400px; height: 90px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; text-transform: uppercase; line-height: 1.1; text-shadow: 0 2px 8px #0005; }
+.ht-name.home { left: 35px; } .ht-name.away { left: 1065px; }
+/* Vào: nền xanh mở từ giữa ra hai bên, vòng cam nở từ tâm, logo trượt ra hai đầu, chữ hiện lên. Ra: ngược lại. */
+.ht-wrap.in .ht-bg { animation: htbg .7s cubic-bezier(.7, 0, .2, 1) both; }
+.ht-wrap.in .ht-orb { animation: htorb .75s cubic-bezier(.2, 1.1, .3, 1) .15s both; }
+.ht-wrap.in .ht-logo.home { animation: htlh .8s cubic-bezier(.2, 1, .3, 1) .45s both; } .ht-wrap.in .ht-logo.away { animation: htla .8s cubic-bezier(.2, 1, .3, 1) .45s both; }
+.ht-wrap.in .ht-title, .ht-wrap.in .ht-label, .ht-wrap.in .ht-score, .ht-wrap.in .ht-name { animation: htup .6s ease-out .75s both; }
+.ht-wrap.in .ht-score { animation-delay: .65s; }
+.ht-wrap.out .ht-bg { animation: htbg .55s cubic-bezier(.7, 0, .2, 1) .15s reverse both; }
+.ht-wrap.out .ht-orb { animation: htorb .5s ease-in .1s reverse both; }
+.ht-wrap.out .ht-logo.home { animation: htlh .45s ease-in reverse both; } .ht-wrap.out .ht-logo.away { animation: htla .45s ease-in reverse both; }
+.ht-wrap.out .ht-title, .ht-wrap.out .ht-label, .ht-wrap.out .ht-score, .ht-wrap.out .ht-name { animation: htup .3s ease-in reverse both; }
+@keyframes htbg { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes htorb { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes htlh { from { transform: translateX(520px) scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes htla { from { transform: translateX(-520px) scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes htup { from { transform: translateY(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ht-score { left: 370px; right: 370px; font-size: 150px; gap: 28px; top: 210px; }
+.ht-score b { min-width: 0; }
+.ht-label { top: 120px; font-size: 36px; }

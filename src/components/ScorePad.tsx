@@ -75,6 +75,10 @@ export function ScorePad({ token, embedded }: { token: string; embedded?: boolea
       {!embedded && <div className="pad-head"><Logo size={22} /><span className="muted pad-title">{st.name}</span></div>}
       {st.linked && <div className="muted small-note" style={{ textAlign: 'center' }}>Điểm lấy từ Live Stats. Bấm +/− ở mỗi đội để chỉnh tay nếu bấm stats sai (phần chỉnh được cộng vào điểm stats).</div>}
       <div className="pad-teams">{teamCol('home')}{teamCol('away')}</div>
+      {st.studium && <div className="row" style={{ gap: 8 }}>
+        <button className={`btn grow ${st.panel === 'half' ? 'primary' : ''}`} onClick={() => void setPanel('half')}>⏸ Half time{st.panel === 'half' ? ' · ĐANG HIỆN' : ''}</button>
+        <button className={`btn grow ${st.panel === 'full' ? 'primary' : ''}`} onClick={() => void setPanel('full')}>🏁 Full time{st.panel === 'full' ? ' · ĐANG HIỆN' : ''}</button>
+      </div>}
       {st.linked && <div className="row" style={{ gap: 8 }}>
         <button className={`btn grow ${st.panel === 'compare' ? 'primary' : ''}`} onClick={() => void setPanel('compare')}>📊 So sánh đội{st.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
         <button className={`btn grow ${st.panel === 'players' ? 'primary' : ''}`} onClick={() => void setPanel('players')}>🏀 So sánh cầu thủ{st.panel === 'players' ? ' · ĐANG HIỆN' : ''}</button>
