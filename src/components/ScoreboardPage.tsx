@@ -259,7 +259,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
             </div>
           </div>
           <div className="stack">
-            <div className="row">
+            <div className="row wrap">
               <label className="muted small-note">Tên giải</label>
               <select style={{ width: 'auto' }} value={lines} title="Tên giải dài thì chia 2 dòng" onChange={(e) => setLines(+e.target.value as 1 | 2)}><option value={1}>1 dòng</option><option value={2}>2 dòng</option></select>
               <label className="muted small-note">Kiểu bảng</label>
@@ -267,12 +267,14 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
               <label className="muted small-note">Vị trí</label>
               <select style={{ width: 'auto' }} value={pos} onChange={(e) => setPos(e.target.value as 'top' | 'bottom')}><option value="top">Phía trên</option><option value="bottom">Phía dưới</option></select>
               <select style={{ width: 'auto' }} value={align} title="Góc đặt bảng" onChange={(e) => setAlign(e.target.value as 'left' | 'center' | 'right')}><option value="center">Giữa</option><option value="left">Góc trái</option><option value="right">Góc phải</option></select>
-              <label className="muted small-note">Cỡ</label>
-              <input type="range" min={0.6} max={1.6} step={0.1} value={scale} onChange={(e) => setScale(+e.target.value)} style={{ flex: 1 }} />
-              <span className="muted small-note">{Math.round(scale * 100)}%</span>
-              {theme === 'nba' && <><label className="muted small-note" title="Cỡ logo giải ở graphic Half/Full time">Logo giải (Half/Full)</label>
-              <input type="range" min={0.5} max={3} step={0.1} value={htLogo} onChange={(e) => setHtLogo(+e.target.value)} style={{ flex: 1 }} />
-              <span className="muted small-note">{Math.round(htLogo * 100)}%</span></>}
+            </div>
+            <div className="sb-sliders">
+              <label className="sb-sl"><span className="muted small-note">Cỡ bảng</span>
+                <input type="range" min={0.6} max={1.6} step={0.1} value={scale} onChange={(e) => setScale(+e.target.value)} />
+                <span className="muted small-note">{Math.round(scale * 100)}%</span></label>
+              {theme === 'nba' && <label className="sb-sl" title="Cỡ logo giải ở graphic Half/Full time"><span className="muted small-note">Logo giải Half/Full</span>
+                <input type="range" min={0.5} max={3} step={0.1} value={htLogo} onChange={(e) => setHtLogo(+e.target.value)} />
+                <span className="muted small-note">{Math.round(htLogo * 100)}%</span></label>}
             </div>
             <div className="row"><input readOnly value={obsUrl} onFocus={(e) => e.currentTarget.select()} /><button className="btn sm" onClick={() => copy('obs', obsUrl)}>{copied === 'obs' ? '✓' : 'Copy'}</button></div>
             <ol className="muted small-note">

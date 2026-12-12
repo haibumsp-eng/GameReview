@@ -1698,3 +1698,6 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .gt-top { position: absolute; left: 50%; bottom: calc(100% + 24px); width: 700px; margin-left: -350px; height: 200px; transform-origin: 50% 100%; }
 .gt-top img { max-height: 200px; max-width: 700px; }
 .gt-topin { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.sb-sliders { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+.sb-sl { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
+.sb-sl input[type=range] { flex: 1; min-width: 120px; }
