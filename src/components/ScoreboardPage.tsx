@@ -243,10 +243,10 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
             <div className="row wrap">
               <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
               <button className={`btn sm ${live?.panel === 'players' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('players')}>🏀 So sánh cầu thủ{live?.panel === 'players' ? ' · ĐANG HIỆN' : ''}</button>
-              {studiumOk && <>
+              <>
                 <button className={`btn sm ${live?.panel === 'half' ? 'primary' : ''}`} onClick={() => void setPanel('half')}>⏸ Half time{live?.panel === 'half' ? ' · ĐANG HIỆN' : ''}</button>
                 <button className={`btn sm ${live?.panel === 'full' ? 'primary' : ''}`} onClick={() => void setPanel('full')}>🏁 Full time{live?.panel === 'full' ? ' · ĐANG HIỆN' : ''}</button>
-              </>}
+              </>
               {!b.gameId && <span className="muted small-note">Cần nối với trận Live Stats (khung 🔗 ở trên) để có số liệu.</span>}
               {panelMsg && <span className="err small-note">{panelMsg}</span>}
             </div>

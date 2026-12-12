@@ -201,7 +201,9 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
   const info: Info = { home: st.home, away: st.away, hc: st.homeColor, ac: st.awayColor, hl: logos.home, al: logos.away }
   const panelEl = shown === 'compare' ? <TeamPanel key="t" st={info} data={compare} leaving={leaving} pos={pos} />
     : shown === 'players' ? <PlayerPanel key="p" st={info} data={compare} leaving={leaving} pos={pos} /> : null
-  const htEl = (shown === 'half' || shown === 'full') ? <HalfTime key={shown} kind={shown} st={st} logos={logos} league={st.league} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} /> : null
+  const htEl = (shown === 'half' || shown === 'full') ? (theme === 'hkbc'
+    ? <HalfTime key={shown} kind={shown} st={st} logos={logos} league={st.league} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} />
+    : <HalfTimeJet key={shown} kind={shown} st={st} logos={logos} leaving={leaving} scale={inline ? 1 : scale} inline={!!inline} />) : null
 
   return (
     <>
@@ -393,6 +395,30 @@ function HalfTime({ kind, st, logos, league, leaving, scale, inline }: { kind: '
         <div className="ht-label">{kind === 'half' ? 'HALF TIME' : 'FULL TIME'}</div>
         <div className="ht-score"><b>{st.score.home}</b><i>–</i><b>{st.score.away}</b></div>
         {team('home')}{team('away')}
+      </div>
+    </div>
+  )
+}
+
+/** Graphic HALF / FULL TIME kiểu JET: logo league phía trên, dải đen bo góc [logo | điểm | HALF | điểm | logo] mở từ giữa ra hai bên. Khung gốc 1200 rộng. */
+function HalfTimeJet({ kind, st, logos, leaving, scale, inline }: { kind: 'half' | 'full'; st: SbState; logos: { home: string | null; away: string | null; league: string | null }; leaving: boolean; scale: number; inline: boolean }) {
+  const [k, setK] = useState(1)
+  useEffect(() => {
+    const m = () => setK(inline ? ((document.querySelector('.obs-stage') as HTMLElement | null)?.clientWidth ?? 960) / 1920 : Math.min(1, (window.innerWidth - 24) / 1200))
+    m(); window.addEventListener('resize', m); return () => window.removeEventListener('resize', m)
+  }, [inline])
+  const logoCell = (s: 'home' | 'away') => {
+    const name = (s === 'home' ? st.home : st.away) || (s === 'home' ? 'HOME' : 'AWAY')
+    return <div className={`gt-logo ${s}`}>{logos[s] ? <img src={logos[s]!} alt="" /> : <span>{name}</span>}</div>
+  }
+  const num = (s: 'home' | 'away') => <div className={`gt-num ${s}`}><b style={{ color: numOn(s === 'home' ? st.homeColor : st.awayColor) }}>{s === 'home' ? st.score.home : st.score.away}</b></div>
+  return (
+    <div className={`gt-wrap ${leaving ? 'out' : 'in'}`} style={{ ['--k' as string]: k * scale }}>
+      <div className="gt-top">{logos.league ? <img src={logos.league} alt="" /> : <span>{st.league}</span>}</div>
+      <div className="gt-strip">
+        {logoCell('home')}{num('home')}
+        <div className="gt-mid"><span>{kind === 'half' ? 'HALF' : 'FULL'}</span></div>
+        {num('away')}{logoCell('away')}
       </div>
     </div>
   )

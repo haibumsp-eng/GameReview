@@ -1885,7 +1885,7 @@ alter table scoreboards add column if not exists view_cfg jsonb;
 alter table scoreboards drop constraint if exists scoreboards_view_cfg_check;
 alter table scoreboards add constraint scoreboards_view_cfg_check check (view_cfg is null or (jsonb_typeof(view_cfg) = 'object' and length(view_cfg::text) < 300));
 
--- ===== Graphic HALF TIME / FULL TIME (riêng đơn vị Stu.dium): trượt từ giữa ra hai bên, hiện tên đội, logo, tỉ số =====
+-- ===== Graphic HALF TIME / FULL TIME (kiểu Stu.dium và kiểu JET theo kiểu bảng đang chọn): trượt từ giữa ra hai bên, hiện tên đội, logo, tỉ số =====
 alter table scoreboards drop constraint if exists scoreboards_text_check;
 alter table scoreboards add constraint scoreboards_text_check check (
   length(home_abbr) <= 6 and length(away_abbr) <= 6 and league_font ~ '^[A-Za-z0-9 _-]{0,60}$' and panel in ('', 'compare', 'players', 'half', 'full'));
@@ -1896,9 +1896,7 @@ begin
   select * into s from scoreboards where control_token = p_token and org_active(org_id) for update;
   if s.id is null then return 'Mã điều khiển không hợp lệ hoặc gói của đơn vị đã hết hạn.'; end if;
   if p_panel not in ('', 'compare', 'players', 'half', 'full') then return 'Lệnh không hợp lệ.'; end if;
-  if p_panel in ('half', 'full') then
-    if not coalesce((select studium_enabled from orgs where id = s.org_id), false) then return 'Graphic Half time / Full time chỉ dành cho đơn vị Stu.dium.'; end if;
-  elsif p_panel <> '' and s.game_id is null then return 'Cần nối bảng với trận Live Stats để có số liệu.'; end if;
+  if p_panel not in ('', 'half', 'full') and s.game_id is null then return 'Cần nối bảng với trận Live Stats để có số liệu.'; end if;  -- Half/Full time dùng điểm trên bảng, không cần nối
   update scoreboards set panel = p_panel where id = s.id;
   return 'ok';
 end $$;
