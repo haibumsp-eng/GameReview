@@ -1701,3 +1701,5 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .sb-sliders { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
 .sb-sl { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
 .sb-sl input[type=range] { flex: 1; min-width: 120px; }
+.obs-wrap.ac { display: flex; justify-content: center; }
+.obs-wrap.ac .obs-fit { margin: 0; flex: none; }

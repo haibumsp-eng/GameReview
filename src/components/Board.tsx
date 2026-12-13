@@ -208,13 +208,14 @@ export function BoardOverlay({ token, pos: posP, scale: scaleP, inline, bonus, t
 
   return (
     <>
-    <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''}`} style={{
+    <div ref={wrapRef} className={`obs-wrap ${pos} ${inline ? 'inline' : ''} ${align === 'center' ? 'ac' : ''}`} style={{
       ['--home' as string]: st.homeColor, ['--home-ink' as string]: inkOn(st.homeColor), ['--home-g' as string]: rgba(st.homeColor, 0.8), ['--home-num' as string]: numOn(st.homeColor),
       ['--lg-font' as string]: `'${font}', var(--font-display)`,
       ['--away' as string]: st.awayColor, ['--away-ink' as string]: inkOn(st.awayColor), ['--away-g' as string]: rgba(st.awayColor, 0.8), ['--away-num' as string]: numOn(st.awayColor),
     }}>
       <div ref={innerRef} className={`obs-fit nb-stack ${pos} ${(shown === 'half' || shown === 'full') && !leaving ? 'ht-hide' : ''}`} style={{
-        transform: `${align === 'center' ? 'translateX(-50%) ' : ''}scale(${scale * fit})`,
+        // Không dùng translateX(-50%) (nửa điểm ảnh làm chữ mờ) và bỏ hẳn transform khi cỡ = 100%: chữ sắc nét.
+        transform: Math.abs(scale * fit - 1) < 0.001 ? 'none' : `scale(${scale * fit})`,
         transformOrigin: `${pos === 'top' ? 'top' : 'bottom'} ${align}`,
         ...(align === 'left' ? { margin: '0 0 0 24px' } : align === 'right' ? { margin: '0 24px 0 auto' } : {}),
       }}>
