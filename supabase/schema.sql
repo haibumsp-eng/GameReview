@@ -1574,8 +1574,7 @@ alter table scoreboards add column if not exists away_abbr text not null default
 alter table scoreboards add column if not exists league_font text not null default '';   -- tên font cài sẵn trong máy livestream (vd SVN-Avengance)
 alter table scoreboards add column if not exists panel text not null default '';         -- '' | 'compare': phòng live bật/tắt bảng so sánh
 alter table scoreboards drop constraint if exists scoreboards_text_check;
-alter table scoreboards add constraint scoreboards_text_check check (
-  length(home_abbr) <= 6 and length(away_abbr) <= 6 and league_font ~ '^[A-Za-z0-9 _-]{0,60}$' and panel in ('', 'compare'));
+-- (ràng buộc đầy đủ được thêm lại ở khối Half/Full time phía dưới)
 
 create or replace function sb_state(p_token text) returns jsonb
 language plpgsql security definer stable set search_path = public as $$
@@ -1685,8 +1684,7 @@ grant execute on function sb_panel(text, text) to anon, authenticated;
 
 -- Bảng livestream: tách "so sánh đội" (compare) và "so sánh cầu thủ" (players); mỗi lúc hiện một bảng.
 alter table scoreboards drop constraint if exists scoreboards_text_check;
-alter table scoreboards add constraint scoreboards_text_check check (
-  length(home_abbr) <= 6 and length(away_abbr) <= 6 and league_font ~ '^[A-Za-z0-9 _-]{0,60}$' and panel in ('', 'compare', 'players'));
+-- (ràng buộc đầy đủ được thêm lại ở khối Half/Full time phía dưới)
 
 create or replace function sb_panel(p_token text, p_panel text) returns text
 language plpgsql security definer set search_path = public as $$
