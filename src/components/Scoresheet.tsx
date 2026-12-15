@@ -74,7 +74,7 @@ export function Scoresheet({ onClose }: { onClose: () => void }) {
             })}
           </tbody>
         </table>
-        {coachT.length > 0 && <div className="ss-row"><span className="ss-lbl">Lỗi kỹ thuật HLV / ghế</span> {coachT.map((e) => periodLabel(e.period)).join(', ')}</div>}
+        {coachT.length > 0 && <div className="ss-row"><span className="ss-lbl">Lỗi kỹ thuật HLV / ghế</span> {coachT.map((e) => `${e.foulBy === 'bench' ? 'B' : 'C'} ${periodLabel(e.period)}`).join(', ')}</div>}
       </div>
     )
   }

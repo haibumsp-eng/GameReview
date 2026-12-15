@@ -274,6 +274,13 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
     addStat({ gameId: game.id, side, gamePlayerId: null, type: 'TMO', period, videoId: null, videoT: null, clockS: clockNow(game) })
     toast(`${periodLabel(period)} ${mmss(clockNow(game))} · Timeout ${side === 'home' ? homeName : awayName} (đồng hồ đã dừng)`)
   }
+  // Lỗi kỹ thuật của HLV (C) hoặc ghế dự bị (B): không gắn cầu thủ, không tính lỗi đồng đội; mở ngay bảng chọn người ném phạt (1 quả).
+  const teamTech = (side: TeamSide, by: 'coach' | 'bench') => {
+    if (!game || !canEdit) return
+    addStat({ gameId: game.id, side, gamePlayerId: null, type: 'PFT', foulBy: by, ftOpen: true, period, videoId: null, videoT: null, clockS: remaining })
+    toast(`${periodLabel(period)} ${mmss(remaining)} · Lỗi kỹ thuật ${by === 'coach' ? 'HLV' : 'ghế dự bị'} ${side === 'home' ? homeName : awayName}: chọn người ném phạt`)
+    setTimeout(() => document.getElementById('ft-queue')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150)
+  }
   // Ghi các pha từ giọng nói. Giờ / giây video lấy lúc bắt đầu nói.
   const voiceStamp = (): VoiceStamp => {
     const onVideo = showVideo && !!videoId && yt.ready()
@@ -363,6 +370,10 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
             <span className={`sp-fouls ${fouls(side) >= BONUS_AT ? 'bonus' : ''}`} title={`Lỗi đồng đội ${period >= 4 ? 'Q4 + hiệp phụ' : periodLabel(period)}. Từ lỗi thứ ${BONUS_AT + 1}, đối phương được ném phạt.`}>
               TF {fouls(side)}{fouls(side) >= BONUS_AT && ' · BONUS'}
             </span>
+            {canEdit && <>
+              <button className="sp-tmo" title="Lỗi kỹ thuật của HLV (C): đối phương ném phạt 1 quả" onClick={() => teamTech(side, 'coach')}>TF HLV</button>
+              <button className="sp-tmo" title="Lỗi kỹ thuật của ghế dự bị / người đi theo đội (B): đối phương ném phạt 1 quả" onClick={() => teamTech(side, 'bench')}>TF ghế</button>
+            </>}
             {(() => { const t = timeouts(stats, side, period); return (
               <button className={`sp-tmo ${t.used >= t.max ? 'out' : ''}`} disabled={!canEdit} title="Ghi timeout (tự dừng đồng hồ)" onClick={() => timeout(side)}>TO {t.used}/{t.max}</button>
             ) })()}
@@ -415,6 +426,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
                 <span className="muted">{periodLabel(ev.period)}{clock != null ? ` ${mmss(clock)}` : ''}</span> <b>{p ? `#${p.number} ${p.name}` : `TEAM ${ev.side === 'home' ? homeName : awayName}`}</b>{' '}
                 {e ? STAT_LABEL[e.type] : l!.kind === 'in' ? 'SUB IN' : 'SUB OUT'}
                 {e?.type === 'TOV' && tovInfo.get(e.id) && <span className={`sp-flag ${tovInfo.get(e.id)!.kind === 'stolen' ? 'steal' : ''}`}>{tovInfo.get(e.id)!.kind === 'stolen' ? `bị steal${tovInfo.get(e.id)!.stealerId && byId.get(tovInfo.get(e.id)!.stealerId!) ? ` #${byId.get(tovInfo.get(e.id)!.stealerId!)!.number}` : ''}` : 'tự mất'}</span>}
+                {e?.type === 'PFT' && !e.gamePlayerId && e.foulBy && <span className="sp-flag">{e.foulBy === 'coach' ? 'HLV' : 'ghế'}</span>}
                 {e?.paint && <span className="sp-flag">paint</span>}{e?.fastBreak && <span className="sp-flag">FB</span>}
                 {e && suspicious.has(e.id) && <span className="sp-flag warn" title="Cầu thủ không ở trên sân lúc này">⚠ ngoài sân</span>}
               </span>

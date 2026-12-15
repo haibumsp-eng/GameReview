@@ -70,6 +70,11 @@ export function ESheet({ canEdit }: { canEdit: boolean }) {
     setSel(null)
     if (type === 'PF' && !bonus) return toast(`Lỗi cá nhân #${me.number}: bóng cho ${name(opp(me.side))} (chưa bonus, ${name(me.side)} có ${n} lỗi)`)
   }
+  // Lỗi kỹ thuật HLV (C) / ghế dự bị (B): không gắn cầu thủ, mở ngay bảng chọn người ném phạt.
+  const teamTech = (s: TeamSide, by: 'coach' | 'bench') => {
+    addStat({ gameId: game.id, side: s, gamePlayerId: null, type: 'PFT', foulBy: by, ftOpen: true, period, videoId: null, videoT: null, clockS: clockNow(game) })
+    toast(`Lỗi kỹ thuật ${by === 'coach' ? 'HLV' : 'ghế dự bị'} ${name(s)}: chọn người ném phạt`)
+  }
   const timeout = (s: TeamSide) => {
     const t = timeouts(stats, s, period)
     if (t.used >= t.max) toast(`Lưu ý: ${name(s)} đã dùng hết ${t.max} timeout của giai đoạn này`)
@@ -153,6 +158,8 @@ export function ESheet({ canEdit }: { canEdit: boolean }) {
               <button className="btn" disabled={!canEdit || !me} onClick={() => foul('PFT')}>Lỗi kỹ thuật</button>
               <button className="btn" disabled={!canEdit || !me} onClick={() => foul('PFU')}>Không thể thể thao</button>
               <button className="btn" disabled={!canEdit || !me} onClick={() => foul('PFD')}>Truất quyền</button>
+              <button className="btn" disabled={!canEdit} onClick={() => teamTech(side, 'coach')}>TF HLV {name(side)}</button>
+              <button className="btn" disabled={!canEdit} onClick={() => teamTech(side, 'bench')}>TF ghế dự bị {name(side)}</button>
               <button className="btn" disabled={!canEdit} onClick={() => timeout(side)}>Time-out {name(side)}</button>
             </div>
             <div className="muted small-note">Chỉ hiện người đang trên sân. Lỗi dẫn tới ném phạt (lỗi khi ném rổ, kỹ thuật, không thể thể thao, truất quyền, hoặc lỗi cá nhân khi đối phương đã bonus) sẽ mở bảng ném phạt. Pha ghi điểm chờ vai trò 3 bổ sung vị trí, kiến tạo.</div>

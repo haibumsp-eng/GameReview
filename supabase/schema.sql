@@ -1902,4 +1902,9 @@ begin
 end $$;
 grant execute on function sb_panel(text, text) to anon, authenticated;
 
+-- ===== Lỗi kỹ thuật của HLV ('coach' = C) hoặc ghế dự bị ('bench' = B): pha PFT không gắn cầu thủ, ghi rõ ai bị phạt =====
+alter table stat_events add column if not exists foul_by text;
+alter table stat_events drop constraint if exists stat_events_foul_by_check;
+alter table stat_events add constraint stat_events_foul_by_check check (foul_by in ('coach', 'bench'));
+
 notify pgrst, 'reload schema';

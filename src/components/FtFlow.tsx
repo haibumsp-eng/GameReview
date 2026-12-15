@@ -14,6 +14,8 @@ export const FT_RULE: Record<FoulKind, { count: number; ask: boolean; live: bool
   PFD: { count: 2, ask: false, live: false, note: 'Truất quyền: 2 quả phạt, sau đó bóng thuộc đội bị phạm lỗi (không có rebound).' },
 }
 export const FOUL_TITLE: Record<FoulKind, string> = { PF: 'Lỗi cá nhân (bonus)', PFS: 'Lỗi khi đang ném rổ (shooting foul)', PFT: 'Lỗi kỹ thuật', PFU: 'Lỗi không thể thể thao', PFD: 'Lỗi truất quyền' }
+/** Tên lỗi: lỗi kỹ thuật không gắn cầu thủ thì ghi rõ HLV hay ghế dự bị. */
+export const foulTitle = (e: StatEvent) => (e.type === 'PFT' && !e.gamePlayerId && e.foulBy ? (e.foulBy === 'coach' ? 'Lỗi kỹ thuật HLV' : 'Lỗi kỹ thuật ghế dự bị') : FOUL_TITLE[e.type as FoulKind])
 const opp = (s: TeamSide): TeamSide => (s === 'home' ? 'away' : 'home')
 const PRIORITY: Record<FoulKind, number> = { PFT: 0, PFU: 0, PFD: 0, PFS: 1, PF: 1 }
 
@@ -36,12 +38,12 @@ export function FtQueue({ canEdit }: { canEdit: boolean }) {
   const nm = (s: TeamSide) => (s === 'home' ? game.homeName || 'HOME' : game.awayName || 'AWAY')
   const close = (id: string) => updateStat(id, { ftOpen: false })
   return (
-    <div className="ft-queue">
+    <div className="ft-queue" id="ft-queue">
       {waiting.length > 0 && (
         <div className="row wrap muted small-note">
           <b>Chưa ném phạt ({items.length} lỗi):</b>
           {waiting.map((w) => (
-            <span key={w.id} className="es-tag">{FOUL_TITLE[kind(w)]} · {nm(w.side)} <button className="icon-btn" title="Bỏ ném phạt này" onClick={() => close(w.id)}>×</button></span>
+            <span key={w.id} className="es-tag">{foulTitle(w)} · {nm(w.side)} <button className="icon-btn" title="Bỏ ném phạt này" onClick={() => close(w.id)}>×</button></span>
           ))}
           {PRIORITY[kind(active)] === 0 && <span>Lỗi kỹ thuật / không thể thể thao / truất quyền được ném trước lỗi thường.</span>}
         </div>
@@ -143,7 +145,7 @@ function FtFlow({ foul, canEdit, onClose }: { foul: StatEvent; canEdit: boolean;
 
   return (
     <div className="es-card">
-      <div className="es-ttl">{FOUL_TITLE[kind]} · {name(foul.side)} phạm lỗi, <span className={o === 'home' ? 'home' : 'away'}>{name(o)}</span> ném phạt</div>
+      <div className="es-ttl">{foulTitle(foul)} · {name(foul.side)} phạm lỗi, <span className={o === 'home' ? 'home' : 'away'}>{name(o)}</span> ném phạt</div>
       <div className="muted small-note">{rule.note}</div>
       {stage === 'setup' && (
         <>
@@ -159,7 +161,7 @@ function FtFlow({ foul, canEdit, onClose }: { foul: StatEvent; canEdit: boolean;
             </>
           )}
           {!rule.ask && <div><b>Số quả phạt:</b> {rule.count}</div>}
-          <div className="sp-group-label">Ai bị phạm lỗi và ném phạt? (bắt buộc)</div>
+          <div className="sp-group-label">{kind === 'PFT' ? `Ai ném phạt? Chọn một cầu thủ đang trên sân của ${name(o)} (bắt buộc)` : 'Ai bị phạm lỗi và ném phạt? (bắt buộc)'}</div>
           {grid(onList(o), loc.shooter, (p) => setLoc({ ...loc, shooter: p.id }))}
           {onList(o).length === 0 && <div className="muted small-note">Chưa có ai của {name(o)} trên sân. Đưa đội hình vào sân trước (Thay người).</div>}
           <div className="row"><button className="btn primary" disabled={!canEdit || !loc.shooter} onClick={startFt}>Bắt đầu ném phạt</button>

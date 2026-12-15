@@ -100,6 +100,8 @@ export interface GamePlayer { id: string; gameId: string; side: TeamSide; number
 /** M = trúng (made), X = trượt. */
 export type StatType = '2PM' | '2PX' | '3PM' | '3PX' | 'FTM' | 'FTX' | 'OREB' | 'DREB' | 'AST' | 'STL' | 'BLK' | 'TOV' | 'PF' | 'PFS' | 'PFT' | 'PFU' | 'PFD' | 'TMO'
 export interface StatEvent {
+  /** Lỗi kỹ thuật không gắn cầu thủ: do HLV (C) hay ghế dự bị (B). */
+  foulBy?: 'coach' | 'bench' | null
   id: string
   gameId: string
   side: TeamSide

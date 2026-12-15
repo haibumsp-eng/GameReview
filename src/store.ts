@@ -261,7 +261,7 @@ export const useData = create<DataState>((set, get) => {
         gamePlayers: (gpr.data ?? []).map((r: any) => ({ id: r.id, gameId: r.game_id, side: r.side, number: r.number, name: r.name, playerId: r.player_id ?? null })),
         stats: (ser.data ?? []).map((r: any) => ({
           id: r.id, gameId: r.game_id, side: r.side, gamePlayerId: r.game_player_id ?? null, type: r.type, period: r.period,
-          videoId: r.video_id ?? null, videoT: r.video_t ?? null, clockS: r.clock_s ?? null, viaRemote: !!r.via_remote, paint: !!r.paint, fastBreak: !!r.fast_break, drawnBy: r.drawn_by ?? null, linkedId: r.linked_id ?? null, tovKind: r.tov_kind ?? null, shotX: r.shot_x ?? null, shotY: r.shot_y ?? null, pending: !!r.pending, ftOpen: !!r.ft_open, ftCount: r.ft_count ?? null, createdAt: new Date(r.created_at).getTime(),
+          videoId: r.video_id ?? null, videoT: r.video_t ?? null, clockS: r.clock_s ?? null, viaRemote: !!r.via_remote, paint: !!r.paint, fastBreak: !!r.fast_break, drawnBy: r.drawn_by ?? null, linkedId: r.linked_id ?? null, tovKind: r.tov_kind ?? null, foulBy: r.foul_by ?? null, shotX: r.shot_x ?? null, shotY: r.shot_y ?? null, pending: !!r.pending, ftOpen: !!r.ft_open, ftCount: r.ft_count ?? null, createdAt: new Date(r.created_at).getTime(),
         })),
         lineups: (ler.data ?? []).map((r: any) => ({
           id: r.id, gameId: r.game_id, side: r.side, gamePlayerId: r.game_player_id, kind: r.kind, period: r.period, clockS: r.clock_s,
@@ -479,6 +479,7 @@ export const useData = create<DataState>((set, get) => {
       if (e.drawnBy) row.drawn_by = e.drawnBy
       if (e.linkedId) row.linked_id = e.linkedId
       if (e.tovKind) row.tov_kind = e.tovKind
+      if (e.foulBy) row.foul_by = e.foulBy
       if (e.shotX != null) row.shot_x = e.shotX
       if (e.shotY != null) row.shot_y = e.shotY
       if (e.pending) row.pending = true
@@ -531,6 +532,7 @@ export const useData = create<DataState>((set, get) => {
       if (patch.drawnBy !== undefined) row.drawn_by = patch.drawnBy
       if (patch.linkedId !== undefined) row.linked_id = patch.linkedId
       if (patch.tovKind !== undefined) row.tov_kind = patch.tovKind
+      if (patch.foulBy !== undefined) row.foul_by = patch.foulBy
       if (patch.gamePlayerId !== undefined) row.game_player_id = patch.gamePlayerId
       if (patch.side !== undefined) row.side = patch.side
       if (patch.type !== undefined) row.type = patch.type
@@ -720,7 +722,7 @@ export function orgExpired(o: Org | undefined): boolean {
 /** Các trường của một lần vào / ra sân có thể sửa. */
 export type LineupPatch = Partial<Pick<LineupEvent, 'gamePlayerId' | 'side' | 'kind' | 'period' | 'clockS'>>
 /** Các trường của một pha có thể sửa sau khi ghi. */
-export type StatPatch = Partial<Pick<StatEvent, 'gamePlayerId' | 'side' | 'type' | 'paint' | 'fastBreak' | 'drawnBy' | 'linkedId' | 'tovKind' | 'shotX' | 'shotY' | 'pending' | 'ftOpen' | 'ftCount' | 'clockS' | 'period'>>
+export type StatPatch = Partial<Pick<StatEvent, 'gamePlayerId' | 'side' | 'type' | 'paint' | 'fastBreak' | 'drawnBy' | 'linkedId' | 'tovKind' | 'foulBy' | 'shotX' | 'shotY' | 'pending' | 'ftOpen' | 'ftCount' | 'clockS' | 'period'>>
 
 /** Đội đang giữ mũi tên bóng luân phiên: ban đầu là đội THUA nhảy bóng, mỗi lần dùng thì đổi hướng. */
 export const arrowHolder = (winner: TeamSide, used: number): TeamSide => ((used % 2 === 0) === (winner === 'home') ? 'away' : 'home')
