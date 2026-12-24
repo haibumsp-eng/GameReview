@@ -1,20 +1,41 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
-import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame, isStreamSquad } from '../store'
-import { defaultLabel, parseYouTubeId, toLoginEmail } from '../util'
+import { useData, useUi, selectGame, myOrgRole, toast, STREAM_SQUAD, isJetSquad, isJetGame, isStreamSquad } from '../store'
+import { defaultLabel, parseYouTubeId, today } from '../util'
 import { Panel } from './Panel'
-import { confirmDialog, promptDialog, formDialog, alertDialog } from '../lib/dialog'
+import { confirmDialog, promptDialog, alertDialog } from '../lib/dialog'
+import { editGame } from './GameEdit'
+import { SquadMembersModal } from './SquadMembers'
 
 export function Library() {
-  const { squads, games, videos, addSquad, addGame, removeGame, addMember } = useData()
+  const { orgs, squads, games, videos, addSquad, renameSquad, addGame, removeGame } = useData()
   const { orgId, squadId, gameId, set } = useUi(useShallow((s) => ({ orgId: s.orgId, squadId: s.squadId, gameId: s.gameId, set: s.set })))
   const isOwner = useData((s) => s.isSuper) || myOrgRole(orgId) === 'owner'
   // Giải JET là mục riêng: không lẫn vào tuyến đội / trận thường (trừ khi đang mở đúng trận JET đó).
   const orgSquads = squads.filter((s) => s.orgId === orgId && !isStreamSquad(s) && (!isJetSquad(s) || s.id === squadId))
+  const squad = squads.find((s) => s.id === squadId)
+  const canEdit = isOwner || myOrgRole(orgId) !== 'viewer'
+  const [members, setMembers] = useState(false)
+  // Tên có chữ "JET" được xếp vào mục Giải JET nên sẽ biến mất khỏi danh sách này.
+  const checkSquad = (x: string) => {
+    const n = x.trim()
+    if (!n) return 'Nhập tên tuyến đội'
+    if (n === STREAM_SQUAD || /jet/i.test(n)) return 'Tên tuyến không được có chữ “JET” (dành riêng cho Giải JET).'
+    if (orgSquads.some((s) => s.id !== squadId && s.name.toLowerCase() === n.toLowerCase())) return 'Đơn vị đã có tuyến tên này.'
+    return null
+  }
+  const rename = async () => {
+    if (!squad) return
+    const n = await promptDialog({ title: 'Đổi tên tuyến đội', label: 'Tên tuyến đội', value: squad.name, validate: checkSquad })
+    if (!n || n === squad.name) return
+    const e = await renameSquad(squad.id, n)
+    if (e) await alertDialog({ title: 'Chưa đổi được tên', message: e })
+    else toast('Đã đổi tên tuyến đội')
+  }
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [links, setLinks] = useState<string[]>(['', '', '', ''])
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(today())
   const [err, setErr] = useState('')
 
   const squadGames = games.filter((g) => g.squadId === squadId && (!isJetGame(g, squads) || g.id === gameId))
@@ -25,6 +46,7 @@ export function Library() {
 
   const submit = () => {
     if (!filled.length) return setErr('Hãy dán ít nhất một link YouTube (ô Hiệp 1).')
+    if (/jet/i.test(title) && !orgs.find((o) => o.id === orgId)?.jetEnabled) return setErr('Tên trận không được có chữ “JET” (dành riêng cho Giải JET).')
     if (bad.length) return setErr(`Link ở ô ${bad.map((x) => x.label).join(', ')} không phải link YouTube hợp lệ.`)
     const { gameId: gid } = addGame({ squadId, title: title.trim() || 'Trận mới', date }, filled.map((x) => ({ label: x.label, youtubeId: x.id! })))
     selectGame(gid)
@@ -49,31 +71,14 @@ export function Library() {
           {orgSquads.length === 0 && <option value="">— chưa có tuyến đội —</option>}
           {orgSquads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <button
-          className="btn sm"
-          title="Mời HLV vào tuyến này (theo tên đăng nhập hoặc email)"
-          disabled={!squadId}
-          onClick={async () => {
-            const r = await formDialog({
-              title: 'Mời HLV vào tuyến', message: 'Người được mời phải đăng ký tài khoản trước.', okText: 'Mời',
-              fields: [
-                { key: 'login', label: 'Tên đăng nhập hoặc email', placeholder: 'vd: coachminh' },
-                { key: 'role', label: 'Vai trò', options: [{ value: 'coach', label: 'HLV (sửa được)' }, { value: 'viewer', label: 'Chỉ xem' }] },
-              ],
-              validate: (v) => (v.login?.trim() ? null : 'Nhập tên đăng nhập hoặc email'),
-            })
-            if (!r) return
-            const err = await addMember(squadId, toLoginEmail(r.login), r.role)
-            if (err) await alertDialog({ title: 'Chưa mời được', message: err })
-            else toast('Đã thêm thành viên vào tuyến')
-          }}
-        >👤</button>
+        {isOwner && squad && !squad.league && <button className="btn sm" title="Đổi tên tuyến đội" onClick={() => void rename()}>✎</button>}
+        <button className="btn sm" title="HLV trong tuyến: xem, mời thêm, đổi vai trò, gỡ" disabled={!squadId} onClick={() => setMembers(true)}>👤</button>
         {isOwner && (
           <button
             className="btn sm"
             title="Thêm tuyến đội (chủ đơn vị)"
             onClick={async () => {
-              const n = await promptDialog({ title: 'Thêm tuyến đội', label: 'Tên tuyến đội', placeholder: 'vd: U14 Nữ', okText: 'Thêm', validate: (x) => (x.trim() ? null : 'Nhập tên tuyến đội') })
+              const n = await promptDialog({ title: 'Thêm tuyến đội', label: 'Tên tuyến đội', placeholder: 'vd: U14 Nữ', okText: 'Thêm', validate: (x) => (orgSquads.some((s) => s.name.toLowerCase() === x.trim().toLowerCase()) ? 'Đơn vị đã có tuyến tên này.' : checkSquad(x)) })
               if (n && orgId) { set({ squadId: addSquad(n, orgId) }); selectGame(null) }
             }}
           >+</button>
@@ -101,7 +106,8 @@ export function Library() {
                 <div className="item-title">{g.title}</div>
                 <div className="muted">{g.date}{n > 1 ? ` · ${n} hiệp` : ''}</div>
               </div>
-              <button
+              <span className="item-acts">{canEdit && <button className="icon-btn edit" title="Sửa tên trận, ngày, link video" onClick={(e) => { e.stopPropagation(); editGame(g.id) }}>✎</button>}
+              {canEdit && <button
                 className="icon-btn"
                 title="Xoá trận"
                 onClick={async (e) => {
@@ -111,7 +117,7 @@ export function Library() {
                     if (g.id === gameId) selectGame(null)
                   }
                 }}
-              >×</button>
+              >×</button>}</span>
             </li>
           )
         })}
@@ -145,8 +151,9 @@ export function Library() {
       )}
 
       {!adding && squadId && (
-        <button className="btn add-game" onClick={() => setAdding(true)}>+ Thêm trận</button>
+        <button className="btn add-game" onClick={() => { setDate(today()); setAdding(true) }}>+ Thêm trận</button>
       )}
+      {members && <SquadMembersModal squadId={squadId} onClose={() => setMembers(false)} />}
     </Panel>
   )
 }

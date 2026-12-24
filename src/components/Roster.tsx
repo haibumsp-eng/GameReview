@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useData, useUi, useSquadPlayers } from '../store'
+import { toast, useData, useUi, useSquadPlayers } from '../store'
 import { GameRosterModal } from './GameRoster'
 import { Panel } from './Panel'
-import { confirmDialog } from '../lib/dialog'
+import { alertDialog, confirmDialog, formDialog } from '../lib/dialog'
 
 export function Roster() {
-  const { players, addPlayer, addPlayers, removePlayer } = useData()
+  const { players, addPlayer, addPlayers, removePlayer, editPlayer } = useData()
   const squadId = useUi((s) => s.squadId)
   const gameId = useUi((s) => s.gameId)
   const shown = useSquadPlayers(squadId)
@@ -21,9 +21,34 @@ export function Roster() {
 
   const add = () => {
     const n = parseInt(num, 10)
-    if (isNaN(n) || !name.trim()) return
+    if (isNaN(n)) return toast('Nhập số áo')
+    if (!name.trim()) return toast('Nhập tên cầu thủ')
+    const dup = list.find((p) => p.number === n)
+    if (dup) return toast(`Số ${n} đã có trong tuyến (${dup.name})`)
     addPlayer(squadId, n, name.trim())
     setNum(''); setName('')
+  }
+
+  const edit = async (id: string) => {
+    const p = list.find((x) => x.id === id)
+    if (!p) return
+    const num = (v: string) => (/^\d{1,3}$/.test(v.trim()) ? parseInt(v, 10) : null)
+    const r = await formDialog({
+      title: 'Sửa cầu thủ', message: `Tên mới áp dụng cho cả các trận đã có cầu thủ này.${gameId ? ' Muốn đổi số áo riêng cho một trận thì bấm “Số áo trận này”.' : ''}`,
+      fields: [{ key: 'name', label: 'Tên', value: p.name }, { key: 'number', label: 'Số áo mặc định của tuyến', value: p.number?.toString() ?? '', inputMode: 'numeric' }],
+      validate: (v) => {
+        if (!v.name?.trim()) return 'Nhập tên cầu thủ'
+        if (!v.number?.trim() && p.number == null) return null // đội JET: không có số mặc định
+        const n = num(v.number ?? '')
+        if (n == null) return 'Số áo phải là số'
+        const dup = list.find((x) => x.id !== id && x.number === n)
+        return dup ? `Số ${n} đã có trong tuyến (${dup.name})` : null
+      },
+    })
+    if (!r) return
+    const e = await editPlayer(id, { name: r.name.trim(), number: num(r.number) })
+    if (e) await alertDialog({ title: 'Chưa sửa được', message: e })
+    else toast('Đã lưu cầu thủ')
   }
 
   // Mỗi dòng: "số  tên" — ngăn cách bằng dấu cách, tab (dán từ Excel/Sheets), dấu phẩy, gạch hoặc dấu chấm.
@@ -45,6 +70,7 @@ export function Roster() {
   return (
     <Panel
       title="Cầu thủ"
+      className="roster-panel"
 
       actions={<>
         {gameId && <button className="btn sm primary" title="Ai ra sân trận này và mặc số áo nào" onClick={() => setRosterOpen(true)}>Số áo trận này</button>}
@@ -81,7 +107,8 @@ export function Roster() {
         {shown.map((p) => (
           <li key={p.id} className={`item ${hasGameRoster && !inGame.has(p.id) ? 'gr-absent' : ''}`} title={hasGameRoster && !inGame.has(p.id) ? 'Không có trong danh sách trận này' : undefined}>
             <span><b className="jersey">{p.number}</b> {p.name}{p.number !== p.baseNumber && <span className="muted small-note"> · mặc định #{p.baseNumber}</span>}</span>
-            <button className="icon-btn" onClick={async () => { if (await confirmDialog({ title: `Xoá #${p.number} ${p.name}?`, message: 'Cầu thủ sẽ bị gỡ khỏi danh sách của tuyến và khỏi các tình huống đã gắn.', okText: 'Xoá', danger: true })) removePlayer(p.id) }}>×</button>
+            <span className="item-acts"><button className="icon-btn edit" title="Sửa tên, số áo" onClick={() => void edit(p.id)}>✎</button>
+            <button className="icon-btn" title="Xoá cầu thủ" onClick={async () => { if (await confirmDialog({ title: `Xoá #${p.number} ${p.name}?`, message: 'Cầu thủ sẽ bị gỡ khỏi danh sách của tuyến và khỏi các tình huống đã gắn.', okText: 'Xoá', danger: true })) removePlayer(p.id) }}>×</button></span>
           </li>
         ))}
       </ul>

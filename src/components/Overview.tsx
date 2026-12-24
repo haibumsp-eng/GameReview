@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
-import { useData, useUi, selectGame, STREAM_SQUAD } from '../store'
+import { useData, useUi, selectGame, myOrgRole, STREAM_SQUAD } from '../store'
+import { foldVi } from '../util'
+import { editGame } from './GameEdit'
 
 interface Row { game_id: string; squad_id: string; squad_name: string; org_id: string; org_name: string | null; title: string; played_on: string | null; videos: number; clips: number }
 
@@ -8,7 +10,9 @@ interface Row { game_id: string; squad_id: string; squad_name: string; org_id: s
 export function Overview() {
   const { isSuper, session, squads: mySquads } = useData()
   const who = session?.user.email ?? ''
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const games = useData((s) => s.games)
+  const allSquads = useData((s) => s.squads)
+  const [raw, setRows] = useState<Row[] | null>(null)
   const [q, setQ] = useState('')
   const [squad, setSquad] = useState('')
   const [err, setErr] = useState('')
@@ -22,6 +26,12 @@ export function Overview() {
     input.current?.focus()
   }, [])
 
+  // Tên trận, ngày, tên tuyến lấy theo dữ liệu đang có trong app, để vừa sửa xong là thấy ngay.
+  const rows = useMemo(() => raw?.map((r) => {
+    const g = games.find((x) => x.id === r.game_id)
+    return { ...r, squad_name: allSquads.find((s) => s.id === r.squad_id)?.name ?? r.squad_name, ...(g ? { title: g.title, played_on: g.date || null } : {}) }
+  }) ?? null, [raw, games, allSquads])
+
   const squads = useMemo(() => {
     const m = new Map<string, string>()
     rows?.forEach((r) => m.set(r.squad_id, isSuper && r.org_name ? `${r.org_name} · ${r.squad_name}` : r.squad_name))
@@ -29,10 +39,10 @@ export function Overview() {
   }, [rows])
 
   const shown = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    const words = foldVi(q).split(/\s+/).filter(Boolean)
     return (rows ?? []).filter((r) => {
       if (squad && r.squad_id !== squad) return false
-      const hay = `${r.title} ${r.squad_name} ${r.org_name ?? ''} ${r.played_on ?? ''}`.toLowerCase()
+      const hay = foldVi(`${r.title} ${r.squad_name} ${r.org_name ?? ''} ${r.played_on ?? ''}`)
       return words.every((w) => hay.includes(w))
     })
   }, [rows, q, squad])
@@ -86,7 +96,7 @@ export function Overview() {
                   <span>{isSuper && r.org_name ? <><span className="muted">{r.org_name} · </span>{r.squad_name}</> : r.squad_name}</span>
                   <span>{r.videos}</span>
                   <span>{r.clips}</span>
-                  <span className="btn sm">Mở</span>
+                  <span className="item-acts">{(isSuper || myOrgRole(r.org_id) !== 'viewer') && <button className="icon-btn edit" title="Sửa thông tin trận" onClick={(e) => { e.stopPropagation(); editGame(r.game_id) }}>✎</button>}<span className="btn sm">Mở</span></span>
                 </div>
               ))}
             </div>

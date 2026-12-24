@@ -12,12 +12,13 @@ import { Library } from './components/Library'
 import { Roster } from './components/Roster'
 import { PlayerPanel } from './components/PlayerPanel'
 import { Timeline } from './components/Timeline'
-import { MarkPanel, markNow, markIn, markOut, setSelectedIn, setSelectedOut } from './components/MarkPanel'
+import { MarkPanel, markNow, markIn, markOut, removeClipAsk, setSelectedIn, setSelectedOut } from './components/MarkPanel'
 import { ClipList, useFilteredClips } from './components/ClipList'
 import { Comments } from './components/Comments'
 import { StatsPage } from './components/StatsPage'
 import { Login } from './components/Login'
 import { Overview } from './components/Overview'
+import { GameEditHost } from './components/GameEdit'
 import { ScoreboardPage } from './components/ScoreboardPage'
 import { JetPage } from './components/JetPage'
 import { RecordHud } from './components/RecordHud'
@@ -28,7 +29,7 @@ import { useLayout, clamp } from './layout'
 function Hotkeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (dialogOpen()) return
+      if (dialogOpen() || document.querySelector('.modal-back')) return // đang mở cửa sổ khác: phím tắt mổ băng tạm nghỉ
       const t = e.target as HTMLElement
       const typing = t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable ||
         (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range', 'file'].includes((t as HTMLInputElement).type))
@@ -50,7 +51,7 @@ function Hotkeys() {
       else if (k === 'escape') useUi.getState().set({ inPoint: null })
       else if (k === 'delete' || k === 'backspace') {
         const id = useUi.getState().clipId
-        if (id) { useData.getState().removeClip(id); useUi.getState().set({ clipId: null }) }
+        if (id) void removeClipAsk(id)
       }
     }
     // Bấm vào khung YouTube sẽ kéo bàn phím vào trong đó; lấy lại ngay để phím tắt vẫn chạy.
@@ -148,6 +149,23 @@ export default function App() {
     const sq = game && squads.find((s) => s.id === game.squadId)
     if (game && sq) { set({ orgId: sq.orgId, squadId: game.squadId }); selectGame(game.id); deep.current.delete('g') }
   }, [games, squads, set])
+  // Mở lại trận đang xem dở sau khi tải lại trang (vd: bấm "Cập nhật ngay") hoặc mở lại app.
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || !baseLoaded || area === 'stream') return
+    restored.current = true
+    if (deep.current.get('g')) return
+    let id: string | null = null
+    try { id = sessionStorage.getItem('gr-open') ?? (isSuper ? null : localStorage.getItem('gr-open')) } catch { /* trình duyệt chặn lưu */ }
+    const g = games.find((x) => x.id === id), sq = squads.find((s) => s.id === g?.squadId)
+    if (!g || !sq || isStreamSquad(sq) || (!isSuper && sq.orgId !== myOrgId)) return
+    landed.current = true
+    set({ orgId: sq.orgId, squadId: sq.id }); selectGame(g.id)
+  }, [baseLoaded, area, games, squads, isSuper, myOrgId, set])
+  useEffect(() => {
+    if (!gameId || isStreamSquad(squads.find((s) => s.id === games.find((g) => g.id === gameId)?.squadId))) return
+    try { sessionStorage.setItem('gr-open', gameId); localStorage.setItem('gr-open', gameId) } catch { /* bỏ qua */ }
+  }, [gameId, games, squads])
   // Tài khoản quản trị: mở thẳng màn hình tổng quan để chọn trận.
   useEffect(() => {
     if (isSuper && !landed.current && !deep.current.get('g')) { landed.current = true; set({ overview: true }) }
@@ -286,6 +304,7 @@ export default function App() {
         <button className="btn sm ghost" onClick={signOut}>Đăng xuất</button>
       </header>
       {overview && <Overview />}
+      <GameEditHost />
       {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
       {modal === 'members' && <OrgMembersModal onClose={() => setModal('')} />}
       {modal === 'orgs' && <OrgAdminModal onClose={() => setModal('')} />}

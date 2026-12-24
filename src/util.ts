@@ -2,6 +2,15 @@ export const uid = () =>
   (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ??
   Math.random().toString(36).slice(2) + Date.now().toString(36)
 
+/** Ngày hôm nay theo giờ của máy (yyyy-mm-dd). toISOString() dùng giờ quốc tế nên trước 7 giờ sáng ở Việt Nam sẽ ra ngày hôm qua. */
+export function today(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Bỏ dấu tiếng Việt và viết thường, để tìm "ha noi" ra "Hà Nội". */
+export const foldVi = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase()
+
 export function fmt(t: number): string {
   if (!isFinite(t) || t < 0) t = 0
   const h = Math.floor(t / 3600)

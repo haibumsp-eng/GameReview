@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { today } from '../util'
+import { editGame } from './GameEdit'
 import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame, isStreamSquad } from '../store'
 import { isFoul, lineOf, periodLabel, STAT_LABEL } from '../lib/boxscore'
 import { clockNow, mmss, offCourtStats, onCourt, periodLength, secondsPlayed } from '../lib/minutes'
@@ -330,8 +332,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
   }
   const createGame = () => {
     if (!newGame || !squadId) return
-    const { gameId: gid } = addGame({ squadId, title: newGame.title.trim() || `${newGame.home || 'HOME'} vs ${newGame.away || 'AWAY'}`, date: newGame.date }, [])
-    setTeamNames(gid, newGame.home.trim(), newGame.away.trim())
+    const { gameId: gid } = addGame({ squadId, title: newGame.title.trim() || `${newGame.home || 'HOME'} vs ${newGame.away || 'AWAY'}`, date: newGame.date, homeName: newGame.home.trim(), awayName: newGame.away.trim() }, [])
     setTimeout(() => setClock(gid, { periodLen: newGame.len, clockPeriod: 1, clockRemaining: newGame.len, clockRunning: false, clockStartedAt: null }), 400)
     selectGame(gid); setNewGame(null)
   }
@@ -567,7 +568,8 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
           <option value="">— Chọn trận —</option>
           {squadGames.map((g) => <option key={g.id} value={g.id}>{g.date ? `${g.date} · ` : ''}{g.title}</option>)}
         </select>
-        {canEdit && <button className="btn primary" disabled={!squadId} onClick={() => setNewGame({ title: '', home: squad?.name ?? '', away: '', date: new Date().toISOString().slice(0, 10), len: 600 })}>+ Trận mới</button>}
+        {canEdit && game && <button className="btn" title="Sửa tên trận, ngày, tên hai đội, link video" onClick={() => editGame(game.id)}>✎ Sửa trận</button>}
+        {canEdit && <button className="btn primary" disabled={!squadId} onClick={() => setNewGame({ title: '', home: squad?.name ?? '', away: '', date: today(), len: 600 })}>+ Trận mới</button>}
         </>}
         <span className="spacer" />
         {PHONE_ENTRY && game && canEdit && <button className="btn sm" onClick={() => setRemoteOpen(true)}>📱 Điện thoại</button>}

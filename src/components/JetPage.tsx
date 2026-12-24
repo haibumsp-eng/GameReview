@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { supabase } from '../supabase'
+import { today } from '../util'
+import { editGame } from './GameEdit'
 import { useData, useUi, selectGame, toast, isJetGame } from '../store'
 import { confirmDialog } from '../lib/dialog'
 import { parseJetCsv, type JetParse } from '../lib/jetCsv'
@@ -86,6 +88,7 @@ export function JetPage({ onOpenStats }: { onOpenStats: () => void }) {
                 <li key={g.id} className="item" onClick={() => openGame(g)}>
                   <span className="grow"><b>{g.title}</b><br /><span className="muted small-note">{g.date || 'chưa có ngày'} · {orgSquads.get(g.squadId)?.name}{orgSquads.get(g.squadId)?.league ? '' : ' (tuyến)'}</span></span>
                   <button className="btn sm primary">Bấm stats</button>
+                  {canEdit && <button className="icon-btn edit" title="Sửa thông tin trận" onClick={(e) => { e.stopPropagation(); editGame(g.id) }}>✎</button>}
                   {canDelete && <button className="icon-btn" title="Xoá trận (chỉ admin Giải JET)" onClick={async (e) => {
                     e.stopPropagation()
                     if (!(await confirmDialog({ title: `Xoá trận “${g.title}”?`, message: 'Toàn bộ video, mark, bình luận, thống kê và danh sách của trận này sẽ bị xoá. Không khôi phục được (trừ bản lưu nhanh nếu có).', okText: 'Xoá trận', danger: true }))) return
@@ -285,18 +288,17 @@ function ImportModal({ orgId, defaultLeague, onClose, onDone }: { orgId: string;
 /* ---------- Tạo trận giữa hai đội JET ---------- */
 function MatchModal({ league, onClose, onCreated }: { league: string; onClose: () => void; onCreated: () => void }) {
   const { orgId, set } = useUi(useShallow((s) => ({ orgId: s.orgId, set: s.set })))
-  const { squads, players, addGame, setTeamNames, setGameAwaySquad, setClock } = useData()
+  const { squads, players, addGame, setGameAwaySquad, setClock } = useData()
   const jet = useMemo(() => squads.filter((s) => s.orgId === orgId && s.league && !s.jetLegacy).sort((a, b) => (a.league ?? '').localeCompare(b.league ?? '') || a.name.localeCompare(b.name, 'vi')), [squads, orgId])
   const inLeague = jet.filter((s) => s.league === league)
   const [home, setHome] = useState(inLeague[0]?.id ?? jet[0]?.id ?? '')
   const [away, setAway] = useState(inLeague[1]?.id ?? jet[1]?.id ?? '')
-  const [f, setF] = useState({ date: new Date().toISOString().slice(0, 10), len: 600, title: '' })
+  const [f, setF] = useState({ date: today(), len: 600, title: '' })
   const H = jet.find((s) => s.id === home), A = jet.find((s) => s.id === away)
   const title = f.title.trim() || (H && A ? `${H.league} · ${H.name} vs ${A.name}` : '')
   const create = () => {
     if (!H || !A || H.id === A.id) return
-    const { gameId } = addGame({ squadId: H.id, title, date: f.date }, [])
-    setTeamNames(gameId, H.name, A.name)
+    const { gameId } = addGame({ squadId: H.id, title, date: f.date, homeName: H.name, awayName: A.name }, [])
     // Chờ trận được lưu lên máy chủ rồi mới ghi đội khách và đồng hồ. Danh sách VĐV + số áo nhập ở "Danh sách trận".
     setTimeout(() => {
       setClock(gameId, { periodLen: f.len, clockPeriod: 1, clockRemaining: f.len, clockRunning: false, clockStartedAt: null })

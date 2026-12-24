@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { useShallow } from 'zustand/react/shallow'
 import { supabase } from '../supabase'
+import { today } from '../util'
 import { useData, useUi, myOrgRole, selectGame, isStreamSquad } from '../store'
 import { StatsPage } from './StatsPage'
 import { confirmDialog, promptDialog } from '../lib/dialog'
@@ -383,7 +384,7 @@ function GameLink({ b, onPatch }: { b: Board; onPatch: (p: Partial<Board>) => vo
 /** Khu Livestream: hỏi có ghi live stats không. Có thì tạo trận riêng (tách khỏi mổ băng / Live Stats của HLV) và nối với bảng. */
 function StreamStatsBox({ b, onPatch, onOpenStats }: { b: Board; onPatch: (p: Partial<Board>) => void; onOpenStats: () => void }) {
   const orgId = useUi((s) => s.orgId)
-  const { games, squads, ensureStreamSquad, addGame, setTeamNames, setClock } = useData()
+  const { games, squads, ensureStreamSquad, addGame, setClock } = useData()
   const key = `gr-sb-nostats-${b.id}`
   const [declined, setDeclined] = useState(() => { try { return localStorage.getItem(key) === '1' } catch { return false } })
   const [busy, setBusy] = useState(false)
@@ -395,8 +396,7 @@ function StreamStatsBox({ b, onPatch, onOpenStats }: { b: Board; onPatch: (p: Pa
     setBusy(true); setMsg('')
     const sq = await ensureStreamSquad(orgId)
     if (!sq) { setBusy(false); return }
-    const { gameId } = addGame({ squadId: sq, title: `${b.home || 'HOME'} vs ${b.away || 'AWAY'}`, date: new Date().toISOString().slice(0, 10) }, [])
-    setTeamNames(gameId, b.home, b.away)
+    const { gameId } = addGame({ squadId: sq, title: `${b.home || 'HOME'} vs ${b.away || 'AWAY'}`, date: today(), homeName: b.home, awayName: b.away }, [])
     // Chờ trận có trên máy chủ rồi mới nối với bảng.
     let ok = false
     for (let i = 0; i < 8 && !ok; i++) {

@@ -8,7 +8,7 @@ import { goToClip, playClip } from '../nav'
 import { CaptionOptions } from './CaptionOptions'
 import { fmt } from '../util'
 import { Panel } from './Panel'
-import { confirmDialog, promptDialog } from '../lib/dialog'
+import { alertDialog, confirmDialog, promptDialog } from '../lib/dialog'
 
 /** Các tình huống khớp bộ lọc, trong cả trận, xếp theo hiệp rồi theo thời gian. */
 export function useFilteredClips() {
@@ -24,7 +24,7 @@ export function useFilteredClips() {
 
 export function ClipList() {
   const { gameId, clipId, filter, squadId, playlist, playlistId, set } = useUi(useShallow((s) => ({ gameId: s.gameId, clipId: s.clipId, filter: s.filter, squadId: s.squadId, playlist: s.playlist, playlistId: s.playlistId, set: s.set })))
-  const { playlists, addPlaylist, removePlaylist } = useData()
+  const { playlists, addPlaylist, removePlaylist, renamePlaylist } = useData()
   const players = useSquadPlayers(squadId)
   const total = useData((s) => s.clips).filter((c) => c.gameId === gameId).length
   const list = useFilteredClips()
@@ -79,6 +79,17 @@ export function ClipList() {
               <option value="">Playlist đã lưu ({playlists.length})</option>
               {playlists.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
+            <button
+              className="btn sm"
+              title="Đổi tên playlist"
+              disabled={!playlistId}
+              onClick={async () => {
+                const n = await promptDialog({ title: 'Đổi tên playlist', label: 'Tên playlist', value: plName, validate: (x) => (x.trim() ? null : 'Nhập tên playlist') })
+                if (!n || n === plName) return
+                const e = await renamePlaylist(playlistId, n)
+                if (e) await alertDialog({ title: 'Chưa đổi được tên', message: e })
+              }}
+            >✎</button>
             <button
               className="btn sm"
               title="Copy link chia sẻ"

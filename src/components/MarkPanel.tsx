@@ -58,12 +58,26 @@ export function setSelectedOut() {
   if (c) useData.getState().updateClip(c.id, { end: Math.max(yt.time(), c.start + 1) })
 }
 
+/** Xoá tình huống. Mới đánh dấu, chưa ghi gì thì xoá luôn; đã có nội dung thì hỏi lại để khỏi mất do bấm nhầm Del. */
+export async function removeClipAsk(id: string) {
+  const { clips, comments, removeClip } = useData.getState()
+  const c = clips.find((x) => x.id === id)
+  if (!c) return
+  const n = comments.filter((x) => x.clipId === id).length
+  if ((c.note || c.playType || c.teamWide || c.playerIds.length || c.spotlight || n) && !(await confirmDialog({
+    title: `Xoá tình huống ${fmt(c.start)}–${fmt(c.end)}?`,
+    message: `Cầu thủ đã gắn, nhận xét${n ? ` và ${n} bình luận` : ''} của tình huống này sẽ bị xoá. Không khôi phục được.`, okText: 'Xoá', danger: true,
+  }))) return
+  removeClip(id)
+  if (useUi.getState().clipId === id) useUi.getState().set({ clipId: null })
+}
+
 export function MarkPanel() {
   const { gameId, clipId, squadId, inPoint, set } = useUi(useShallow((s) => ({ gameId: s.gameId, clipId: s.clipId, squadId: s.squadId, inPoint: s.inPoint, set: s.set })))
   const clip = useData((s) => s.clips.find((c) => c.id === clipId))
   const allClips = useData((s) => s.clips)
   const players = useSquadPlayers(squadId)
-  const { updateClip, removeClip } = useData()
+  const { updateClip } = useData()
 
   const used = [...new Set(allClips.filter((c) => c.gameId === gameId).map((c) => c.playType).filter(Boolean))]
   const suggestions = [...new Set([...used, ...PLAY_TYPES])]
@@ -161,7 +175,7 @@ export function MarkPanel() {
 
           <SpotlightControls clip={clip} />
 
-          <button className="btn danger" onClick={() => { removeClip(clip.id); set({ clipId: null }) }}>Xoá mark <kbd>Del</kbd></button>
+          <button className="btn danger" onClick={() => void removeClipAsk(clip.id)}>Xoá mark <kbd>Del</kbd></button>
         </div>
       )}
     </Panel>

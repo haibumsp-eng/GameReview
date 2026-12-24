@@ -35,6 +35,8 @@ interface DataState {
   loadBase: () => Promise<void>
   loadGame: (gameId: string | null) => Promise<void>
   addSquad: (name: string, orgId: string) => string
+  renameSquad: (id: string, name: string) => Promise<string | null>
+  removeSquad: (id: string) => Promise<string | null>
   ensureStreamSquad: (orgId: string) => Promise<string>
   createOrg: (name: string, ownerLogin: string, plan: string, maxSquads: number | null, expiresOn: string | null) => Promise<string | null>
   updateOrg: (id: string, patch: Partial<Org>) => Promise<string | null>
@@ -45,8 +47,10 @@ interface DataState {
   addPlayer: (squadId: string, number: number, name: string) => void
   addPlayers: (squadId: string, list: { number: number | null; name: string }[]) => void
   removePlayer: (id: string) => void
+  editPlayer: (id: string, patch: { number: number | null; name: string }) => Promise<string | null>
   updatePlayer: (id: string, patch: { number?: number; name?: string }) => void
   addGame: (g: Omit<Game, 'id'>, videos: { label: string; youtubeId: string }[]) => { gameId: string; videoId: string }
+  saveGame: (id: string, patch: { title: string; date: string; homeName: string; awayName: string }, videos: { id?: string; label: string; youtubeId: string }[]) => Promise<string | null>
   removeGame: (id: string) => void
   addVideo: (gameId: string, label: string, youtubeId: string) => string
   removeVideo: (id: string) => void
@@ -58,6 +62,7 @@ interface DataState {
   updateComment: (id: string, text: string) => void
   removeComment: (id: string) => void
   addPlaylist: (gameId: string, name: string, f: Filter) => string
+  renamePlaylist: (id: string, name: string) => Promise<string | null>
   removePlaylist: (id: string) => void
   setTeamNames: (gameId: string, home: string, away: string) => void
   setGameAwaySquad: (gameId: string, squadId: string | null) => void
@@ -78,6 +83,15 @@ interface DataState {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Chạy một lệnh sửa / xoá có .select(): trả về câu báo lỗi, hoặc null nếu đã lưu.
+ * Khi không có quyền, máy chủ không báo lỗi mà chỉ không sửa dòng nào, nên phải đếm số dòng.
+ */
+export async function wrote(q: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>): Promise<string | null> {
+  const { data, error } = await q
+  if (error && !/row-level security/i.test(error.message)) return error.message
+  return error || !data?.length ? 'Chưa lưu được: tài khoản này không có quyền sửa mục này. Nhờ chủ đơn vị hoặc quản lý tuyến cấp quyền.' : null
+}
 const pending = new Map<string, Partial<Clip>>()
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 let reloadTimer: ReturnType<typeof setTimeout> | undefined
@@ -287,6 +301,16 @@ export const useData = create<DataState>((set, get) => {
       })
       return id
     },
+    renameSquad: async (id, name) => {
+      const err = await wrote(supabase.from('squads').update({ name }).eq('id', id).select('id'))
+      if (!err) set((s) => ({ squads: s.squads.map((q) => (q.id === id ? { ...q, name } : q)) }))
+      return err
+    },
+    removeSquad: async (id) => {
+      const err = await wrote(supabase.from('squads').delete().eq('id', id).select('id'))
+      if (!err) set((s) => ({ squads: s.squads.filter((q) => q.id !== id), players: s.players.filter((p) => p.squadId !== id) }))
+      return err
+    },
     // Tuyến ẩn dành riêng cho phần Livestream: chứa các trận ghi stats của bảng tỉ số, tách khỏi mổ băng / Live Stats.
     ensureStreamSquad: async (orgId) => {
       const have = get().squads.find((q) => q.orgId === orgId && isStreamSquad(q))
@@ -347,6 +371,18 @@ export const useData = create<DataState>((set, get) => {
       set((s) => ({ players: s.players.map((p) => (p.id === id ? { ...p, ...patch } : p)) }))
       supabase.from('players').update(patch).eq('id', id).then(({ error }) => { if (fail(error)) get().loadBase() })
     },
+    // Sửa cầu thủ của tuyến. Tên mới áp dụng cho cả các trận đã có cầu thủ này; số áo từng trận giữ nguyên.
+    editPlayer: async (id, p) => {
+      const old = get().players.find((x) => x.id === id)
+      const err = await wrote(supabase.from('players').update(p).eq('id', id).select('id'))
+      if (err) return err
+      set((s) => ({ players: s.players.map((x) => (x.id === id ? { ...x, ...p } : x)) }))
+      if (old?.name === p.name) return null
+      const { error } = await supabase.from('game_players').update({ name: p.name }).eq('player_id', id)
+      if (error) return `Đã đổi tên trong tuyến, nhưng chưa đổi được trong các trận: ${error.message}`
+      set((s) => ({ gamePlayers: s.gamePlayers.map((g) => (g.playerId === id ? { ...g, name: p.name } : g)) }))
+      return null
+    },
     removePlayer: (id) => {
       set((s) => ({
         players: s.players.filter((p) => p.id !== id),
@@ -358,9 +394,13 @@ export const useData = create<DataState>((set, get) => {
       const id = uid()
       const rows: GameVideo[] = vids.map((v, i) => ({ id: uid(), gameId: id, label: v.label, youtubeId: v.youtubeId, position: i + 1 }))
       set((s) => ({ games: [...s.games, { ...g, id }], videos: [...s.videos, ...rows] }))
-      supabase.from('games').insert({ id, squad_id: g.squadId, title: g.title, played_on: g.date || null })
+      supabase.from('games').insert({
+        id, squad_id: g.squadId, title: g.title, played_on: g.date || null,
+        ...(g.homeName !== undefined ? { home_name: g.homeName } : {}), ...(g.awayName !== undefined ? { away_name: g.awayName } : {}),
+      })
         .then(async ({ error }) => {
           if (fail(error)) return get().loadBase()
+          if (!rows.length) return
           const r2 = await supabase.from('game_videos').insert(rows.map((v) => ({ id: v.id, game_id: id, label: v.label, youtube_id: v.youtubeId, position: v.position })))
           if (fail(r2.error)) get().loadBase()
         })
@@ -381,6 +421,30 @@ export const useData = create<DataState>((set, get) => {
     renameVideo: (id, label) => {
       set((s) => ({ videos: s.videos.map((v) => (v.id === id ? { ...v, label } : v)) }))
       supabase.from('game_videos').update({ label }).eq('id', id).then(({ error }) => fail(error))
+    },
+    // Sửa thông tin trận và danh sách video (đúng thứ tự). Video giữ nguyên id nên các tình huống không mất.
+    saveGame: async (id, p, list) => {
+      const err = await wrote(supabase.from('games').update({ title: p.title, played_on: p.date || null, home_name: p.homeName, away_name: p.awayName }).eq('id', id).select('id'))
+      if (err) return err
+      const old = get().videos.filter((v) => v.gameId === id)
+      const next: GameVideo[] = list.map((v, i) => ({ id: v.id ?? uid(), gameId: id, label: v.label, youtubeId: v.youtubeId, position: i + 1 }))
+      const row = (v: GameVideo) => ({ label: v.label, youtube_id: v.youtubeId, position: v.position })
+      const gone = old.filter((o) => !next.some((v) => v.id === o.id)).map((o) => o.id)
+      const changed = next.filter((v) => { const o = old.find((x) => x.id === v.id); return o && (o.label !== v.label || o.youtubeId !== v.youtubeId || o.position !== v.position) })
+      const added = next.filter((v) => !old.some((o) => o.id === v.id))
+      const res = await Promise.all([
+        ...changed.map((v) => wrote(supabase.from('game_videos').update(row(v)).eq('id', v.id).select('id'))),
+        ...(gone.length ? [wrote(supabase.from('game_videos').delete().in('id', gone).select('id'))] : []),
+        ...(added.length ? [wrote(supabase.from('game_videos').insert(added.map((v) => ({ id: v.id, game_id: id, ...row(v) }))).select('id'))] : []),
+      ])
+      const bad = res.find((x) => x)
+      if (bad) { void get().loadBase(); return bad }
+      set((s) => ({
+        games: s.games.map((g) => (g.id === id ? { ...g, ...p } : g)),
+        videos: [...s.videos.filter((v) => v.gameId !== id), ...next],
+        clips: s.clips.filter((c) => !gone.includes(c.videoId)),
+      }))
+      return null
     },
     removeGame: (id) => {
       set((s) => ({ games: s.games.filter((g) => g.id !== id), videos: s.videos.filter((v) => v.gameId !== id), clips: s.clips.filter((c) => c.gameId !== id) }))
@@ -560,6 +624,11 @@ export const useData = create<DataState>((set, get) => {
       set((s) => ({ playlists: s.playlists.filter((p) => p.id !== id) }))
       supabase.from('playlists').delete().eq('id', id).then(({ error }) => fail(error))
     },
+    renamePlaylist: async (id, name) => {
+      const err = await wrote(supabase.from('playlists').update({ name }).eq('id', id).select('id'))
+      if (!err) set((s) => ({ playlists: s.playlists.map((p) => (p.id === id ? { ...p, name } : p)) }))
+      return err
+    },
     updateComment: (id, text) => {
       const at = Date.now()
       set((s) => ({ comments: s.comments.map((c) => (c.id === id ? { ...c, text, editedAt: at } : c)) }))
@@ -641,6 +710,7 @@ interface UiState {
   lastSide: Side
   pending: { t: number; play: boolean } | null // tua tới đây sau khi video mới tải xong
   overview: boolean // màn hình tổng quan trận đấu
+  editGameId: string | null // trận đang mở cửa sổ sửa thông tin
   autoNext: boolean // hết hiệp tự sang hiệp sau
   toast: string // thông báo xanh ngắn (tự ẩn)
   caption: Caption // thẻ nhận xét trên video khi quay / phát playlist
@@ -671,6 +741,7 @@ export const useUi = create<UiState>((set) => ({
   lastSide: 'ATK',
   pending: null,
   overview: false,
+  editGameId: null,
   autoNext: true,
   toast: '',
   caption: loadCaption(),

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useData, useUi, myOrgRole, orgExpired } from '../store'
 import type { Org } from '../types'
-import { confirmDialog, alertDialog } from '../lib/dialog'
+import { confirmDialog, alertDialog, promptDialog } from '../lib/dialog'
 
 const ROLE_LABEL: Record<string, string> = { owner: 'Chủ đơn vị', coach: 'HLV', viewer: 'Chỉ xem', jet_ref: 'Trọng tài JET (admin Giải JET)', jet_coach: 'HLV JET (chỉ đội được giao)' }
 const PLAN_LABEL: Record<string, string> = { trial: 'Dùng thử', team: 'Đội', club: 'CLB / Học viện', custom: 'Riêng' }
@@ -152,7 +152,7 @@ function OrgRow({ org, squads, ownerCode }: { org: Org; squads: number; ownerCod
   }
   return (
     <div className="ov-row org-row">
-      <span className="item-title">{org.name} <span className="tag">{org.joinCode}</span> {ownerCode && <span className="tag" title="Đơn vị chưa có chủ: người chủ đăng ký rồi nhập mã này ở ô Mã đơn vị (dùng một lần)" style={{ background: 'var(--accent)', color: '#0b0b0c' }}>Mã chủ: {ownerCode}</span>} {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
+      <span className="item-title">{org.name} <button className="icon-btn edit" title="Đổi tên đơn vị" onClick={async () => { const n = await promptDialog({ title: 'Đổi tên đơn vị', value: org.name, validate: (x) => (x.trim() ? null : 'Nhập tên đơn vị') }); if (n && n !== org.name) { const e = await updateOrg(org.id, { name: n }); if (e) await alertDialog({ title: 'Chưa đổi được tên', message: e }) } }}>✎</button> <span className="tag">{org.joinCode}</span> {ownerCode && <span className="tag" title="Đơn vị chưa có chủ: người chủ đăng ký rồi nhập mã này ở ô Mã đơn vị (dùng một lần)" style={{ background: 'var(--accent)', color: '#0b0b0c' }}>Mã chủ: {ownerCode}</span>} {orgExpired(org) && <span className="badge DEF">Hết hạn</span>}
         <button className={`chip ${org.jetEnabled ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Bật mục Giải JET (PRO.JET, JET, JR.JET, WJET) cho đơn vị này" onClick={async () => { const e = await updateOrg(org.id, { jetEnabled: !org.jetEnabled }); setSaved(e ?? '') }}>Giải JET {org.jetEnabled ? '✓' : ''}</button>
         <button className={`chip ${org.studium ? 'on' : ''}`} style={{ marginLeft: 6 }} title="Cho đơn vị này chọn kiểu bảng tỉ số Stu.dium" onClick={async () => { const e = await updateOrg(org.id, { studium: !org.studium }); setSaved(e ?? '') }}>Bảng Stu.dium {org.studium ? '✓' : ''}</button></span>
       <select value={org.areas ?? 'both'} title="Loại đơn vị" onChange={async (e) => { const r = await updateOrg(org.id, { areas: e.target.value as Org['areas'] }); setSaved(r ?? '') }}>

@@ -4,6 +4,7 @@ import { yt, Q_LABEL } from '../youtube'
 import { toggleFullscreen, toggleTheater } from '../nav'
 import { defaultLabel, fmt, parseYouTubeId } from '../util'
 import { Panel } from './Panel'
+import { editGame } from './GameEdit'
 import { CaptionOverlay } from './CaptionOverlay'
 import { SpotlightLayer } from './Spotlight'
 import { confirmDialog, promptDialog, formDialog } from '../lib/dialog'
@@ -104,10 +105,11 @@ export function PlayerPanel() {
                 className={v.id === videoId ? 'vtab on' : 'vtab'}
                 onClick={() => pick(v.id)}
                 onDoubleClick={async () => { const n = await promptDialog({ title: 'Đổi tên video', value: v.label, validate: (x) => (x.trim() ? null : 'Nhập tên video') }); if (n) renameVideo(v.id, n) }}
-                title="Bấm đúp để đổi tên"
+                title="Bấm đúp để đổi tên. Đổi link: bấm ✎ Sửa trận"
               >{v.label}</button>
             ))}
             <button className="vtab add" onClick={add} title="Thêm hiệp / OT bằng link YouTube">+ Hiệp / OT</button>
+            {gameId && <button className="vtab add" onClick={() => editGame(gameId)} title="Sửa tên trận, ngày, link video, thứ tự hiệp">✎ Sửa trận</button>}
             <span className="spacer" />
             {videos.length > 1 && (
               <>
