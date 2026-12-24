@@ -8,6 +8,7 @@ import { RecCam } from './components/RecCam'
 import { BoardOverlay } from './components/Board'
 import { ScorePad } from './components/ScorePad'
 import { DialogHost } from './components/DialogHost'
+import { UpdateNotice } from './components/UpdateNotice'
 import { WEB_GATE } from './features'
 // Font đóng gói cùng app (đủ dấu tiếng Việt, không phụ thuộc máy người dùng).
 import '@fontsource-variable/archivo/wdth.css'
@@ -50,6 +51,6 @@ createRoot(document.getElementById('root')!).render(
       : boardToken ? <BoardOverlay token={boardToken} pos={boardPos} scale={boardScale} theme={boardTheme} align={boardAlign} leagueLines={boardLines} />
       : recToken ? <RecCam token={recToken} />
       : camToken ? <CamPad token={camToken} />
-      : remoteToken ? <RemotePad token={remoteToken} /> : <><App /><DialogHost /></>}
+      : remoteToken ? <RemotePad token={remoteToken} /> : <><App /><DialogHost /><UpdateNotice /></>}
   </StrictMode>,
 )
