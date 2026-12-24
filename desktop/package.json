@@ -29,7 +29,7 @@
       "offline.html",
       "package.json"
     ],
-    "artifactName": "GameReview-${version}-${os}-${arch}.${ext}",
+    "artifactName": "GameReview-${os}-${arch}.${ext}",
     "mac": {
       "target": [
         "dmg"

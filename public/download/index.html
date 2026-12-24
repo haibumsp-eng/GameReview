@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameReview – Tải app cho macOS và Windows</title>
+<meta name="description" content="GameReview: mổ băng trận đấu, ghi thống kê trực tiếp và bảng tỉ số cho livestream bóng rổ. Tải app cho MacBook và Windows.">
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{--bg:#0b0b0c;--card:#151517;--line:#26262a;--tx:#f2f2f2;--mut:#9a9aa2;--lime:#bedf00}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--lime)}
+.w{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;background:rgba(11,11,12,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .w{display:flex;align-items:center;gap:22px;height:58px}
+nav b{display:flex;align-items:center;gap:10px;font-size:17px;letter-spacing:.3px}nav b img{width:28px;height:28px}
+nav a{color:var(--mut);text-decoration:none;font-size:14px}nav a:hover{color:#fff}
+nav .sp{flex:1}nav .cta{color:#111;background:var(--lime);padding:7px 14px;border-radius:9px;font-weight:700}
+.hero{padding:72px 0 40px;text-align:center}
+.hero h1{font-size:clamp(34px,6vw,60px);line-height:1.08;margin:0 0 16px;letter-spacing:-.5px}
+.hero h1 em{font-style:normal;color:var(--lime)}
+.hero p{max-width:640px;margin:0 auto;color:var(--mut);font-size:18px}
+.dl{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:30px 0 10px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+.btn.main{background:var(--lime);color:#111;border-color:var(--lime)}
+.btn:hover{filter:brightness(1.1)}.btn small{display:block;font-weight:500;font-size:12px;opacity:.7}
+.note{color:var(--mut);font-size:13px}
+.shot{margin:40px auto 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#111;max-width:900px}
+.shot img{display:block;width:100%}
+section{padding:60px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;letter-spacing:-.3px}
+.lead{color:var(--mut);margin:0 0 30px;max-width:680px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--mut);font-size:15px}
+.card img{width:100%;border-radius:10px;margin-bottom:14px;display:block;background:#111}
+.ico{font-size:26px;margin-bottom:8px}
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.os h3{margin:0 0 12px;font-size:20px}
+ol.st{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.st li{counter-increment:s;position:relative;padding:0 0 14px 42px;color:#d8d8dc;font-size:15px}
+ol.st li:before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--lime);color:#111;font-weight:800;display:grid;place-items:center;font-size:14px}
+code,kbd{background:#202024;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:13.5px}
+.warn{margin-top:14px;border:1px solid #5a4a00;background:#1d1800;border-radius:12px;padding:12px 16px;color:#e8d98a;font-size:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:10px 0 0;font-size:15px}
+footer{padding:36px 0 60px;border-top:1px solid var(--line);color:var(--mut);font-size:14px;text-align:center}
+.tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.tabs button{font:inherit;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer}
+.tabs button.on{background:var(--lime);color:#111;border-color:var(--lime);font-weight:700}
+.pane{display:none}.pane.on{display:block}
+@media(max-width:640px){nav a:not(.cta){display:none}.hero{padding-top:44px}}
+</style>
+</head>
+<body>
+<nav><div class="w">
+  <b><img src="/favicon.svg" alt="">GameReview</b><span class="sp"></span>
+  <a href="#tinhnang">Tính năng</a><a href="#cai">Cài đặt</a><a href="#dung">Hướng dẫn</a><a href="#hoi">Hỏi đáp</a>
+  <a class="cta" href="#tai">Tải app</a>
+</div></nav>
+
+<header class="hero"><div class="w">
+  <h1>Mổ băng trận đấu.<br><em>Ghi stats trực tiếp.</em></h1>
+  <p>GameReview giúp HLV đánh dấu tình huống, ghi thống kê ngay trên sân và phát bảng tỉ số lên livestream. Giờ có app cho MacBook và Windows.</p>
+  <div class="dl" id="tai">
+    <a class="btn main" id="dlMain" href="#cai"><span>⬇</span><span id="dlMainT">Tải cho máy của bạn<small id="dlMainS">Chọn hệ điều hành bên dưới</small></span></a>
+  </div>
+  <div class="dl">
+    <a class="btn" href="https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/GameReview-mac-arm64.dmg"><span>💻</span><span>macOS · chip M (M1–M4)<small>GameReview-mac-arm64.dmg</small></span></a>
+    <a class="btn" href="https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/GameReview-mac-x64.dmg"><span>💻</span><span>macOS · chip Intel<small>GameReview-mac-x64.dmg</small></span></a>
+    <a class="btn" href="https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/GameReview-win-x64.exe"><span>⊞</span><span>Windows 10 / 11 (64-bit)<small>GameReview-win-x64.exe</small></span></a>
+  </div>
+  <p class="note">Không muốn cài? Dùng thẳng trên trình duyệt: <a href="/">mở GameReview</a>. Cần có mạng khi dùng app.</p>
+  <div class="shot"><img src="s-half.webp" alt="Graphic Half time trên livestream"></div>
+</div></header>
+
+<section id="tinhnang"><div class="w">
+  <h2>GameReview làm được gì</h2>
+  <p class="lead">Một công cụ cho cả buổi tập, trận đấu và buổi livestream.</p>
+  <div class="grid">
+    <div class="card"><div class="ico">🎬</div><h3>Mổ băng trận đấu</h3><p>Đánh dấu tình huống tấn công, phòng ngự, rồi xem lại theo từng cầu thủ hoặc từng loại tình huống.</p></div>
+    <div class="card"><div class="ico">📊</div><h3>Live Stats</h3><p>Ghi điểm, rebound, kiến tạo, lỗi... trong lúc trận diễn ra. Lỗi kỹ thuật của HLV hoặc ghế dự bị cũng ghi được và hiện ngay ai ném phạt.</p></div>
+    <div class="card"><div class="ico">📺</div><h3>Bảng tỉ số cho livestream</h3><p>Dán một địa chỉ vào OBS là có bảng tỉ số tự cập nhật theo trận. Chỉnh vị trí, cỡ bảng và kiểu bảng ngay trong app.</p></div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><img src="s-jet.webp" alt="Bảng JET"><h3>Bảng mặc định (JET)</h3><p>Bảng 1 hàng: logo, tên đội, tỉ số, đồng hồ, hiệp và lỗi đội.</p></div>
+    <div class="card"><img src="s-stu.webp" alt="Bảng Stu.dium"><h3>Bảng Stu.dium</h3><p>Bảng 2 hàng màu cam, có 5 vạch lỗi đội, đồng hồ và logo giải.</p></div>
+    <div class="card"><img src="s-half.webp" alt="Half time"><h3>Half time / Full time</h3><p>Một nút bấm là graphic tỉ số trượt ra giữa màn hình, bảng nhỏ tự ẩn đi.</p></div>
+  </div>
+</div></section>
+
+<section id="cai"><div class="w">
+  <h2>Hướng dẫn tải và cài app</h2>
+  <p class="lead">App là bản đóng gói của GameReview, mở thẳng bản mới nhất nên không phải cài lại khi có cập nhật.</p>
+  <div class="os">
+    <div class="card"><h3>💻 MacBook</h3>
+      <ol class="st">
+        <li>Biết Mac dùng chip nào: bấm menu Apple ở góc trái màn hình, chọn <b>Giới thiệu về máy Mac</b>. Thấy <b>Apple M1/M2/M3/M4</b> thì tải bản <b>chip M</b>, thấy <b>Intel</b> thì tải bản <b>Intel</b>.</li>
+        <li>Mở file <code>.dmg</code> vừa tải, kéo biểu tượng <b>GameReview</b> vào thư mục <b>Applications</b>.</li>
+        <li>Lần đầu mở: vào Applications, <b>bấm chuột phải</b> vào GameReview, chọn <b>Open</b>, rồi bấm <b>Open</b> lần nữa.</li>
+        <li>Nếu vẫn bị chặn: <b>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật</b>, kéo xuống, bấm <b>Vẫn mở</b>.</li>
+      </ol>
+      <div class="warn">Mac báo "không xác minh được nhà phát triển" là bình thường, vì app chưa mua chứng chỉ Apple. Chỉ cần làm bước 3 một lần.</div>
+    </div>
+    <div class="card"><h3>⊞ Windows</h3>
+      <ol class="st">
+        <li>Tải file <code>GameReview-win-x64.exe</code>.</li>
+        <li>Bấm đúp để chạy. Nếu hiện <b>"Windows protected your PC"</b>, bấm <b>More info</b>, rồi <b>Run anyway</b>.</li>
+        <li>Làm theo trình cài đặt, chọn thư mục nếu muốn, rồi bấm <b>Install</b>.</li>
+        <li>Mở GameReview từ biểu tượng trên màn hình nền hoặc menu Start.</li>
+      </ol>
+      <div class="warn">Cảnh báo SmartScreen xuất hiện vì app chưa có chứng chỉ ký số. File không đổi, chỉ là Windows chưa biết nhà phát hành.</div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:16px">Lần đầu dùng camera hoặc micro, máy sẽ hỏi quyền. Bấm <b>Cho phép</b> (Mac: Cài đặt hệ thống → Quyền riêng tư → Camera / Micro, bật cho GameReview).</p>
+</div></section>
+
+<section id="dung"><div class="w">
+  <h2>Hướng dẫn sử dụng</h2>
+  <p class="lead">Ba việc hay làm nhất. Chọn phần bạn cần.</p>
+  <div class="tabs" id="tabs">
+    <button class="on" data-p="p1">1. Bắt đầu</button><button data-p="p2">2. Ghi stats trực tiếp</button><button data-p="p3">3. Bảng tỉ số lên livestream</button>
+  </div>
+  <div class="pane on" id="p1"><div class="card"><ol class="st">
+    <li>Mở app và <b>đăng nhập</b>. Quên mật khẩu thì bấm <b>Quên mật khẩu</b>, làm theo email đặt lại.</li>
+    <li>Tạo <b>đội</b> và thêm cầu thủ (số áo, tên). Có thể gắn logo và màu đội.</li>
+    <li>Tạo <b>trận đấu</b>, chọn hai đội, rồi vào trận để mổ băng hoặc ghi stats.</li>
+    <li>Cần xem lại sau trận: mở trận, chọn tình huống đã đánh dấu để xem theo cầu thủ hoặc theo loại tình huống.</li>
+  </ol></div></div>
+  <div class="pane" id="p2"><div class="card"><ol class="st">
+    <li>Vào trận, mở màn hình <b>Live Stats</b>.</li>
+    <li>Chọn <b>5 cầu thủ đang trên sân</b> của mỗi đội. Bấm tên cầu thủ rồi bấm hành động (2 điểm, 3 điểm, rebound, kiến tạo, lỗi...).</li>
+    <li>Ném phạt: sau lỗi, app hiện hàng chờ <b>ném phạt</b>, chọn người ném và ghi vào hay trượt.</li>
+    <li><b>Lỗi kỹ thuật của HLV hoặc ghế dự bị</b>: bấm <b>TF HLV</b> hoặc <b>TF ghế</b> ở đầu cột đội, app hỏi ngay ai là người ném phạt.</li>
+    <li>Bấm nhầm thì sửa hoặc xóa ở dòng diễn biến (play-by-play).</li>
+  </ol></div></div>
+  <div class="pane" id="p3"><div class="card"><ol class="st">
+    <li>Mở trang <b>Bảng tỉ số</b>, liên kết bảng với trận đang ghi stats (tỉ số, lỗi đội và đồng hồ sẽ tự chạy theo).</li>
+    <li>Chọn kiểu bảng: <b>Mặc định (JET)</b> hoặc <b>Stu.dium</b>; chỉnh vị trí, cỡ bảng, số dòng chữ.</li>
+    <li>Sao chép <b>địa chỉ OBS</b>. Trong OBS: thêm nguồn <b>Browser</b>, dán địa chỉ, đặt rộng 1920, cao 1080.</li>
+    <li>Cài đặt bảng được lưu trên máy chủ, đổi trong app là OBS tự cập nhật, không cần dán lại địa chỉ.</li>
+    <li>Giữa trận bấm <b>⏸ Half time</b> hoặc <b>🏁 Full time</b> để hiện graphic tỉ số. Bấm lại để thu gọn.</li>
+    <li>Trên điện thoại, mở <b>Bảng điều khiển</b> để chỉnh điểm, lỗi đội (nút + và −) và đồng hồ từ ghế.</li>
+  </ol>
+  <div class="warn">Nếu OBS còn hiện bản cũ: chuột phải vào nguồn Browser, chọn <b>Refresh cache of current page</b>.</div></div></div>
+</div></section>
+
+<section id="hoi"><div class="w">
+  <h2>Hỏi đáp</h2><p class="lead"></p>
+  <details><summary>App có chạy khi không có mạng không?</summary><p>Không. App mở bản web GameReview nên cần mạng. Mất mạng sẽ hiện trang "Thử lại".</p></details>
+  <details><summary>Khi web cập nhật, tôi có phải tải lại app không?</summary><p>Không. App luôn mở bản mới nhất. Chỉ cần tải lại khi có phiên bản app mới (hiếm khi).</p></details>
+  <details><summary>Tại sao máy báo app không an toàn?</summary><p>Vì app chưa được ký số (Apple và Microsoft thu phí chứng chỉ hằng năm). Làm theo phần "Hướng dẫn tải và cài app" ở trên để mở lần đầu.</p></details>
+  <details><summary>Dùng camera hoặc micro không được?</summary><p>Mac: Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Camera / Micro, bật cho GameReview. Windows: Cài đặt → Quyền riêng tư → Camera / Micro, bật cho ứng dụng trên máy tính.</p></details>
+  <details><summary>Nút tải báo lỗi 404?</summary><p>Bản cài đặt đang được tạo hoặc chưa phát hành. Chờ vài phút rồi thử lại, hoặc dùng bản web ở trên.</p></details>
+</div></section>
+
+<footer><div class="w">GameReview · <a href="/">Mở bản web</a> · <a href="https://github.com/haibumsp-eng/GameReview/releases/tag/desktop-latest">Tất cả bản tải</a></div></footer>
+
+<script>
+(function(){
+  var B='https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/';
+  var ua=navigator.userAgent, win=/Windows/i.test(ua), mac=/Macintosh|Mac OS X/i.test(ua)&&!/iPhone|iPad/i.test(ua);
+  var a=document.getElementById('dlMain'),t=document.getElementById('dlMainT'),s=document.getElementById('dlMainS');
+  if(win){a.href=B+'GameReview-win-x64.exe';t.firstChild.nodeValue='Tải cho Windows';s.textContent='GameReview-win-x64.exe'}
+  else if(mac){
+    t.firstChild.nodeValue='Tải cho MacBook';s.textContent='Chọn bản đúng chip ở dưới';a.href='#tai';
+    a.addEventListener('click',function(e){e.preventDefault();var g=document.createElement('canvas').getContext('webgl'),r='';
+      try{var d=g.getExtension('WEBGL_debug_renderer_info');r=g.getParameter(d.UNMASKED_RENDERER_WEBGL)}catch(x){}
+      location.href=B+(/Apple M|Apple GPU/i.test(r)?'GameReview-mac-arm64.dmg':'GameReview-mac-x64.dmg')});
+    s.textContent='Tự chọn chip M hoặc Intel';
+  }
+  document.getElementById('tabs').addEventListener('click',function(e){var p=e.target.dataset.p;if(!p)return;
+    [].forEach.call(document.querySelectorAll('.tabs button,.pane'),function(x){x.classList.remove('on')});
+    e.target.classList.add('on');document.getElementById(p).classList.add('on')});
+})();
+</script>
+</body>
+</html>
