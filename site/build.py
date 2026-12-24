@@ -52,7 +52,7 @@ def page(name, title, desc, body, cur):
 # ------------------------------------------------------------------ Trang chủ
 STEPS = [('m1', 'Dán link YouTube trận đấu. Mỗi hiệp hay hiệp phụ là một video riêng cũng được.', ''),
          ('m3', 'Xem như bình thường. Gặp pha cần nói thì bấm I lúc bắt đầu, O lúc kết thúc, rồi chọn tấn công hay phòng thủ.', ''),
-         ('m4', 'Gắn cầu thủ, loại pha và ghi chú cho tình huống đó.', 'tall')]
+         ('m4', 'Gắn cầu thủ, loại tình huống và ghi chú cho tình huống đó.', 'tall')]
 def lane(c, items): return f'<div class="l {c}">' + ''.join(f'<i style="--a:{a};--b:{b}"></i>' for a, b in items) + '</div>'
 TL = '<div class="lanes"><span style="color:#bedf00">TC</span>' + lane('', [(6, 7), (30, 5), (46, 8), (72, 6), (88, 5)]) + '<span style="color:#ff6b4a">PT</span>' + lane('d', [(17, 7), (59, 6), (80, 5)]) + '</div>'
 Q = [(19, 8), (13, 17), (2, 3)]
@@ -69,7 +69,7 @@ BOX = json.loads((pathlib.Path(__file__).parent / 'box.json').read_text())
 box = '<table class="box"><thead><tr>' + ''.join(f'<th>{h}</th>' for h in BOX['head']) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join(f'<td{" class=p" if i == 3 else ""}>{c}</td>' for i, c in enumerate(r)) + '</tr>' for r in BOX['rows']) + '</tbody></table>'
 
 FEATS = f'''
-<article class="card rv"><h3>Lọc theo cầu thủ hoặc loại pha</h3><p>Lưu thành danh sách phát riêng. Số 7 chỉ cần xem phần của số 7.</p>
+<article class="card rv"><h3>Lọc theo cầu thủ hoặc loại tình huống</h3><p>Lưu thành danh sách phát riêng. Số 7 chỉ cần xem phần của số 7.</p>
 <div class="art filt" aria-hidden="true"><div class="chips">{chip(4,'Minh')}{chip(7,'Nam')}{chip(9,'Đức')}{chip(11,'Tuấn')}{chip(23,'Khoa')}</div>
 {clip('0:36','#7 Nam, #4 Minh','Pick &amp; Roll','7 4')}{clip('2:28','#23 Khoa','Ném 3 điểm','23')}{clip('3:34','#7 Nam','Turnover','7')}{clip('4:47','#4 Minh','Man-to-man','4','d')}{clip('5:41','#7 Nam, #23 Khoa','Fast break','7 23')}</div></article>
 <article class="card rv"><h3>Khoanh cầu thủ ngay trên hình</h3><p>Video dừng đúng khung hình bạn chọn và hiện tối đa 3 vòng khoanh, cả đội nhìn vào là thấy ai đứng sai vị trí.</p>
@@ -157,7 +157,7 @@ MB = [
 ('them-tran', 'm1', 'Thêm trận bằng link YouTube', 'Thêm trận', ['Ở cột <b>Thư viện</b>, chọn tuyến đội rồi bấm <b>+ Thêm trận</b>.', 'Đặt tên trận và chọn ngày thi đấu.', 'Dán link từng hiệp vào đúng ô. Link đọc được sẽ hiện dấu ✓ bên cạnh.', 'Có hiệp phụ thì bấm <b>+ Thêm OT</b>. Xong bấm <b>Lưu trận</b>.'], 'Cả trận chỉ có một video thì dán vào ô đầu tiên, các ô còn lại để trống.'),
 ('cau-thu', 'm2', 'Nhập danh sách cầu thủ', 'Nhập cầu thủ', ['Ở khung <b>Cầu thủ</b>, bấm <b>Nhập danh sách</b>.', 'Mỗi dòng một người: số áo rồi tên. Dán thẳng hai cột từ Excel hay Google Sheets cũng được.', 'Xem dòng báo có bao nhiêu cầu thủ hợp lệ, rồi bấm <b>Thêm</b>.'], 'Trận nào đổi số áo, mở trận đó rồi bấm <b>Số áo trận này</b>. Số áo mặc định của đội vẫn giữ nguyên.'),
 ('danh-dau', 'm3', 'Đánh dấu tình huống', 'Đánh dấu', [f'Cho video chạy. Tới đầu tình huống, bấm {K("I")}.', f'Hết tình huống, bấm {K("O")}. Tình huống hiện ngay trên timeline.', 'Chọn <b>Tấn công</b> hoặc <b>Phòng thủ</b>.', f'Đặt nhầm điểm vào thì bấm {K("Esc")} để huỷ.'], f'Muốn nhanh hơn, bấm {K("A")} cho pha tấn công hoặc {K("D")} cho pha phòng thủ ngay khi pha vừa xảy ra. App tự lấy đoạn trước và sau đó theo số giây bạn đặt ở ô <b>Trước</b>, <b>Sau</b> phía trên video.'),
-('gan', 'm4', 'Gắn cầu thủ, loại pha và nhận xét', 'Gắn thông tin', ['Bấm vào tình huống trên timeline hoặc trong danh sách.', 'Chọn cầu thủ liên quan, chọn nhiều người được. Pha của cả đội thì chọn <b>Cả đội</b>.', 'Chọn loại tình huống có sẵn hoặc tự gõ.', 'Viết nhận xét. App tự lưu, không cần bấm nút.'], f'Đoạn cắt bị lệch thì dùng nút <b>−1</b> / <b>+1</b> để chỉnh từng giây, hoặc dừng video ở chỗ đúng rồi bấm {K("⇧I")} hay {K("⇧O")}.'),
+('gan', 'm4', 'Gắn cầu thủ, loại tình huống và nhận xét', 'Gắn thông tin', ['Bấm vào tình huống trên timeline hoặc trong danh sách.', 'Chọn cầu thủ liên quan, chọn nhiều người được. Pha của cả đội thì chọn <b>Cả đội</b>.', 'Chọn loại tình huống có sẵn hoặc tự gõ.', 'Viết nhận xét. App tự lưu, không cần bấm nút.'], f'Đoạn cắt bị lệch thì dùng nút <b>−1</b> / <b>+1</b> để chỉnh từng giây, hoặc dừng video ở chỗ đúng rồi bấm {K("⇧I")} hay {K("⇧O")}.'),
 ('khoanh', 'm5', 'Khoanh cầu thủ trên hình', 'Khoanh cầu thủ', ['Dừng video đúng khung hình cần nói.', 'Bấm <b>Khoanh cầu thủ tại khoảnh khắc đang dừng</b>.', 'Kéo chuột trên video để vẽ khung, tối đa 3 khung, rồi chọn tên cho từng khung.', 'Bấm <b>Lưu khoanh</b>, sau đó <b>Xem thử</b>.'], 'Khi phát tình huống này, video tự dừng ở khung hình đó, tối phần còn lại rồi chạy tiếp.'),
 ('loc', 'm6', 'Lọc, lưu playlist và phát cho đội', 'Lọc và phát', ['Ở khung <b>Tình huống</b>, bấm tên cầu thủ, chọn <b>Tấn công</b> / <b>Phòng thủ</b> hoặc loại pha.', 'Bấm <b>Lưu playlist</b> và đặt tên để lần sau mở lại.', 'Bấm <b>Phát danh sách lọc</b>. Các pha chạy nối tiếp nhau, kèm nhận xét trên video.'], f'Lúc họp đội, bấm {K("F")} để phóng toàn màn hình. Nút 🔗 cạnh tên playlist sẽ copy link cho HLV cùng tuyến.'),
 ('binh-luan', 'm7', 'Bình luận dưới tình huống', 'Bình luận', ['Chọn một tình huống.', 'Gõ ý kiến ở khung <b>Bình luận</b> rồi bấm <b>Gửi</b>.', 'HLV cùng tuyến mở tình huống đó ra là đọc và trả lời được.'], ''),

@@ -51,6 +51,8 @@ interface DataState {
   updatePlayer: (id: string, patch: { number?: number; name?: string }) => void
   addGame: (g: Omit<Game, 'id'>, videos: { label: string; youtubeId: string }[]) => { gameId: string; videoId: string }
   saveGame: (id: string, patch: { title: string; date: string; homeName: string; awayName: string }, videos: { id?: string; label: string; youtubeId: string }[]) => Promise<string | null>
+  /** Chuyển trận sang tuyến khác. map: cầu thủ tuyến cũ → cầu thủ cùng tên ở tuyến mới. */
+  moveGame: (id: string, squadId: string, map: Record<string, string>) => Promise<string | null>
   removeGame: (id: string) => void
   addVideo: (gameId: string, label: string, youtubeId: string) => string
   removeVideo: (id: string) => void
@@ -445,6 +447,41 @@ export const useData = create<DataState>((set, get) => {
         clips: s.clips.filter((c) => !gone.includes(c.videoId)),
       }))
       return null
+    },
+    moveGame: async (id, squadId, map) => {
+      const err = await wrote(supabase.from('games').update({ squad_id: squadId }).eq('id', id).select('id'))
+      if (err) return err
+      set((s) => ({ games: s.games.map((g) => (g.id === id ? { ...g, squadId } : g)) }))
+      const olds = Object.keys(map)
+      let bad = ''
+      const note = (e: { message: string } | null) => { if (e) bad = e.message }
+      if (olds.length) {
+        const [cl, pl] = await Promise.all([
+          supabase.from('clips').select('id, clip_players(player_id)').eq('game_id', id).limit(5000),
+          supabase.from('playlists').select('id, player_ids').eq('game_id', id),
+        ])
+        note(cl.error); note(pl.error)
+        const clips = (cl.data ?? []) as { id: string; clip_players: { player_id: string }[] }[]
+        // Ghi liên kết mới trước rồi mới gỡ liên kết cũ, lỗi giữa chừng cũng không mất cầu thủ đã gắn.
+        const add = clips.flatMap((c) => {
+          const have = new Set(c.clip_players.map((x) => x.player_id))
+          return [...new Set([...have].filter((p) => map[p] && !have.has(map[p])).map((p) => map[p]))].map((player_id) => ({ clip_id: c.id, player_id }))
+        })
+        if (add.length) note((await supabase.from('clip_players').insert(add)).error)
+        if (!bad) {
+          for (const old of olds) {
+            const ids = clips.filter((c) => c.clip_players.some((x) => x.player_id === old)).map((c) => c.id)
+            if (ids.length) note((await supabase.from('clip_players').delete().eq('player_id', old).in('clip_id', ids)).error)
+            note((await supabase.from('game_players').update({ player_id: map[old] }).eq('game_id', id).eq('player_id', old)).error)
+          }
+          for (const p of (pl.data ?? []) as { id: string; player_ids: string[] | null }[]) {
+            const ids = p.player_ids ?? []
+            if (ids.some((x) => map[x])) note((await supabase.from('playlists').update({ player_ids: [...new Set(ids.map((x) => map[x] ?? x))] }).eq('id', p.id)).error)
+          }
+        }
+      }
+      if (useUi.getState().gameId === id) await get().loadGame(id)
+      return bad ? `Đã chuyển trận, nhưng chưa chuyển được hết cầu thủ đã gắn: ${bad}` : null
     },
     removeGame: (id) => {
       set((s) => ({ games: s.games.filter((g) => g.id !== id), videos: s.videos.filter((v) => v.gameId !== id), clips: s.clips.filter((c) => c.gameId !== id) }))

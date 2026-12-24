@@ -77,6 +77,9 @@ export function MarkPanel() {
   const clip = useData((s) => s.clips.find((c) => c.id === clipId))
   const allClips = useData((s) => s.clips)
   const players = useSquadPlayers(squadId)
+  // Người đã gắn nhưng không thuộc tuyến này (trận chuyển từ tuyến khác sang): vẫn hiện để bỏ được.
+  const allPlayers = useData((s) => s.players)
+  const outsiders = clip ? allPlayers.filter((p) => clip.playerIds.includes(p.id) && p.squadId !== squadId) : []
   const { updateClip } = useData()
 
   const used = [...new Set(allClips.filter((c) => c.gameId === gameId).map((c) => c.playType).filter(Boolean))]
@@ -135,6 +138,7 @@ export function MarkPanel() {
               className={clip.teamWide ? 'chip on' : 'chip'}
               onClick={() => updateClip(clip.id, { teamWide: !clip.teamWide, playerIds: [] })}
             >Cả đội</button>
+            {outsiders.map((p) => <button key={p.id} className="chip on" onClick={() => togglePlayer(p.id)} title="Không thuộc tuyến này. Bấm để bỏ.">{p.name}</button>)}
             {players.map((p) => (
               <button key={p.id} className={clip.playerIds.includes(p.id) ? 'chip on' : 'chip'} onClick={() => togglePlayer(p.id)} title={p.name}>
                 <b>{p.number}</b> {p.name}
