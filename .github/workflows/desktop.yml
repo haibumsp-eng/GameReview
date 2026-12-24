@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macos-latest là máy chip Apple, hay hết máy lúc cao điểm. Máy Intel đóng gói được cả hai bản arm64 và x64.
+        os: [macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
