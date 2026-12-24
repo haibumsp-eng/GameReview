@@ -36,11 +36,11 @@ const boardScale = Math.min(3, Math.max(0.4, parseFloat(location.hash.match(/sca
 
 // Địa chỉ gốc mở website giới thiệu: người dùng thường vào bằng trình duyệt sẽ được chuyển sang /download/.
 // Vẫn mở bình thường: app desktop (UA có GameReviewDesktop), link không đăng nhập (OBS, điện thoại: #board= #scorepad= #cam= #rec= #remote=),
-// link playlist chia sẻ (#g=), link xác nhận email của Supabase, máy dev, và ai đã bấm Đăng nhập trên website (/?web=1, nhớ trên trình duyệt đó).
-if (new URLSearchParams(location.search).has('web')) localStorage.setItem('gr-web', '1')
-const webOk = import.meta.env.DEV || /GameReviewDesktop/.test(navigator.userAgent) || localStorage.getItem('gr-web') === '1'
+// link playlist chia sẻ (#g=), link xác nhận email của Supabase, máy dev, và nút Đăng nhập trên website (/?web=1). Không ghi nhớ: gõ địa chỉ gốc luôn ra website.
+const query = new URLSearchParams(location.search)
+const webOk = import.meta.env.DEV || /GameReviewDesktop/.test(navigator.userAgent) || query.has('web')
   || /(?:rec|cam|remote|scorepad|board)=[0-9a-f]{16,64}/.test(location.hash)
-  || /(?:^#|&)(?:g|access_token|error_code)=/.test(location.hash) || new URLSearchParams(location.search).has('code')
+  || /(?:^#|&)(?:g|access_token|error_code)=/.test(location.hash) || query.has('code')
 if (WEB_GATE && !webOk) { location.replace('/download/'); throw new Error('redirect') }
 
 createRoot(document.getElementById('root')!).render(

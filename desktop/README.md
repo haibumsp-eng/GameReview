@@ -21,6 +21,6 @@ GAMEREVIEW_URL=http://localhost:5173/ npm start   # trỏ tới bản dev cục 
 npm run dist:mac          # chỉ build được trên máy Mac
 npm run dist:win          # build trên Windows
 ```
-Vào địa chỉ gốc bằng trình duyệt sẽ được chuyển sang website /download/; app nhận diện qua UA "GameReviewDesktop" nên vào thẳng. Nút Đăng nhập trên website (/?web=1) mở web app và trình duyệt đó nhớ cho lần sau.
+Vào địa chỉ gốc bằng trình duyệt sẽ được chuyển sang website /download/; app nhận diện qua UA "GameReviewDesktop" nên vào thẳng. Nút Đăng nhập trên website mở web app ở /?web=1.
 
 Đổi địa chỉ web trong `config.json`. Icon app là `build/icon.png` (1024×1024).
