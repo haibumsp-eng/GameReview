@@ -3,177 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GameReview – Tải app cho macOS và Windows</title>
-<meta name="description" content="GameReview: mổ băng trận đấu, ghi thống kê trực tiếp và bảng tỉ số cho livestream bóng rổ. Tải app cho MacBook và Windows.">
-<link rel="icon" href="/favicon.svg">
-<style>
-:root{--bg:#0b0b0c;--card:#151517;--line:#26262a;--tx:#f2f2f2;--mut:#9a9aa2;--lime:#bedf00}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--lime)}
-.w{max-width:1040px;margin:0 auto;padding:0 20px}
-nav{position:sticky;top:0;z-index:5;background:rgba(11,11,12,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .w{display:flex;align-items:center;gap:22px;height:58px}
-nav b{display:flex;align-items:center;gap:10px;font-size:17px;letter-spacing:.3px}nav b img{width:28px;height:28px}
-nav a{color:var(--mut);text-decoration:none;font-size:14px}nav a:hover{color:#fff}
-nav .sp{flex:1}nav .cta{color:#111;background:var(--lime);padding:7px 14px;border-radius:9px;font-weight:700}
-.hero{padding:72px 0 40px;text-align:center}
-.hero h1{font-size:clamp(34px,6vw,60px);line-height:1.08;margin:0 0 16px;letter-spacing:-.5px}
-.hero h1 em{font-style:normal;color:var(--lime)}
-.hero p{max-width:640px;margin:0 auto;color:var(--mut);font-size:18px}
-.dl{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:30px 0 10px}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
-.btn.main{background:var(--lime);color:#111;border-color:var(--lime)}
-.btn:hover{filter:brightness(1.1)}.btn small{display:block;font-weight:500;font-size:12px;opacity:.7}
-.note{color:var(--mut);font-size:13px}
-.shot{margin:40px auto 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#111;max-width:900px}
-.shot img{display:block;width:100%}
-section{padding:60px 0;border-top:1px solid var(--line)}
-h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;letter-spacing:-.3px}
-.lead{color:var(--mut);margin:0 0 30px;max-width:680px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
-.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--mut);font-size:15px}
-.card img{width:100%;border-radius:10px;margin-bottom:14px;display:block;background:#111}
-.ico{font-size:26px;margin-bottom:8px}
-.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.os h3{margin:0 0 12px;font-size:20px}
-ol.st{margin:0;padding:0;list-style:none;counter-reset:s}
-ol.st li{counter-increment:s;position:relative;padding:0 0 14px 42px;color:#d8d8dc;font-size:15px}
-ol.st li:before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--lime);color:#111;font-weight:800;display:grid;place-items:center;font-size:14px}
-code,kbd{background:#202024;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:13.5px}
-.warn{margin-top:14px;border:1px solid #5a4a00;background:#1d1800;border-radius:12px;padding:12px 16px;color:#e8d98a;font-size:14px}
-details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
-summary{cursor:pointer;font-weight:600}details p{color:var(--mut);margin:10px 0 0;font-size:15px}
-footer{padding:36px 0 60px;border-top:1px solid var(--line);color:var(--mut);font-size:14px;text-align:center}
-.tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
-.tabs button{font:inherit;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer}
-.tabs button.on{background:var(--lime);color:#111;border-color:var(--lime);font-weight:700}
-.pane{display:none}.pane.on{display:block}
-@media(max-width:640px){nav a:not(.cta){display:none}.hero{padding-top:44px}}
-</style>
+<title>GameReview: mổ băng và thống kê cho HLV bóng rổ</title>
+<meta name="description" content="Dán link YouTube của trận, bấm I và O để đánh dấu tình huống, lọc theo cầu thủ, ghi stats và xuất box score.">
+<meta name="theme-color" content="#080809">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<nav><div class="w">
-  <b><img src="/favicon.svg" alt="">GameReview</b><span class="sp"></span>
-  <a href="#tinhnang">Tính năng</a><a href="#cai">Cài đặt</a><a href="#dung">Hướng dẫn</a><a href="#hoi">Hỏi đáp</a>
-  <a class="cta" href="#tai">Tải app</a>
-</div></nav>
+<header class="nav"><a class="logo" href="index.html" aria-label="GameReview, trang chủ"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="50" cy="44" r="36"/><path d="M50 8v20M50 60v20M14 44h23M69 44h17M25.3 21Q44.3 44 25.3 67M74.7 21Q55.7 44 74.7 67"/></g><path d="M39.5 29.5v29l25.5-14.5z" stroke="#bedf00" stroke-width="4" stroke-linejoin="round"/><path stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M14 93h72M14 88v10M86 88v10M26 93v4M38 93v4M50 93v4M62 93v4M74 93v4"/></svg><span>GAME <b>REVIEW</b></span></a>
+<nav class="links" aria-label="Menu chính"><a href="index.html" aria-current=page>Trang chủ</a><a href="huong-dan.html">Hướng dẫn sử dụng</a><a href="goi-dich-vu.html">Gói dịch vụ</a></nav>
+<a class="btn login" href="https://gamereview.haibum-sp.workers.dev/?web=1">Đăng nhập</a><a class="btn lime" href="tai-app.html">Dùng thử</a>
+<button class="burger" aria-label="Mở menu" aria-expanded="false"><svg width="22" height="14" viewBox="0 0 22 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 2h20M1 12h20"/></svg></button>
+</header>
+<main>
 
-<header class="hero"><div class="w">
-  <h1>Mổ băng trận đấu.<br><em>Ghi stats trực tiếp.</em></h1>
-  <p>GameReview giúp HLV đánh dấu tình huống, ghi thống kê ngay trên sân và phát bảng tỉ số lên livestream. Giờ có app cho MacBook và Windows.</p>
-  <div class="dl" id="tai">
-    <a class="btn main" id="dlMain" href="#cai"><span>⬇</span><span id="dlMainT">Tải cho máy của bạn<small id="dlMainS">Chọn hệ điều hành bên dưới</small></span></a>
-  </div>
-  <div class="dl">
-    <a class="btn" href="https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/GameReview-mac-arm64.dmg"><span>💻</span><span>macOS · chip M (M1–M4)<small>GameReview-mac-arm64.dmg</small></span></a>
-    <a class="btn" href="https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/GameReview-mac-x64.dmg"><span>💻</span><span>macOS · chip Intel<small>GameReview-mac-x64.dmg</small></span></a>
-    <a class="btn" href="https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/GameReview-win-x64.exe"><span>⊞</span><span>Windows 10 / 11 (64-bit)<small>GameReview-win-x64.exe</small></span></a>
-  </div>
-  <p class="note">Chưa muốn cài? Vẫn dùng được trên trình duyệt: <a href="/">mở GameReview</a>. App cần có mạng khi dùng.</p>
-  <div class="shot"><img src="s-half.webp" alt="Graphic Half time trên livestream"></div>
-</div></header>
+<section class="hero dark" data-tone="dark"><div class="beam"></div>
+<div class="w w-court" aria-hidden="true"><svg class="court" viewBox="0 0 150 140" role="img" aria-label=""><rect class="pt" x="50.5" y=".5" width="49" height="58"/><path class="ln" d="M.5 .5h149v139H.5zM50.5 .5v58h49v-58M9 .5v29.4A67.5 67.5 0 0 0 141 29.9V.5M66 12h18"/><circle class="ln" cx="75" cy="58" r="18"/><circle class="ln" cx="75" cy="15.75" r="2.4"/></svg><div style="display:flex;justify-content:space-between;margin-top:10px"><span>Shot chart</span><b class="num">12/27</b></div></div>
+<div class="w w-bars" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><span>U16 Sao Mai<small>vs Hải Âu</small></span><b class="num" style="font-size:24px">34<span style="color:#77777f">–28</span></b></div><div class="bars"><div><i style="--v:19"></i><i style="--v:8"></i><span>Q1</span></div><div><i style="--v:13"></i><i style="--v:17"></i><span>Q2</span></div><div><i style="--v:2"></i><i style="--v:3"></i><span>Q3</span></div></div></div>
+<div class="w w-ball" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="50" cy="50" r="48"/><path d="M50 2v96M2 50h96M17 15Q42 50 17 85M83 15Q58 50 83 85"/></svg><span class="num">23</span><small>điểm, #7 Nam</small></div>
+<div class="w w-tl" aria-hidden="true"><span class="w-key"><kbd>I</kbd><kbd>O</kbd></span>Timeline<div class="lanes"><span style="color:#bedf00">TC</span><div class="l "><i style="--a:6;--b:7"></i><i style="--a:30;--b:5"></i><i style="--a:46;--b:8"></i><i style="--a:72;--b:6"></i><i style="--a:88;--b:5"></i></div><span style="color:#ff6b4a">PT</span><div class="l d"><i style="--a:17;--b:7"></i><i style="--a:59;--b:6"></i><i style="--a:80;--b:5"></i></div></div></div>
+<svg class="play" style="left:17vw;top:420px" width="90" height="70" aria-hidden="true"><path d="M4 4C40 6 66 24 74 58"/><path class="h" d="M62 50l12 10 6-14"/></svg>
+<svg class="play" style="right:18.5vw;top:352px" width="80" height="110" aria-hidden="true"><path d="M74 4C30 14 14 50 14 96"/><path class="h" d="M4 86l10 13 11-12"/></svg>
+<div class="hero-in"><span class="pill">Phần mềm mổ băng và thống kê cho HLV bóng rổ</span>
+<h1>Mổ băng một trận đấu mà không cần mở phần mềm dựng phim.</h1>
+<p>Dán link YouTube của trận, bấm I ở đầu tình huống và O ở cuối. GameReview xếp các pha theo cầu thủ, theo tấn công hay phòng thủ, nên buổi họp đội ngày mai bạn chỉ việc bấm phát. Stats của trận cũng ghi ngay trong đó, tải app về laptop là dùng.</p>
+<a class="btn lime big" href="tai-app.html">Mổ thử trận gần nhất của đội</a></div>
+<div class="screen"><img src="assets/hero.webp" srcset="assets/hero-960.webp 960w,assets/hero.webp 1920w" sizes="100vw" width="1920" height="964" alt="Huấn luyện viên đứng trong nhà thi đấu, xem lại trận đấu trên màn chiếu, dưới sàn là các mũi tên chiến thuật và timeline"></div>
+</section>
 
-<section id="tinhnang"><div class="w">
-  <h2>GameReview làm được gì</h2>
-  <p class="lead">Một công cụ cho cả buổi tập, trận đấu và buổi livestream.</p>
-  <div class="grid">
-    <div class="card"><div class="ico">🎬</div><h3>Mổ băng trận đấu</h3><p>Đánh dấu tình huống tấn công, phòng ngự, rồi xem lại theo từng cầu thủ hoặc từng loại tình huống.</p></div>
-    <div class="card"><div class="ico">📊</div><h3>Live Stats</h3><p>Ghi điểm, rebound, kiến tạo, lỗi... trong lúc trận diễn ra. Lỗi kỹ thuật của HLV hoặc ghế dự bị cũng ghi được và hiện ngay ai ném phạt.</p></div>
-    <div class="card"><div class="ico">📺</div><h3>Bảng tỉ số cho livestream</h3><p>Dán một địa chỉ vào OBS là có bảng tỉ số tự cập nhật theo trận. Chỉnh vị trí, cỡ bảng và kiểu bảng ngay trong app.</p></div>
-  </div>
-  <div class="grid" style="margin-top:16px">
-    <div class="card"><img src="s-jet.webp" alt="Bảng JET"><h3>Bảng mặc định (JET)</h3><p>Bảng 1 hàng: logo, tên đội, tỉ số, đồng hồ, hiệp và lỗi đội.</p></div>
-    <div class="card"><img src="s-stu.webp" alt="Bảng Stu.dium"><h3>Bảng Stu.dium</h3><p>Bảng 2 hàng màu cam, có 5 vạch lỗi đội, đồng hồ và logo giải.</p></div>
-    <div class="card"><img src="s-half.webp" alt="Half time"><h3>Half time / Full time</h3><p>Một nút bấm là graphic tỉ số trượt ra giữa màn hình, bảng nhỏ tự ẩn đi.</p></div>
-  </div>
+<section class="sec dark" data-tone="dark"><div class="wrap">
+<div class="head rv"><h2>9 giờ tối hết trận, 1 giờ sáng vẫn còn cắt băng</h2></div>
+<div class="cards3">
+<div class="card"><div class="clock num" aria-hidden="true">21:00</div><div class="nle" aria-hidden="true"><div><i class="" style="--f:3"></i><i class="g" style="--f:1"></i><i class="x" style="--f:2"></i><i class="" style="--f:4"></i><i class="x" style="--f:1"></i><i class="" style="--f:2"></i><i class="g" style="--f:1"></i><i class="x" style="--f:3"></i></div><div><i class="x" style="--f:1"></i><i class="" style="--f:3"></i><i class="" style="--f:1"></i><i class="g" style="--f:2"></i><i class="x" style="--f:2"></i><i class="" style="--f:1"></i><i class="" style="--f:4"></i></div><div><i class="g" style="--f:2"></i><i class="" style="--f:2"></i><i class="x" style="--f:1"></i><i class="" style="--f:1"></i><i class="x" style="--f:3"></i><i class="g" style="--f:2"></i><i class="" style="--f:1"></i><i class="" style="--f:2"></i></div></div><p>Bạn kéo thanh thời gian trong Premiere hay CapCut, cắt từng pha cho kịp gửi đội trước buổi tập.</p></div>
+<div class="card"><span class="who num" aria-hidden="true">7</span><div class="scrub" aria-hidden="true"><div class="bar"></div><div class="t"><span>0:00</span><span>40:00</span></div></div><p>Muốn số 7 xem lại những lần mất bóng của em ấy, bạn phải tua lại cả 40 phút để tìm.</p></div>
+<div class="card"><div class="split"><p>Người ghi stats ngồi với giấy bút, hoặc phải mượn một chiếc laptop Windows vì phần mềm thống kê chuẩn chỉ chạy trên đó. Hết trận, số liệu nằm một nơi, video nằm một nơi, chẳng ai ghép lại.</p>
+<div class="apart" aria-hidden="true"><div class="sheet"><i></i><i></i><i></i><i class="m"></i><i></i><i></i><i class="m"></i><i></i><i></i><i class="m"></i><i></i><i></i><i class="m"></i><i></i><i></i><i></i><i></i><i></i><i class="m"></i><i></i><i></i><i class="m"></i><i></i><i></i><i class="m"></i><i></i><i></i><i class="m"></i><i></i><i></i><i></i><i></i><i></i><i class="m"></i><i></i></div><b></b><div class="vid"></div></div></div></div>
+</div>
+<p class="state rv">GameReview làm thay phần cắt và tìm, để thời gian của bạn dành cho việc xem và sửa lỗi cho đội.</p>
 </div></section>
 
-<section id="cai"><div class="w">
-  <h2>Hướng dẫn tải và cài app</h2>
-  <p class="lead">App là bản đóng gói của GameReview, mở thẳng bản mới nhất nên không phải cài lại khi có cập nhật.</p>
-  <div class="os">
-    <div class="card"><h3>💻 MacBook</h3>
-      <ol class="st">
-        <li>Biết Mac dùng chip nào: bấm menu Apple ở góc trái màn hình, chọn <b>Giới thiệu về máy Mac</b>. Thấy <b>Apple M1/M2/M3/M4</b> thì tải bản <b>chip M</b>, thấy <b>Intel</b> thì tải bản <b>Intel</b>.</li>
-        <li>Mở file <code>.dmg</code> vừa tải, kéo biểu tượng <b>GameReview</b> vào thư mục <b>Applications</b>.</li>
-        <li>Lần đầu mở: vào Applications, <b>bấm chuột phải</b> vào GameReview, chọn <b>Open</b>, rồi bấm <b>Open</b> lần nữa.</li>
-        <li>Nếu Mac báo <b>"GameReview đã hỏng"</b> (không có nút Open): mở <b>Terminal</b> (Spotlight, gõ Terminal), dán lệnh <code>xattr -cr /Applications/GameReview.app</code> rồi nhấn Enter, sau đó mở lại app.</li>
-        <li>Nếu vẫn bị chặn: <b>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật</b>, kéo xuống, bấm <b>Vẫn mở</b>.</li>
-      </ol>
-      <div class="warn">Mac báo "không xác minh được nhà phát triển" là bình thường, vì app chưa mua chứng chỉ Apple. Chỉ cần làm bước 3 một lần.</div>
-    </div>
-    <div class="card"><h3>⊞ Windows</h3>
-      <ol class="st">
-        <li>Tải file <code>GameReview-win-x64.exe</code>.</li>
-        <li>Bấm đúp để chạy. Nếu hiện <b>"Windows protected your PC"</b>, bấm <b>More info</b>, rồi <b>Run anyway</b>.</li>
-        <li>Làm theo trình cài đặt, chọn thư mục nếu muốn, rồi bấm <b>Install</b>.</li>
-        <li>Mở GameReview từ biểu tượng trên màn hình nền hoặc menu Start.</li>
-      </ol>
-      <div class="warn">Cảnh báo SmartScreen xuất hiện vì app chưa có chứng chỉ ký số. File không đổi, chỉ là Windows chưa biết nhà phát hành.</div>
-    </div>
-  </div>
-  <p class="note" style="margin-top:16px">Lần đầu dùng camera hoặc micro, máy sẽ hỏi quyền. Bấm <b>Cho phép</b> (Mac: Cài đặt hệ thống → Quyền riêng tư → Camera / Micro, bật cho GameReview).</p>
+<section class="sec white" data-tone="light"><div class="wrap">
+<div class="head rv"><h2>Video và số liệu của một trận, giờ nằm cùng một chỗ</h2></div>
+<div class="duo"><div class="card rv"><h3>Mổ băng</h3><p>Đánh dấu, lọc và cắt tình huống ngay trên video YouTube.</p><div class="frame "><video src="assets/video/m6.mp4" poster="assets/video/m6.webp" muted loop playsinline preload="none" aria-label="Lọc tình huống theo cầu thủ rồi phát danh sách"></video></div></div>
+<div class="card rv"><h3>Live stats</h3><p>Ghi đủ thống kê một trận trên laptop, hết trận là có box score.</p><div class="frame "><video src="assets/video/s4.mp4" poster="assets/video/s4.webp" muted loop playsinline preload="none" aria-label="Ghi một cú ném 3 điểm và người kiến tạo"></video></div></div></div>
 </div></section>
 
-<section id="dung"><div class="w">
-  <h2>Hướng dẫn sử dụng</h2>
-  <p class="lead">Ba việc hay làm nhất. Chọn phần bạn cần.</p>
-  <div class="tabs" id="tabs">
-    <button class="on" data-p="p1">1. Bắt đầu</button><button data-p="p2">2. Ghi stats trực tiếp</button><button data-p="p3">3. Bảng tỉ số lên livestream</button>
-  </div>
-  <div class="pane on" id="p1"><div class="card"><ol class="st">
-    <li>Mở app và <b>đăng nhập</b>. Quên mật khẩu thì bấm <b>Quên mật khẩu</b>, làm theo email đặt lại.</li>
-    <li>Tạo <b>đội</b> và thêm cầu thủ (số áo, tên). Có thể gắn logo và màu đội.</li>
-    <li>Tạo <b>trận đấu</b>, chọn hai đội, rồi vào trận để mổ băng hoặc ghi stats.</li>
-    <li>Cần xem lại sau trận: mở trận, chọn tình huống đã đánh dấu để xem theo cầu thủ hoặc theo loại tình huống.</li>
-  </ol></div></div>
-  <div class="pane" id="p2"><div class="card"><ol class="st">
-    <li>Vào trận, mở màn hình <b>Live Stats</b>.</li>
-    <li>Chọn <b>5 cầu thủ đang trên sân</b> của mỗi đội. Bấm tên cầu thủ rồi bấm hành động (2 điểm, 3 điểm, rebound, kiến tạo, lỗi...).</li>
-    <li>Ném phạt: sau lỗi, app hiện hàng chờ <b>ném phạt</b>, chọn người ném và ghi vào hay trượt.</li>
-    <li><b>Lỗi kỹ thuật của HLV hoặc ghế dự bị</b>: bấm <b>TF HLV</b> hoặc <b>TF ghế</b> ở đầu cột đội, app hỏi ngay ai là người ném phạt.</li>
-    <li>Bấm nhầm thì sửa hoặc xóa ở dòng diễn biến (play-by-play).</li>
-  </ol></div></div>
-  <div class="pane" id="p3"><div class="card"><ol class="st">
-    <li>Mở trang <b>Bảng tỉ số</b>, liên kết bảng với trận đang ghi stats (tỉ số, lỗi đội và đồng hồ sẽ tự chạy theo).</li>
-    <li>Chọn kiểu bảng: <b>Mặc định (JET)</b> hoặc <b>Stu.dium</b>; chỉnh vị trí, cỡ bảng, số dòng chữ.</li>
-    <li>Sao chép <b>địa chỉ OBS</b>. Trong OBS: thêm nguồn <b>Browser</b>, dán địa chỉ, đặt rộng 1920, cao 1080.</li>
-    <li>Cài đặt bảng được lưu trên máy chủ, đổi trong app là OBS tự cập nhật, không cần dán lại địa chỉ.</li>
-    <li>Giữa trận bấm <b>⏸ Half time</b> hoặc <b>🏁 Full time</b> để hiện graphic tỉ số. Bấm lại để thu gọn.</li>
-  </ol>
-  <div class="warn">Nếu OBS còn hiện bản cũ: chuột phải vào nguồn Browser, chọn <b>Refresh cache of current page</b>.</div></div></div>
+<section class="dark" data-tone="dark" style="padding-top:clamp(90px,11vw,170px)">
+<div class="wrap"><div class="head rv"><h2><span class="giant">Mổ băng</span><span class="sub">từ link YouTube đến danh sách tình huống</span></h2><p>Video cứ để trên YouTube, bạn không phải tải về và cũng không cần biết dựng phim.</p></div></div>
+<div class="steps"><ol><li><span class="n num" aria-hidden="true">1</span><p>Dán link YouTube trận đấu. Mỗi hiệp hay hiệp phụ là một video riêng cũng được.</p><div class="frame "><video src="assets/video/m1.mp4" poster="assets/video/m1.webp" muted loop playsinline preload="none" aria-label="Dán link YouTube trận đấu. Mỗi hiệp hay hiệp phụ là một video riêng cũng được."></video></div></li><li><span class="n num" aria-hidden="true">2</span><p>Xem như bình thường. Gặp pha cần nói thì bấm I lúc bắt đầu, O lúc kết thúc, rồi chọn tấn công hay phòng thủ.</p><div class="frame "><video src="assets/video/m3.mp4" poster="assets/video/m3.webp" muted loop playsinline preload="none" aria-label="Xem như bình thường. Gặp pha cần nói thì bấm I lúc bắt đầu, O lúc kết thúc, rồi chọn tấn công hay phòng thủ."></video></div></li><li><span class="n num" aria-hidden="true">3</span><p>Gắn cầu thủ, loại pha và ghi chú cho tình huống đó.</p><div class="frame "><video src="assets/video/m4.mp4" poster="assets/video/m4.webp" muted loop playsinline preload="none" aria-label="Gắn cầu thủ, loại pha và ghi chú cho tình huống đó."></video></div></li></ol>
+<div class="stage-w"><div class="stage" aria-hidden="true"><div class="frame "><video src="assets/video/h1.mp4" poster="assets/video/h1.webp" muted loop playsinline preload="none" aria-label=""></video></div><div class="frame "><video src="assets/video/h2.mp4" poster="assets/video/h2.webp" muted loop playsinline preload="none" aria-label=""></video></div><div class="frame "><video src="assets/video/h3.mp4" poster="assets/video/h3.webp" muted loop playsinline preload="none" aria-label=""></video></div></div></div></div>
+<div class="wrap" style="padding-top:clamp(80px,10vw,150px);padding-bottom:clamp(150px,16vw,240px)"><div class="head rv"><h2>Đánh dấu xong, bạn có thể</h2></div><div class="feats">
+<article class="card rv"><h3>Lọc theo cầu thủ hoặc loại pha</h3><p>Lưu thành danh sách phát riêng. Số 7 chỉ cần xem phần của số 7.</p>
+<div class="art filt" aria-hidden="true"><div class="chips"><span class="chip" data-p="4"><b class="num">4</b>Minh</span><span class="chip" data-p="7"><b class="num">7</b>Nam</span><span class="chip" data-p="9"><b class="num">9</b>Đức</span><span class="chip" data-p="11"><b class="num">11</b>Tuấn</span><span class="chip" data-p="23"><b class="num">23</b>Khoa</span></div>
+<div class="clip " data-p="7 4"><b class="num">0:36</b><span>#7 Nam, #4 Minh</span><span>Pick &amp; Roll</span></div><div class="clip " data-p="23"><b class="num">2:28</b><span>#23 Khoa</span><span>Ném 3 điểm</span></div><div class="clip " data-p="7"><b class="num">3:34</b><span>#7 Nam</span><span>Turnover</span></div><div class="clip d" data-p="4"><b class="num">4:47</b><span>#4 Minh</span><span>Man-to-man</span></div><div class="clip " data-p="7 23"><b class="num">5:41</b><span>#7 Nam, #23 Khoa</span><span>Fast break</span></div></div></article>
+<article class="card rv"><h3>Khoanh cầu thủ ngay trên hình</h3><p>Video dừng đúng khung hình bạn chọn và hiện tối đa 3 vòng khoanh, cả đội nhìn vào là thấy ai đứng sai vị trí.</p>
+<div class="art spot"><svg viewBox="90 60 780 502" role="img" aria-label="Khung hình trận đấu tối đi, hai cầu thủ số 7 và số 4 được khoanh sáng"><defs><clipPath id="sp"><rect x="300" y="196" width="88" height="190" rx="12"/><rect x="412" y="142" width="86" height="172" rx="12"/></clipPath></defs>
+<image href="assets/spot.webp" width="1000" height="562" style="filter:brightness(.4)"/><image href="assets/spot.webp" width="1000" height="562" clip-path="url(#sp)"/>
+<g fill="none" stroke="#bedf00" stroke-width="4"><rect x="300" y="196" width="88" height="190" rx="12"/><rect x="412" y="142" width="86" height="172" rx="12"/></g>
+<g font-family="Archivo" font-weight="700" font-size="17" fill="#0b0c00"><rect x="300" y="160" width="82" height="28" rx="7" fill="#bedf00"/><text x="311" y="180">#7 Nam</text><rect x="412" y="106" width="90" height="28" rx="7" fill="#bedf00"/><text x="422" y="126">#4 Minh</text></g></svg></div></article>
+<article class="card rv"><h3>Bình luận dưới từng tình huống</h3><p>HLV phó và trợ lý góp ý ngay trên pha đó, khỏi chụp màn hình gửi qua Zalo.</p>
+<div class="art" aria-hidden="true"><div class="clip " data-p=""><b class="num">0:36</b><span>#7 Nam, #4 Minh</span><span>Pick &amp; Roll</span></div><div style="height:10px"></div>
+<div class="msg"><i>AN</i><div><b>Trợ lý An</b>Minh lên màn hơi thấp, hậu vệ lách qua được.</div></div>
+<div class="msg"><i>HÙ</i><div><b>HLV Hùng</b>Mai tập lại pha này: màn cao hơn một bước.</div></div>
+<div class="msg" style="margin-bottom:44px"><i>AN</i><div><b>Trợ lý An</b>Em xếp vào 15 phút đầu buổi.</div></div></div></article>
+<article class="card rv"><h3>Ghép thành một file video</h3><p>Các tình huống đã lọc được cắt và ghép ngay trên máy bạn, xuất ra file để gửi cho cầu thủ.</p>
+<div class="art join" aria-hidden="true"><div class="src"><i></i><i></i><i></i><i></i></div><svg width="26" height="56" viewBox="0 0 26 56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2v50M4 43l9 10 9-10"/></svg><div class="out"><i></i><i></i><i></i><i></i></div><div class="fn"><span>Nam: các pha tấn công.mp4</span><span>0:33</span></div></div></article></div></div>
+</section>
+
+<section class="sec white" data-tone="light"><div class="wrap">
+<div class="head rv"><h2><span class="giant">Live stats</span><span class="sub">ghi cả trận ngay trên laptop</span></h2><p>Có bản cho cả Mac và Windows, tải về cài một lần là dùng.</p></div>
+<div class="bento">
+<div class="card c3 rv"><h3>Đủ các pha một trận cần</h3><p>Ném 2 điểm, 3 điểm góc và trên vòng cung, ném phạt, rebound tấn công và phòng thủ, kiến tạo, cướp bóng, mất bóng, các loại lỗi, time-out, thay người, bóng luân phiên.</p><div class="art"><div class="pad" aria-hidden="true"><i class="g">2PT<small>+2</small></i><i class="">2PT<small>miss</small></i><i class="g">3PT<small>+3</small></i><i class="">3PT<small>miss</small></i><i class="g">FT<small>+1</small></i><i class="">FT<small>miss</small></i><i class="">OREB</i><i class="">DREB</i><i class="">AST</i><i class="">STL</i><i class="">BLK</i><i class="">TOV<small>tự mất</small></i><i class="">TOV<small>bị steal</small></i><i class="">PF</i><i class="">SF</i></div></div></div>
+<div class="card c3 rv"><h3>Ghi vị trí ném trên sơ đồ sân</h3><p>Chạm vào chỗ cầu thủ ném. Hết trận có sẵn shot chart.</p><div class="art"><svg class="court" viewBox="0 0 150 140" role="img" aria-label="Shot chart của trận mẫu, chạm vào sân để thêm cú ném"><rect class="pt" x="50.5" y=".5" width="49" height="58"/><path class="ln" d="M.5 .5h149v139H.5zM50.5 .5v58h49v-58M9 .5v29.4A67.5 67.5 0 0 0 141 29.9V.5M66 12h18"/><circle class="ln" cx="75" cy="58" r="18"/><circle class="ln" cx="75" cy="15.75" r="2.4"/></svg></div></div>
+<div class="card c2 rv"><h3>Tự đếm lỗi đồng đội và time-out</h3><p>Phần mềm báo khi đối phương bắt đầu được ném phạt và khi đội đã dùng hết time-out của giai đoạn đó.</p><div class="art foul" aria-hidden="true"><div><span>Lỗi đội</span><i class="d f"></i><i class="d f"></i><i class="d f"></i><i class="d f"></i><i class="d f"></i><b class="tag">BONUS</b></div><div><span>Time-out</span><i class="d f"></i><i class="d f"></i><i class="d f"></i><b class="tag n">TO 3/3</b></div></div></div>
+<div class="card c2 rv"><h3>Bấm nhầm vẫn lấy lại được</h3><p>Máy chủ tự lưu bản cũ trong lúc ghi, xoá nhầm một pha hay cả loạt pha đều khôi phục được.</p><div class="art snap" aria-hidden="true"><div><span>20:14, tỉ số 24–21</span><span>86 pha</span></div><div><span>20:21, tỉ số 30–25</span><span>104 pha</span></div><div class="now"><span>20:27, tỉ số 34–28</span><span>Khôi phục</span></div></div></div>
+<div class="card c2 rv"><h3>Nhập danh sách đội trong vài giây</h3><p>Dán thẳng hai cột số áo và tên từ Excel, hoặc lấy đội hình trận trước rồi sửa số áo.</p><div class="art" aria-hidden="true"><div class="xl"><div><span>A</span><span>B</span></div><div><span>4</span><span>Minh</span></div><div><span>7</span><span>Nam</span></div><div><span>9</span><span>Đức</span></div><div><span>11</span><span>Tuấn</span></div></div></div></div>
+<div class="card c6 rv"><div class="boxhd"><div><h3>Box score và chỉ số phân tích</h3><p>+/-, chỉ số hiệu suất EFF, điểm trong khu vực sơn, điểm phản công nhanh. In ra PDF phát cho đội, hoặc tải CSV về mở bằng Excel.</p></div><div class="num" aria-hidden="true">34<span>–28</span></div></div><div class="scroll" tabindex="0" aria-label="Box score của trận mẫu"><table class="box"><thead><tr><th>#</th><th>Cầu thủ</th><th>MIN</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>TOV</th><th>PF</th><th>EFF</th><th>+/-</th></tr></thead><tbody><tr><td>4</td><td>Minh</td><td>22:28</td><td class=p>0</td><td>0/1</td><td>0/1</td><td>0/0</td><td>0</td><td>1</td><td>0</td><td>2</td><td>0</td><td>-2</td><td>+6</td></tr><tr><td>5</td><td>Quân</td><td>10:00</td><td class=p>7</td><td>3/4</td><td>1/1</td><td>0/0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>7</td><td>-4</td></tr><tr><td>7</td><td>Nam</td><td>22:28</td><td class=p>23</td><td>8/14</td><td>5/8</td><td>2/2</td><td>5</td><td>1</td><td>0</td><td>4</td><td>0</td><td>19</td><td>+6</td></tr><tr><td>9</td><td>Đức</td><td>12:28</td><td class=p>2</td><td>0/3</td><td>0/1</td><td>2/2</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>-1</td><td>+10</td></tr><tr><td>11</td><td>Tuấn</td><td>22:28</td><td class=p>0</td><td>0/2</td><td>0/0</td><td>0/0</td><td>5</td><td>2</td><td>0</td><td>1</td><td>2</td><td>4</td><td>+6</td></tr><tr><td>14</td><td>Bảo</td><td>10:00</td><td class=p>0</td><td>0/1</td><td>0/0</td><td>0/0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>-4</td></tr><tr><td>23</td><td>Khoa</td><td>12:28</td><td class=p>2</td><td>1/2</td><td>0/1</td><td>0/0</td><td>0</td><td>2</td><td>0</td><td>0</td><td>1</td><td>3</td><td>+10</td></tr></tbody></table></div></div>
+</div></div></section>
+
+<section class="sec grey" data-tone="light"><div class="wrap org">
+<div class="rv"><h2>Dùng chung cho cả ban huấn luyện</h2><p>Chủ CLB mời HLV vào bằng mã 6 số và chia theo từng tuyến đội như U14, U16 hay đội tuyển trường. HLV nào cũng chỉ thấy đội mình phụ trách.</p></div>
+<div class="rv" aria-hidden="true"><div class="code"><i class="num">4</i><i class="num">8</i><i class="num">2</i><i class="num">9</i><i class="num">1</i><i class="num">5</i></div>
+<div class="team"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" aria-hidden="true"><circle cx="50" cy="50" r="48"/><path d="M50 2v96M2 50h96M17 15Q42 50 17 85M83 15Q58 50 83 85"/></svg><b>U14</b><span>HLV An</span></div><div class="team"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" aria-hidden="true"><circle cx="50" cy="50" r="48"/><path d="M50 2v96M2 50h96M17 15Q42 50 17 85M83 15Q58 50 83 85"/></svg><b>U16</b><span>HLV Hùng</span></div><div class="team"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" aria-hidden="true"><circle cx="50" cy="50" r="48"/><path d="M50 2v96M2 50h96M17 15Q42 50 17 85M83 15Q58 50 83 85"/></svg><b>Đội tuyển trường</b><span>HLV Hùng, HLV Linh</span></div></div>
 </div></section>
 
-<section id="hoi"><div class="w">
-  <h2>Hỏi đáp</h2><p class="lead"></p>
-  <details><summary>App có chạy khi không có mạng không?</summary><p>Không. App mở bản web GameReview nên cần mạng. Mất mạng sẽ hiện trang "Thử lại".</p></details>
-  <details><summary>Khi web cập nhật, tôi có phải tải lại app không?</summary><p>Không. App luôn mở bản mới nhất. Chỉ cần tải lại khi có phiên bản app mới (hiếm khi).</p></details>
-  <details><summary>Tại sao máy báo app không an toàn?</summary><p>Vì app chưa được ký số (Apple và Microsoft thu phí chứng chỉ hằng năm). Làm theo phần "Hướng dẫn tải và cài app" ở trên để mở lần đầu.</p></details>
-  <details><summary>Dùng camera hoặc micro không được?</summary><p>Mac: Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Camera / Micro, bật cho GameReview. Windows: Cài đặt → Quyền riêng tư → Camera / Micro, bật cho ứng dụng trên máy tính.</p></details>
-  <details><summary>Nút tải báo lỗi 404?</summary><p>Bản cài đặt đang được tạo hoặc chưa phát hành. Chờ vài phút rồi thử lại, hoặc nhắn người phụ trách.</p></details>
-</div></section>
+<section class="sec dark" data-tone="dark"><div class="wrap"><div class="head rv"><h2>Câu hỏi thường gặp</h2></div>
+<div class="faq"><details open><summary>Tôi có phải tải video trận đấu về máy không?</summary><p>Không. GameReview chỉ cần link YouTube của trận.</p></details><details><summary>Tôi dùng Mac có được không?</summary><p>Được. App có bản riêng cho Mac chip Apple, Mac chip Intel và Windows, cách dùng như nhau.</p></details><details><summary>Khác gì phần mềm thống kê giải đấu đang dùng?</summary><p>Bạn không cần mượn máy Windows vì app chạy được cả trên Mac, và stats nằm cùng chỗ với video trận đấu. Hết trận là có box score và shot chart để in phát cho đội.</p></details></div></div></section>
 
-<footer><div class="w">GameReview · <a href="/">Mở bản web</a> · <a href="https://github.com/haibumsp-eng/GameReview/releases/tag/desktop-latest">Tất cả bản tải</a></div></footer>
-
-<script>
-(function(){
-  var B='https://github.com/haibumsp-eng/GameReview/releases/download/desktop-latest/';
-  var ua=navigator.userAgent, win=/Windows/i.test(ua), mac=/Macintosh|Mac OS X/i.test(ua)&&!/iPhone|iPad/i.test(ua);
-  var a=document.getElementById('dlMain'),t=document.getElementById('dlMainT'),s=document.getElementById('dlMainS');
-  if(win){a.href=B+'GameReview-win-x64.exe';t.firstChild.nodeValue='Tải cho Windows';s.textContent='GameReview-win-x64.exe'}
-  else if(mac){
-    t.firstChild.nodeValue='Tải cho MacBook';s.textContent='Chọn bản đúng chip ở dưới';a.href='#tai';
-    a.addEventListener('click',function(e){e.preventDefault();var g=document.createElement('canvas').getContext('webgl'),r='';
-      try{var d=g.getExtension('WEBGL_debug_renderer_info');r=g.getParameter(d.UNMASKED_RENDERER_WEBGL)}catch(x){}
-      location.href=B+(/Apple M|Apple GPU/i.test(r)?'GameReview-mac-arm64.dmg':'GameReview-mac-x64.dmg')});
-    s.textContent='Tự chọn chip M hoặc Intel';
-  }
-  document.getElementById('tabs').addEventListener('click',function(e){var p=e.target.dataset.p;if(!p)return;
-    [].forEach.call(document.querySelectorAll('.tabs button,.pane'),function(x){x.classList.remove('on')});
-    e.target.classList.add('on');document.getElementById(p).classList.add('on')});
-})();
-</script>
+<section class="lime-sec" data-tone="light"><svg viewBox="0 0 150 140" aria-hidden="true"><rect class="pt" x="50.5" y=".5" width="49" height="58"/><path class="ln" d="M.5 .5h149v139H.5zM50.5 .5v58h49v-58M9 .5v29.4A67.5 67.5 0 0 0 141 29.9V.5M66 12h18"/><circle class="ln" cx="75" cy="58" r="18"/><circle class="ln" cx="75" cy="15.75" r="2.4"/></svg><div class="wrap"><h2>Trận gần nhất của đội bạn đang nằm trên YouTube.</h2><p>Mở nó trong GameReview, đánh dấu 5 tình huống đầu tiên rồi tự đo xem mất bao lâu.</p><a class="btn ink big" href="tai-app.html">Bắt đầu mổ băng</a></div></section>
+</main>
+<footer class="dark" data-tone="dark"><div class="wrap">
+<div class="ft"><div><a class="logo" href="index.html" aria-label="GameReview, trang chủ"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="50" cy="44" r="36"/><path d="M50 8v20M50 60v20M14 44h23M69 44h17M25.3 21Q44.3 44 25.3 67M74.7 21Q55.7 44 74.7 67"/></g><path d="M39.5 29.5v29l25.5-14.5z" stroke="#bedf00" stroke-width="4" stroke-linejoin="round"/><path stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M14 93h72M14 88v10M86 88v10M26 93v4M38 93v4M50 93v4M62 93v4M74 93v4"/></svg><span>GAME <b>REVIEW</b></span></a><span class="mut">Liên hệ</span><br><a class="mail" href="mailto:haibum.sp@gmail.com">haibum.sp@gmail.com</a></div>
+<ul><li><a href="index.html">Trang chủ</a></li><li><a href="huong-dan.html">Hướng dẫn sử dụng</a></li><li><a href="goi-dich-vu.html">Gói dịch vụ</a></li></ul>
+<ul><li><a href="tai-app.html">Tải app cho máy tính</a></li><li><a href="https://gamereview.haibum-sp.workers.dev/?web=1">Đăng nhập</a></li></ul></div>
+</div></footer>
+<script src="assets/site.js"></script>
 </body>
 </html>
