@@ -8,6 +8,7 @@ import { RecCam } from './components/RecCam'
 import { BoardOverlay } from './components/Board'
 import { ScorePad } from './components/ScorePad'
 import { DialogHost } from './components/DialogHost'
+import { WEB_GATE } from './features'
 // Font đóng gói cùng app (đủ dấu tiếng Việt, không phụ thuộc máy người dùng).
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource/be-vietnam-pro/300.css'
@@ -39,7 +40,7 @@ const boardScale = Math.min(3, Math.max(0.4, parseFloat(location.hash.match(/sca
 if (new URLSearchParams(location.search).has('web')) localStorage.setItem('gr-web', '1')
 const webOk = import.meta.env.DEV || /GameReviewDesktop/.test(navigator.userAgent) || localStorage.getItem('gr-web') === '1'
   || /(?:rec|cam|remote|scorepad|board)=[0-9a-f]{16,64}/.test(location.hash)
-if (!webOk) { location.replace('/download/'); throw new Error('redirect') }
+if (WEB_GATE && !webOk) { location.replace('/download/'); throw new Error('redirect') }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
