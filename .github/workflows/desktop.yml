@@ -31,7 +31,17 @@ jobs:
       - run: npm ci
       - name: Build macOS (Intel + Apple Silicon)
         if: runner.os == 'macOS'
-        run: npm run dist:mac
+        run: |
+          # hdiutil hay báo "resource busy" khi Spotlight quét ổ đĩa ảo: tắt Spotlight, build từng chip riêng, thử lại nếu lỗi.
+          sudo mdutil -a -i off || true
+          for arch in arm64 x64; do
+            for try in 1 2 3; do
+              sudo pkill -f diskimages-helper || true
+              npx electron-builder --mac --$arch && break
+              [ $try = 3 ] && exit 1
+              echo "Thử lại $arch lần $((try+1))"; sleep 15
+            done
+          done
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false' # chưa ký số: macOS sẽ cảnh báo lần mở đầu, xem desktop/README.md
       - name: Build Windows
