@@ -1,0 +1,51 @@
+# Đóng gói app GameReview cho macOS (.dmg) và Windows (.exe) bằng Electron.
+# Chạy tay: tab Actions → "Desktop app" → Run workflow. Hoặc đẩy tag dạng desktop-v1.0.0 để tự tạo bản Release có file tải về.
+name: Desktop app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Build macOS (Intel + Apple Silicon)
+        if: runner.os == 'macOS'
+        run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false' # chưa ký số: macOS sẽ cảnh báo lần mở đầu, xem desktop/README.md
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameReview-${{ runner.os }}
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.exe
+          if-no-files-found: error
+      - name: Đính vào Release (khi đẩy tag)
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            desktop/release/*.dmg
+            desktop/release/*.exe

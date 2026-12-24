@@ -2,3 +2,5 @@ node_modules
 dist
 *.local
 public/ffmpeg
+desktop/node_modules
+desktop/release
