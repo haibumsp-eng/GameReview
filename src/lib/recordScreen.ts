@@ -17,6 +17,9 @@ export function pickFormat(): { mime: string; ext: string } {
   return { mime: '', ext: 'webm' }
 }
 
+/** Đang chạy trong app tải về máy (Electron) chứ không phải trình duyệt. */
+export const isDesktopApp = navigator.userAgent.includes('GameReviewDesktop')
+
 export function canRecord(): boolean {
   return !!navigator.mediaDevices?.getDisplayMedia && typeof MediaRecorder !== 'undefined'
 }
@@ -34,7 +37,8 @@ export async function startCapture(videoEl: HTMLElement): Promise<MediaStream> {
       preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude',
       systemAudio: 'exclude', monitorTypeSurfaces: 'exclude',
     } as any)
-  } catch {
+  } catch (e) {
+    if (isDesktopApp && (e as DOMException)?.name === 'NotSupportedError') throw new Error('Bản app đang dùng là bản cũ, chưa quay được video. Hãy tải bản GameReview mới nhất và cài lại.')
     throw new Error('Bạn đã huỷ hoặc trình duyệt không cho phép quay. Hãy bấm lại và chọn “Cho phép / Chia sẻ”.')
   }
   const track = stream.getVideoTracks()[0] as any

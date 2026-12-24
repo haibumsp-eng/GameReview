@@ -45,6 +45,13 @@ app.whenReady().then(() => {
   const ok = (wc, permission) => allow.has(permission) && (() => { try { return new URL(wc.getURL()).origin === ORIGIN } catch { return false } })()
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(ok(wc, permission)))
   session.defaultSession.setPermissionCheckHandler((wc, permission) => !!wc && ok(wc, permission))
+  // "Quay lại từ YouTube": Electron không có hộp chọn tab như Chrome, phải tự trả lời yêu cầu quay.
+  // Chỉ đưa đúng trang GameReview đang mở (hình + tiếng), nên không cần quyền Screen Recording của macOS. Vẫn nghe được tiếng trong lúc quay.
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
+    const f = req.frame
+    const mine = f && f === f.top && req.userGesture && (() => { try { return new URL(f.url).origin === ORIGIN } catch { return false } })()
+    try { cb(mine ? { video: f, ...(req.audioRequested ? { audio: f, enableLocalEcho: true } : {}) } : {}) } catch { /* từ chối: trang nhận lỗi và báo cho người dùng */ }
+  })
   if (process.platform === 'darwin') {
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' },

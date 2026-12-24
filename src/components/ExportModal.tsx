@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { exportVideo, mergeSegs } from '../lib/exportVideo'
-import { canRecord, pickFormat, runRecording, startCapture } from '../lib/recordScreen'
+import { canRecord, isDesktopApp, pickFormat, runRecording, startCapture } from '../lib/recordScreen'
 import { useUi, setCaption, introSeconds, type Corner } from '../store'
 import { yt, Q_LABEL, Q_ORDER } from '../youtube'
 import { CaptionOptions } from './CaptionOptions'
@@ -122,10 +122,10 @@ export function ExportModal(props: { clips: Clip[]; videos: GameVideo[]; title: 
               <b>Trước khi quay, hãy kiểm tra:</b>
               <ol>
                 <li><b>Wifi ổn định</b> (tốt nhất cắm dây mạng). Mạng yếu thì YouTube tự giảm độ nét và video quay ra sẽ mờ.</li>
-                <li>Dùng <b>Chrome hoặc Edge trên máy tính</b>.</li>
-                <li>Khi trình duyệt hỏi, chọn <b>đúng tab này</b> và để bật <b>“Chia sẻ âm thanh”</b>.</li>
+                {!isDesktopApp && <li>Dùng <b>Chrome hoặc Edge trên máy tính</b>.</li>}
+                {!isDesktopApp && <li>Khi trình duyệt hỏi, chọn <b>đúng tab này</b> và để bật <b>“Chia sẻ âm thanh”</b>.</li>}
                 <li><b>Không thu nhỏ cửa sổ</b>, không rê chuột lên video trong lúc quay.</li>
-                <li>Thời gian quay bằng độ dài video: khoảng <b>{fmt(total + holdTotal)}</b>. Nếu bạn chuyển sang tab khác, app <b>tự tạm dừng</b> và ghi tiếp khi bạn quay lại.</li>
+                <li>Thời gian quay bằng độ dài video: khoảng <b>{fmt(total + holdTotal)}</b>. Nếu bạn {isDesktopApp ? 'thu nhỏ hoặc che khuất cửa sổ' : 'chuyển sang tab khác'}, app <b>tự tạm dừng</b> và ghi tiếp khi bạn quay lại.</li>
               </ol>
               <div className="muted">File sẽ là .{pickFormat().ext}{pickFormat().ext === 'mp4' ? ' (xem được trên điện thoại)' : ' (xem tốt trên máy tính)'}.</div>
             </div>

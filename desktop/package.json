@@ -1,7 +1,7 @@
 {
   "name": "gamereview-desktop",
   "productName": "GameReview",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "GameReview cho macOS và Windows (vỏ Electron mở bản web đã triển khai)",
   "main": "main.js",
   "private": true,
