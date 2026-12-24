@@ -33,6 +33,14 @@ const boardTheme = /theme=(hkbc|studium)/.test(location.hash) ? 'hkbc' : 'nba'
 const boardLines = /lines=2/.test(location.hash) ? 2 : 1
 const boardScale = Math.min(3, Math.max(0.4, parseFloat(location.hash.match(/scale=([0-9.]+)/)?.[1] ?? '1') || 1))
 
+// Bản web chỉ còn trang tải app: người dùng thường vào địa chỉ gốc sẽ được chuyển sang /download/.
+// Vẫn mở bình thường: app desktop (UA có GameReviewDesktop), link không đăng nhập (OBS, điện thoại: #board= #scorepad= #cam= #rec= #remote=),
+// máy dev, và chủ hệ thống dùng trình duyệt bằng cách mở một lần /?web=1 (nhớ trên trình duyệt đó).
+if (new URLSearchParams(location.search).has('web')) localStorage.setItem('gr-web', '1')
+const webOk = import.meta.env.DEV || /GameReviewDesktop/.test(navigator.userAgent) || localStorage.getItem('gr-web') === '1'
+  || /(?:rec|cam|remote|scorepad|board)=[0-9a-f]{16,64}/.test(location.hash)
+if (!webOk) { location.replace('/download/'); throw new Error('redirect') }
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {configError ? <div className="login"><div className="card err" style={{ maxWidth: 480 }}>{configError}</div></div>

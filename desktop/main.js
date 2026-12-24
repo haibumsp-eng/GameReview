@@ -10,6 +10,9 @@ let win = null
 if (!app.requestSingleInstanceLock()) app.quit()
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
 
+// Đánh dấu đây là app desktop: bản web chỉ cho app này vào, người dùng trình duyệt thường được chuyển sang trang tải.
+app.userAgentFallback = `${app.userAgentFallback} GameReviewDesktop/${app.getVersion()}`
+
 // Video / ghi hình tự phát không cần bấm trước.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
