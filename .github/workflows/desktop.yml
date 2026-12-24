@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['desktop-v*']
+    branches: ['**']
+    paths: ['desktop/**', '.github/workflows/desktop.yml']  # sửa app desktop hoặc workflow này là tự build lại (file nằm ở Artifacts)
 
 permissions:
   contents: write
