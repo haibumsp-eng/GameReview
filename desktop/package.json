@@ -27,7 +27,8 @@
       "main.js",
       "config.json",
       "offline.html",
-      "package.json"
+      "package.json",
+      "adhoc-sign.js"
     ],
     "artifactName": "GameReview-${os}-${arch}.${ext}",
     "mac": {
@@ -35,7 +36,8 @@
         "dmg"
       ],
       "category": "public.app-category.sports",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "identity": null
     },
     "dmg": {
       "title": "GameReview ${version}"
@@ -56,6 +58,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
     },
-    "publish": null
+    "publish": null,
+    "afterPack": "adhoc-sign.js"
   }
 }

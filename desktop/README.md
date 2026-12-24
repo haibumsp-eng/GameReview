@@ -8,7 +8,7 @@ Vỏ Electron mở bản web GameReview đã triển khai (địa chỉ trong `c
 
 ## Cài đặt
 - **Windows:** chạy file `.exe`. Nếu hiện "Windows protected your PC", bấm **More info → Run anyway** (app chưa mua chứng chỉ ký số).
-- **macOS:** mở `.dmg`, kéo GameReview vào Applications. Lần đầu bấm chuột phải → **Open** (hoặc System Settings → Privacy & Security → **Open Anyway**), vì app chưa được Apple ký. Chọn bản **arm64** cho Mac chip M, **x64** cho Mac Intel.
+- **macOS:** nếu báo "đã hỏng" (không có nút Open), chạy `xattr -cr /Applications/GameReview.app` trong Terminal rồi mở lại. Mở `.dmg`, kéo GameReview vào Applications. Lần đầu bấm chuột phải → **Open** (hoặc System Settings → Privacy & Security → **Open Anyway**), vì app chưa được Apple ký. Chọn bản **arm64** cho Mac chip M, **x64** cho Mac Intel.
 
 Muốn hết cảnh báo cần chứng chỉ ký số: Apple Developer (99 USD/năm, kèm notarize) và chứng chỉ code signing cho Windows.
 

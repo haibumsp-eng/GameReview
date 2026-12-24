@@ -99,6 +99,7 @@ footer{padding:36px 0 60px;border-top:1px solid var(--line);color:var(--mut);fon
         <li>Biết Mac dùng chip nào: bấm menu Apple ở góc trái màn hình, chọn <b>Giới thiệu về máy Mac</b>. Thấy <b>Apple M1/M2/M3/M4</b> thì tải bản <b>chip M</b>, thấy <b>Intel</b> thì tải bản <b>Intel</b>.</li>
         <li>Mở file <code>.dmg</code> vừa tải, kéo biểu tượng <b>GameReview</b> vào thư mục <b>Applications</b>.</li>
         <li>Lần đầu mở: vào Applications, <b>bấm chuột phải</b> vào GameReview, chọn <b>Open</b>, rồi bấm <b>Open</b> lần nữa.</li>
+        <li>Nếu Mac báo <b>"GameReview đã hỏng"</b> (không có nút Open): mở <b>Terminal</b> (Spotlight, gõ Terminal), dán lệnh <code>xattr -cr /Applications/GameReview.app</code> rồi nhấn Enter, sau đó mở lại app.</li>
         <li>Nếu vẫn bị chặn: <b>Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật</b>, kéo xuống, bấm <b>Vẫn mở</b>.</li>
       </ol>
       <div class="warn">Mac báo "không xác minh được nhà phát triển" là bình thường, vì app chưa mua chứng chỉ Apple. Chỉ cần làm bước 3 một lần.</div>
