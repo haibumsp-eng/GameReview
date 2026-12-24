@@ -9,6 +9,7 @@ import { PlayerPanel } from './PlayerPanel'
 import { Gutter, SplitV } from './Gutter'
 import { useLayout, clamp } from '../layout'
 import { RemoteModal } from './Remote'
+import { PHONE_ENTRY } from '../features'
 import { yt } from '../youtube'
 import { seekVideo } from '../nav'
 import { confirmDialog, promptDialog, dialogOpen } from '../lib/dialog'
@@ -569,7 +570,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
         {canEdit && <button className="btn primary" disabled={!squadId} onClick={() => setNewGame({ title: '', home: squad?.name ?? '', away: '', date: new Date().toISOString().slice(0, 10), len: 600 })}>+ Trận mới</button>}
         </>}
         <span className="spacer" />
-        {game && canEdit && <button className="btn sm" onClick={() => setRemoteOpen(true)}>📱 Điện thoại</button>}
+        {PHONE_ENTRY && game && canEdit && <button className="btn sm" onClick={() => setRemoteOpen(true)}>📱 Điện thoại</button>}
         {game && VIDEO_ENABLED && (
           <button className="btn sm ghost" onClick={toggleVideo}>{showVideo ? 'Ẩn video' : 'Hiện video'}</button>
         )}

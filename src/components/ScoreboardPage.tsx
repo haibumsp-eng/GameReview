@@ -7,6 +7,7 @@ import { StatsPage } from './StatsPage'
 import { confirmDialog, promptDialog } from '../lib/dialog'
 import { BoardOverlay } from './Board'
 import { ScorePad } from './ScorePad'
+import { PHONE_ENTRY } from '../features'
 import { fileToLogo } from '../scoreboard/image'
 import { sbPanel, useSbState, type Panel } from '../scoreboard/api'
 
@@ -220,6 +221,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
       </div>
 
       <div className="sb-cols">
+        {PHONE_ENTRY && (
         <div className="card stack">
           <b>📱 Điều khiển bằng điện thoại</b>
           <div className="muted small-note">Quét mã để mở bảng điều khiển tỉ số và đồng hồ. Không cần đăng nhập.</div>
@@ -227,6 +229,7 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           <div className="row"><input readOnly value={padUrl} onFocus={(e) => e.currentTarget.select()} /><button className="btn sm" onClick={() => copy('pad', padUrl)}>{copied === 'pad' ? '✓' : 'Copy'}</button></div>
           <div className="muted small-note">Ai có địa chỉ này đều điều khiển được bảng. Chỉ đưa cho người cầm bảng.</div>
         </div>
+        )}
 
         <div className="card stack">
           <b>⌨ Điều khiển ngay trên máy này</b>
