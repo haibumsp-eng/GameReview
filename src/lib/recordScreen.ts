@@ -131,7 +131,7 @@ export async function runRecording(stream: MediaStream, clips: RecClip[], title:
     for (let i = 0; i < clips.length && !cancelled && !userStopped; i++) {
       const c = clips[i]
       setRec({ phase: 'waiting', index: i + 1, remain: remainFrom(i, c.start), msg: 'Đang tua tới đoạn tiếp theo…' })
-      const pre = Math.max(0, c.start - 1) // tua lùi 1 giây để YouTube kịp hiện hình trước khi ghi
+      const pre = Math.max(0, c.start - 4) // chạy trước 4 giây (chưa ghi) để tiêu đề, thanh điều khiển YouTube hiện ra sau khi tua kịp tắt
       goToClip({ ...c, start: pre }, true)
       const t0 = Date.now()
       let lastT = -1

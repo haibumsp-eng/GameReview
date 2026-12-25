@@ -16,7 +16,7 @@ export function PlayerPanel() {
   const allVideos = useData((s) => s.videos)
   const { addVideo, removeVideo, renameVideo } = useData()
   const { access, canEdit } = useAccess()
-  // Đang quay màn hình: đẩy tiêu đề, thanh điều khiển của YouTube ra ngoài vùng ghi (xem .video-wrap.clean).
+  // Đang quay màn hình: chặn chuột vào trình phát YouTube (xem .video-wrap.clean).
   const clean = useUi((s) => !!s.rec && s.rec.phase !== 'done' && s.rec.phase !== 'error')
   const videos = allVideos.filter((v) => v.gameId === gameId).sort((a, b) => a.position - b.position)
   const video = videos.find((v) => v.id === videoId)
