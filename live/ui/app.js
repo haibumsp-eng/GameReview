@@ -23,8 +23,8 @@ function renderStatus() {
   const { relay, session } = S
   $('obs').textContent = relay.input ? `OBS: đang gửi ${(relay.kbps / 1000).toFixed(1)} Mbps` : relay.inputError || 'OBS: chờ kết nối'
   $('obs').className = `pill ${relay.input ? 'ok' : relay.inputError ? 'bad' : ''}`
-  const state = { live: 'đang phát', waiting: 'chờ hình', retrying: 'đang nối lại' }
-  $('outs').replaceChildren(...relay.outputs.map((o) => el('span', { className: `pill ${o.state === 'live' ? 'ok' : 'bad'}`, title: o.error, textContent: `${NAMES[o.name]}: ${state[o.state]}` })))
+  const state = { live: 'đang phát', connecting: 'đang kết nối', waiting: 'chờ hình', retrying: 'lỗi, đang nối lại' }
+  $('outs').replaceChildren(...relay.outputs.map((o) => el('span', { className: `pill ${o.state === 'live' ? 'ok' : o.state === 'retrying' ? 'bad' : ''}`, title: o.error, textContent: `${NAMES[o.name]}: ${state[o.state]}` })))
   const cur = S.matches.find((m) => m.id === session.matchId)
   $('now').textContent = session.busy ? 'Đang xử lý…' : cur ? `● ${title(cur)}` : 'Chưa phát trận nào'
   $('start').hidden = !!cur

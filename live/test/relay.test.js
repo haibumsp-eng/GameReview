@@ -57,19 +57,25 @@ test('một luồng OBS, đẩy hai nơi, đổi trận không ngắt OBS', { ti
 })
 
 test('một nơi hỏng không kéo nơi còn lại, không lộ stream key', { timeout: 60000 }, async () => {
-  const relay = new Relay({ ffmpeg, port: 19390, retryMs: 500 })
+  const relay = new Relay({ ffmpeg, port: 19390, retryMs: 500, connectMs: 8000 })
   relay.start()
   await sleep(500)
   const ok = sink(19391, 'ok')
   const obs = spawn(ffmpeg, ['-loglevel', 'error', '-re', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=30',
-    '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '30', '-pix_fmt', 'yuv420p', '-f', 'flv', `${relay.server}/obs`])
+    '-f', 'lavfi', '-i', 'sine=frequency=440', '-c:a', 'aac', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '30', '-pix_fmt', 'yuv420p', '-f', 'flv', `${relay.server}/obs`])
   try {
     await sleep(500)
     await relay.startOutputs([{ name: 'ok', url: ok.url }, { name: 'bad', url: 'rtmp://127.0.0.1:1/x/SECRETKEY123' }])
-    await sleep(5000)
-    const [a, b] = relay.status().outputs
-    assert.strictEqual(a.state, 'live')
-    assert.ok(b.error)
+    // Chờ tới khi nơi tốt đã phát và nơi hỏng đã báo lỗi (FFmpeg trên mỗi hệ điều hành báo nhanh chậm khác nhau).
+    let a, b
+    for (let i = 0; i < 100; i++) {
+      await sleep(250)
+      ;[a, b] = relay.status().outputs
+      if (a.state === 'live' && b.error) break
+    }
+    assert.strictEqual(a.state, 'live', JSON.stringify(relay.status()))
+    assert.ok(b.error, JSON.stringify(relay.status()))
+    assert.notStrictEqual(b.state, 'live')
     assert.doesNotMatch(b.error, /SECRETKEY123/)
   } finally {
     obs.kill('SIGKILL')

@@ -56,13 +56,14 @@ const redact = (s, url) => {
 }
 
 class Relay extends EventEmitter {
-  constructor({ ffmpeg, port = 1935, app = 'live', key = 'obs', retryMs = 3000 }) {
+  constructor({ ffmpeg, port = 1935, app = 'live', key = 'obs', retryMs = 3000, connectMs = 15000 }) {
     super()
     this.ffmpeg = ffmpeg
     this.port = port
     this.app = app
     this.key = key
     this.retryMs = retryMs
+    this.connectMs = connectMs
     this.outputs = new Map()
     this.config = {} // metadata + cấu hình H.264 / AAC, gửi lại cho mỗi luồng mới
     this.inputLive = false
@@ -137,16 +138,25 @@ class Relay extends EventEmitter {
 
   openProc(o, base) {
     const p = spawn(this.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-analyzeduration', '1000000', '-probesize', '1000000',
-      '-f', 'flv', '-i', 'pipe:0', '-map', '0', '-c', 'copy', '-f', 'flv', o.url], { stdio: ['pipe', 'ignore', 'pipe'] })
+      '-progress', 'pipe:1', '-nostats', '-f', 'flv', '-i', 'pipe:0', '-map', '0', '-c', 'copy', '-f', 'flv', o.url], { stdio: ['pipe', 'pipe', 'pipe'] })
     o.proc = p
     o.base = base
     o.startedAt = Date.now()
-    o.state = 'live'
+    o.state = 'connecting' // chỉ báo "đang phát" khi đã có dữ liệu đi ra
     o.stderr = ''
+    const giveUp = setTimeout(() => { o.stderr = 'Không kết nối được máy chủ. Kiểm tra mạng và stream key.'; p.kill('SIGKILL') }, this.connectMs)
+    p.stdout.on('data', (c) => {
+      if (o.proc !== p || o.state === 'live' || !/total_size=[1-9]/.test(c)) return
+      clearTimeout(giveUp)
+      o.state = 'live'
+      o.error = ''
+      this.changed()
+    })
     p.stdin.on('error', () => {})
     p.stderr.on('data', (c) => { o.stderr = (o.stderr + c).slice(-500) })
     p.on('error', (e) => { o.error = e.message })
     p.on('close', () => {
+      clearTimeout(giveUp)
       if (o.proc !== p) return // đã chủ động đóng
       o.proc = null
       o.state = 'retrying'
