@@ -43,10 +43,28 @@ function createCloud({ webUrl, storage, fetch = global.fetch }) {
     return id
   }
 
+  const tokens = new Map() // boardId → mã điều khiển (hỏi trạng thái mỗi giây nên không đọc lại bảng)
+  async function token(boardId) {
+    if (!tokens.has(boardId)) for (const b of await boards()) tokens.set(b.id, b.control_token)
+    if (!tokens.has(boardId)) throw new Error('Không tìm thấy bảng tỉ số.')
+    return tokens.get(boardId)
+  }
+  const ACTIONS = ['score', 'foul', 'start', 'stop', 'set_clock', 'period', 'reset']
+
   return {
+    async boardState(boardId) {
+      const st = must(await (await db()).rpc('sb_state', { p_token: await token(boardId) }))
+      if (st.error) { tokens.delete(boardId); throw new Error(st.error) }
+      return st
+    },
+    async boardAct(boardId, action, arg, side) {
+      if (!ACTIONS.includes(action)) throw new Error('Lệnh không hợp lệ.')
+      const r = must(await (await db()).rpc('sb_act', { p_token: await token(boardId), p_action: action, p_arg: arg ?? null, p_side: side ?? null }))
+      if (r !== 'ok') throw new Error(r)
+    },
     async user() { return (await (await db()).auth.getSession()).data.session?.user.email ?? '' },
     async login(name, password) { must(await (await db()).auth.signInWithPassword({ email: loginEmail(name), password })) },
-    async logout() { await (await db()).auth.signOut() },
+    async logout() { tokens.clear(); await (await db()).auth.signOut() },
     boards,
     async panel(boardId, panel) {
       const board = (await boards()).find((b) => b.id === boardId)

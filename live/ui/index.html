@@ -62,12 +62,37 @@
     <button id="mute">Tắt tiếng</button>
   </section>
 
-  <section class="dock">
-    <h2>Bảng tỉ số</h2>
-    <button id="pad">Tỉ số / đồng hồ</button>
-    <button data-panel="half">Half time</button>
-    <button data-panel="full">Full time</button>
-    <button data-panel="">Ẩn graphic</button>
+  <section class="dock board">
+    <h2>Bảng tỉ số · đồng hồ <span id="boardName"></span></h2>
+    <p id="boardEmpty" class="muted">Đăng nhập và chọn bảng tỉ số cho trận để điều khiển điểm và giờ.</p>
+    <div id="boardBox" class="scorebox" hidden>
+      <div class="team" data-side="home">
+        <span class="tname" id="homeName">HOME</span>
+        <b class="score" id="homeScore">0</b>
+        <div class="btns"><button data-pts="1">+1</button><button data-pts="2">+2</button><button data-pts="3">+3</button><button data-pts="-1">−1</button></div>
+        <div class="btns"><button data-foul="-1" class="sm">−</button><span>Lỗi đội <b id="homeFouls">0</b></span><button data-foul="1" class="sm">+</button></div>
+      </div>
+      <div class="clock">
+        <div class="btns"><button id="perDown" class="sm">‹</button><b id="period">Q1</b><button id="perUp" class="sm">›</button></div>
+        <input id="time" inputmode="numeric" title="Sửa giờ: gõ 7:32 rồi Enter">
+        <button id="go" class="primary">▶ Chạy giờ</button>
+        <div class="btns"><button data-nudge="-10" class="sm">−10s</button><button data-nudge="-1" class="sm">−1s</button><button data-nudge="1" class="sm">+1s</button><button data-nudge="10" class="sm">+10s</button></div>
+      </div>
+      <div class="team" data-side="away">
+        <span class="tname" id="awayName">AWAY</span>
+        <b class="score" id="awayScore">0</b>
+        <div class="btns"><button data-pts="1">+1</button><button data-pts="2">+2</button><button data-pts="3">+3</button><button data-pts="-1">−1</button></div>
+        <div class="btns"><button data-foul="-1" class="sm">−</button><span>Lỗi đội <b id="awayFouls">0</b></span><button data-foul="1" class="sm">+</button></div>
+      </div>
+    </div>
+    <div class="btns graphics">
+      <button data-panel="half" class="sm">Half time</button>
+      <button data-panel="full" class="sm">Full time</button>
+      <button data-panel="compare" class="sm">So sánh đội</button>
+      <button data-panel="" class="sm">Ẩn graphic</button>
+      <span class="grow"></span>
+      <button id="resetBoard" class="sm">Đặt lại</button>
+    </div>
   </section>
 
   <section class="dock controls">

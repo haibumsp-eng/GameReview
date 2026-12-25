@@ -6,7 +6,7 @@ App livestream riêng (không nằm trong app GameReview), dùng chung tài kho�
 1. Camera → HDMI → capture card → Mac. Tắt OBS và các app khác đang dùng capture card.
 2. Mở app, đồng ý cho dùng Camera và Micro (System Settings → Privacy & Security nếu lỡ từ chối).
 3. **Thiết lập hình và tiếng**: tích đúng capture card (nếu Mac còn webcam sẵn, bỏ tích nó). Tiếng để **Tự động**.
-4. Thấy hình trong khung xem trước là phát được. Màn chờ, Half time, Full time, Tỉ số / đồng hồ nằm ngay dưới khung.
+4. Thấy hình trong khung xem trước là phát được. Ô **Bảng tỉ số · đồng hồ** ở hàng dưới: điểm, lỗi đội, hiệp, giờ (phím Space chạy / dừng), Half time, Full time.
 5. Camera nên xuất HDMI sạch (tắt chữ thông số trên màn hình máy quay).
 
 ## Cài đặt

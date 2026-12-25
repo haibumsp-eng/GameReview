@@ -129,13 +129,9 @@ const actions = {
   next: () => session.next(),
   copy: ({ text }) => clipboard.writeText(String(text)),
   open: ({ url }) => { if (/^https:\/\//.test(url)) return shell.openExternal(url) },
-  // Bảng điều khiển tỉ số và link OBS của sân: dùng lại đúng trang của bản web.
-  scorepad: async ({ boardId }) => {
-    const b = (await cloud.boards()).find((x) => x.id === boardId)
-    if (!b) throw new Error('Không tìm thấy bảng tỉ số.')
-    const pad = new BrowserWindow({ width: 440, height: 760, title: `Điều khiển: ${b.name}`, webPreferences: { sandbox: true, contextIsolation: true } })
-    await pad.loadURL(`${WEB}#scorepad=${b.control_token}`)
-  },
+  boardState: ({ boardId }) => cloud.boardState(boardId),
+  boardAct: ({ boardId, action, arg, side }) => cloud.boardAct(boardId, action, arg, side),
+  // Link bảng tỉ số cho Browser Source khi dùng OBS.
   overlayUrl: async ({ boardId }) => {
     const b = (await cloud.boards()).find((x) => x.id === boardId)
     if (!b) throw new Error('Không tìm thấy bảng tỉ số.')

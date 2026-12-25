@@ -88,12 +88,97 @@ async function syncStudio() {
 function syncMatch() {
   const m = S.matches.find((x) => x.id === S.session.matchId) || S.matches.find((x) => x.status === 'pending')
   const boardId = S.settings.source === 'studio' ? m?.boardId || '' : ''
+  watchBoard(S.user ? m?.boardId || '' : '')
   studio.setScene(cardOn ? 'card' : 'match', { title: m ? `${m.home}  vs  ${m.away}` : 'Sắp phát sóng', sub: m?.league || '' })
   if (boardId !== boardShown && (!boardId || S.user)) {
     boardShown = boardId
     void call('setOverlay', { boardId }).catch((e) => { boardShown = null; say(e.message) })
   }
 }
+
+/* ---------- Ô điều khiển điểm và đồng hồ ---------- */
+let ctl = '', st = null, stAt = 0, resetArmed = 0
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+const clockNow = () => (st ? Math.max(0, st.running ? st.clock - (Date.now() - stAt) / 1000 : st.clock) : 0)
+
+function watchBoard(id) {
+  if (id === ctl) return
+  ctl = id
+  st = null
+  drawBoard()
+  void pollBoard()
+}
+
+async function pollBoard() {
+  const id = ctl
+  if (!id) return
+  try {
+    const next = await call('boardState', { boardId: id })
+    if (id !== ctl) return
+    st = next; stAt = Date.now()
+    drawBoard()
+  } catch (e) { if (id === ctl) $('boardName').textContent = `· ${e.message}` }
+}
+
+function drawBoard() {
+  $('boardBox').hidden = !st
+  $('boardEmpty').hidden = !!st
+  if (!st) { $('boardName').textContent = ''; return }
+  $('boardName').textContent = st.linked ? `· ${st.name} · điểm từ Live Stats` : `· ${st.name}`
+  for (const side of ['home', 'away']) {
+    $(`${side}Name`).textContent = st[side]
+    $(`${side}Score`).textContent = st.score[side]
+    $(`${side}Fouls`).textContent = st.fouls?.[side] ?? 0
+  }
+  $('period').textContent = st.period <= 4 ? `Q${st.period}` : `OT${st.period - 4}`
+  $('go').textContent = st.running ? '❚❚ Dừng giờ' : '▶ Chạy giờ'
+  $('go').classList.toggle('danger', !!st.running)
+  for (const b of document.querySelectorAll('[data-panel]')) b.classList.toggle('on', !!b.dataset.panel && st.panel === b.dataset.panel)
+  tickClock()
+}
+
+function tickClock() { if (st && document.activeElement !== $('time')) $('time').value = mmss(clockNow()) }
+
+/** Gửi một lệnh rồi đọc lại ngay để hai bên khớp nhau. */
+async function boardCmd(action, arg = null, side = null) {
+  if (!ctl) return say('Trận sắp phát chưa chọn bảng tỉ số.')
+  try { await call('boardAct', { boardId: ctl, action, arg, side }) } catch (e) { say(e.message) }
+  await pollBoard()
+}
+
+const toggleClock = () => st && boardCmd(st.running ? 'stop' : 'start')
+for (const b of document.querySelectorAll('[data-pts]')) b.onclick = () => boardCmd('score', +b.dataset.pts, b.closest('.team').dataset.side)
+for (const b of document.querySelectorAll('[data-foul]')) b.onclick = () => boardCmd('foul', +b.dataset.foul, b.closest('.team').dataset.side)
+for (const b of document.querySelectorAll('[data-nudge]')) b.onclick = () => boardCmd('set_clock', Math.max(0, Math.round(clockNow() + +b.dataset.nudge)))
+for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => {
+  if (!ctl) return say('Trận sắp phát chưa chọn bảng tỉ số.')
+  const panel = st?.panel === b.dataset.panel ? '' : b.dataset.panel // bấm lại nút đang bật = ẩn
+  void run(() => call('panel', { boardId: ctl, panel })).then(pollBoard)
+}
+$('go').onclick = toggleClock
+$('perDown').onclick = () => st && st.period > 1 && boardCmd('period', st.period - 1)
+$('perUp').onclick = () => st && st.period < 12 && boardCmd('period', st.period + 1)
+$('time').onkeydown = (e) => {
+  if (e.key === 'Escape') return $('time').blur()
+  if (e.key !== 'Enter') return
+  const m = $('time').value.trim().match(/^(\d{1,2})(?::(\d{2}))?$/)
+  if (!m) return say('Nhập giờ dạng 7:32')
+  $('time').blur()
+  void boardCmd('set_clock', +m[1] * 60 + +(m[2] ?? 0))
+}
+$('resetBoard').onclick = () => {
+  // Bấm hai lần trong 3 giây mới đặt lại, tránh lỡ tay giữa trận.
+  if (Date.now() > resetArmed) {
+    resetArmed = Date.now() + 3000
+    $('resetBoard').textContent = 'Bấm lần nữa để đặt lại'
+    return setTimeout(() => { $('resetBoard').textContent = 'Đặt lại' }, 3000)
+  }
+  resetArmed = 0
+  $('resetBoard').textContent = 'Đặt lại'
+  void boardCmd('reset')
+}
+setInterval(pollBoard, 1000)
+setInterval(tickClock, 200)
 
 const saveStudio = (patch) => run(() => call('saveStudio', { patch })).then(() => syncStudio()).catch((e) => say(e.message))
 
@@ -158,7 +243,6 @@ function render() {
     return el('li', { className: m.status },
       el('span', { className: 'grow', textContent: `${title(m)}${board ? ` — ${board.name}` : ''}${m.stats ? ' · stats' : ''}` }),
       ...Object.entries(m.links || {}).map(([k, url]) => btn(NAMES[k], () => run(() => call('open', { url })))),
-      ...(board ? [btn('Tỉ số', () => run(() => call('scorepad', { boardId: board.id })))] : []),
       ...(board && S.settings.source === 'obs' ? [btn('Link OBS', () => run(() => call('overlayUrl', { boardId: board.id })), { title: 'Copy địa chỉ bảng tỉ số cho Browser Source' })] : []),
       ...(m.status === 'pending' && !S.session.matchId ? [btn('Phát', () => run(() => call('start', { id: m.id })), { disabled: S.session.busy || !S.relay.input })] : []),
       ...(m.status !== 'live' ? [btn('×', () => run(() => call('removeMatch', { id: m.id })), { title: 'Xoá khỏi lịch' })] : []))
@@ -238,8 +322,6 @@ $('mute').onclick = () => {
   $('mute').classList.toggle('danger', muted)
 }
 setInterval(() => { $('level').value = studio.level() }, 100)
-$('pad').onclick = () => boardShown ? run(() => call('scorepad', { boardId: boardShown })) : say('Trận sắp phát chưa chọn bảng tỉ số.')
-for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => boardShown ? run(() => call('panel', { boardId: boardShown, panel: b.dataset.panel })) : say('Trận sắp phát chưa chọn bảng tỉ số.')
 $('logo').onchange = () => {
   const f = $('logo').files[0]
   if (!f) return
@@ -251,6 +333,12 @@ $('logo').onchange = () => {
 $('logoOff').onclick = () => void saveStudio({ logo: '' }).then(() => studio.setLogo(''))
 document.addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return
+  if (e.code === 'Space') { // Space: chạy / dừng giờ
+    e.preventDefault()
+    document.activeElement?.blur()
+    if (!e.repeat) void toggleClock()
+    return
+  }
   const b = $('cams').children[+e.key - 1]
   if (b) b.click()
 })

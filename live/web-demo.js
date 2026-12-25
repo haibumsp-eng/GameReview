@@ -31,7 +31,10 @@ window.live = {
       const list = a.text.split('\\n').map((l) => l.split(/\\s+(?:vs|-)\\s+/i)).filter((x) => x.length === 2)
       list.forEach(([home, away]) => demo.matches.push({ id: 'm' + Math.random(), home, away, league: a.league, boardId: a.boardId, status: 'pending', links: {} }))
       return { added: list.length, bad: [] }
-    } else if (name === 'setOverlay') board(a.boardId)
+    } else if (name === 'setOverlay') { overlayOn = !!a.boardId; board() }
+    else if (name === 'boardState') { const m = demo.matches.find((x) => x.status === 'live') || pending() || {}; return { ...sb, name: 'Sân 1', home: m.home || 'HOME', away: m.away || 'AWAY', clock: now() } }
+    else if (name === 'boardAct') act(a)
+    else if (name === 'panel') sb.panel = a.panel
     else return { warnings: ['Bản web xem thử: nút này chỉ chạy trong app.'] }
     return { warnings: [] }
   },
@@ -56,17 +59,35 @@ Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: {
   enumerateDevices: async () => devices,
   getUserMedia: async (c) => { if (!c.video) throw new Error('bản xem thử không có micro'); return court.captureStream(30) },
 } })
-/* Bảng tỉ số mẫu (BGRA), chỉ để xem vị trí. */
-function board(on) {
-  if (!window.demoOverlay) return
-  if (!on) return window.demoOverlay(null)
-  const c = new OffscreenCanvas(760, 90), x = c.getContext('2d')
-  x.fillStyle = '#121214'; x.fillRect(0, 0, 760, 90); x.fillStyle = '#bedf00'; x.fillRect(0, 0, 12, 90); x.fillStyle = '#9aa0ff'; x.fillRect(748, 0, 12, 90)
-  x.fillStyle = '#fff'; x.font = '800 40px system-ui'; x.textAlign = 'center'; x.fillText('HOME  12    Q1 08:24    9  AWAY', 380, 60)
-  const d = x.getImageData(0, 0, 760, 90).data
-  for (let i = 0; i < d.length; i += 4) { const r = d[i]; d[i] = d[i + 2]; d[i + 2] = r }
-  window.demoOverlay({ x: 580, y: 960, width: 760, height: 90, data: d })
+/* Bảng tỉ số mẫu: bấm điểm / giờ là thấy đổi ngay trên hình. */
+const sb = { score: { home: 0, away: 0 }, fouls: { home: 0, away: 0 }, period: 1, clock: 600, running: false, panel: '' }
+let since = 0, overlayOn = false
+const now = () => Math.max(0, sb.running ? sb.clock - (Date.now() - since) / 1000 : sb.clock)
+function act({ action, arg, side }) {
+  if (action === 'score') sb.score[side] = Math.max(0, sb.score[side] + arg)
+  else if (action === 'foul') sb.fouls[side] = Math.max(0, sb.fouls[side] + arg)
+  else if (action === 'start') { since = Date.now(); sb.running = true }
+  else if (action === 'stop') { sb.clock = now(); sb.running = false }
+  else if (action === 'set_clock') { sb.clock = arg; since = Date.now() }
+  else if (action === 'period') Object.assign(sb, { period: arg, clock: arg > 4 ? 300 : 600, running: false })
+  else Object.assign(sb, { score: { home: 0, away: 0 }, fouls: { home: 0, away: 0 }, period: 1, clock: 600, running: false })
+  board()
 }
+/* Ảnh gửi dạng BGRA, giống bảng thật từ app. */
+function board() {
+  if (!window.demoOverlay) return
+  if (!overlayOn) return window.demoOverlay(null)
+  const m = demo.matches.find((x) => x.status === 'live') || pending() || {}
+  const c = new OffscreenCanvas(900, 90), x = c.getContext('2d')
+  x.fillStyle = '#121214'; x.fillRect(0, 0, 900, 90); x.fillStyle = '#bedf00'; x.fillRect(0, 0, 12, 90); x.fillStyle = '#9aa0ff'; x.fillRect(888, 0, 12, 90)
+  x.fillStyle = '#fff'; x.font = '800 34px system-ui'; x.textAlign = 'center'
+  const t = now(), time = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
+  x.fillText((m.home || 'HOME') + '  ' + sb.score.home + '     Q' + sb.period + ' ' + time + '     ' + sb.score.away + '  ' + (m.away || 'AWAY'), 450, 58, 860)
+  const d = x.getImageData(0, 0, 900, 90).data
+  for (let i = 0; i < d.length; i += 4) { const r = d[i]; d[i] = d[i + 2]; d[i + 2] = r }
+  window.demoOverlay({ x: 510, y: 960, width: 900, height: 90, data: d })
+}
+setInterval(() => sb.running && board(), 500)
 `
 
 const html = read('ui/index.html')

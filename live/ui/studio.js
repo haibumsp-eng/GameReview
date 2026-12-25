@@ -120,7 +120,9 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
         gain.connect(dest)
       } catch (e) { onInfo({ error: `Không mở được micro: ${e.message}` }) }
     }
-    await context.resume()
+    // Trên trình duyệt, tiếng chỉ chạy sau một cú bấm: không đứng chờ, hình vẫn lên ngay.
+    void context.resume()
+    if (context.state !== 'running') document.addEventListener('pointerdown', () => void context.resume(), { once: true })
     audio = { context, mic, reader: null }
     const config = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 }
     if (!('AudioEncoder' in window) || !(await AudioEncoder.isConfigSupported(config).catch(() => ({}))).supported) {
@@ -195,8 +197,9 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
     opts = { ...opts, ...next }
     canvas.width = opts.width
     canvas.height = opts.height
-    const enc = await videoEncoder()
-    if (run !== mine) return enc.close()
+    // Không mã hoá được thì vẫn hiện khung xem trước, kèm báo lỗi.
+    const enc = await videoEncoder().catch((e) => { onInfo({ error: e.message }); return null })
+    if (run !== mine) return enc?.close()
     venc = enc
     t0 = meterAt = performance.now()
     lastKey = -Infinity
