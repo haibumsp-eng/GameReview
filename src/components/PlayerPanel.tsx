@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { useData, useUi, videosOf } from '../store'
+import { useData, useUi, useAccess, videosOf } from '../store'
+import { shareGame, SHARE_ROLES } from './Share'
 import { yt, Q_LABEL } from '../youtube'
 import { toggleFullscreen, toggleTheater } from '../nav'
 import { defaultLabel, fmt, parseYouTubeId } from '../util'
@@ -14,6 +15,7 @@ export function PlayerPanel() {
   const game = useData((s) => s.games.find((g) => g.id === gameId))
   const allVideos = useData((s) => s.videos)
   const { addVideo, removeVideo, renameVideo } = useData()
+  const { access, canEdit } = useAccess()
   const videos = allVideos.filter((v) => v.gameId === gameId).sort((a, b) => a.position - b.position)
   const video = videos.find((v) => v.id === videoId)
   const host = useRef<HTMLDivElement>(null)
@@ -104,12 +106,14 @@ export function PlayerPanel() {
                 key={v.id}
                 className={v.id === videoId ? 'vtab on' : 'vtab'}
                 onClick={() => pick(v.id)}
-                onDoubleClick={async () => { const n = await promptDialog({ title: 'Đổi tên video', value: v.label, validate: (x) => (x.trim() ? null : 'Nhập tên video') }); if (n) renameVideo(v.id, n) }}
+                onDoubleClick={async () => { if (!canEdit) return; const n = await promptDialog({ title: 'Đổi tên video', value: v.label, validate: (x) => (x.trim() ? null : 'Nhập tên video') }); if (n) renameVideo(v.id, n) }}
                 title="Bấm đúp để đổi tên. Đổi link: bấm ✎ Sửa trận"
               >{v.label}</button>
             ))}
-            <button className="vtab add" onClick={add} title="Thêm hiệp / OT bằng link YouTube">+ Hiệp / OT</button>
-            {gameId && <button className="vtab add" onClick={() => editGame(gameId)} title="Sửa tên trận, ngày, link video, thứ tự hiệp">✎ Sửa trận</button>}
+            {canEdit && <button className="vtab add" onClick={add} title="Thêm hiệp / OT bằng link YouTube">+ Hiệp / OT</button>}
+            {access === 'full' && gameId && <button className="vtab add" onClick={() => shareGame(gameId)} title="Gửi trận này cho người khác xem, bình luận hoặc cùng sửa">⤴ Chia sẻ</button>}
+            {access !== 'full' && <span className="tag">Được chia sẻ: {SHARE_ROLES[access]}</span>}
+            {canEdit && gameId && <button className="vtab add" onClick={() => editGame(gameId)} title="Sửa tên trận, ngày, link video, thứ tự hiệp">✎ Sửa trận</button>}
             <span className="spacer" />
             {videos.length > 1 && (
               <>
@@ -117,7 +121,7 @@ export function PlayerPanel() {
                   <input type="checkbox" style={{ width: 'auto' }} checked={autoNext} onChange={(e) => set({ autoNext: e.target.checked })} />
                   Xem nối tiếp
                 </label>
-                {video && (
+                {video && canEdit && (
                   <button
                     className="icon-btn"
                     title={`Xoá ${video.label} (và các mark trong đó)`}

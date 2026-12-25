@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import { useData, useUi, toast, useSquadPlayers } from '../store'
+import { useData, useUi, toast, useAccess, useSquadPlayers } from '../store'
 import { PLAY_TYPES } from '../types'
 import { yt } from '../youtube'
 import { fmt } from '../util'
@@ -82,6 +82,7 @@ export function MarkPanel() {
   const outsiders = clip ? allPlayers.filter((p) => clip.playerIds.includes(p.id) && p.squadId !== squadId) : []
   const { updateClip } = useData()
 
+  const { canEdit, canComment } = useAccess()
   const used = [...new Set(allClips.filter((c) => c.gameId === gameId).map((c) => c.playType).filter(Boolean))]
   const suggestions = [...new Set([...used, ...PLAY_TYPES])]
 
@@ -93,6 +94,12 @@ export function MarkPanel() {
       teamWide: false,
       playerIds: clip.playerIds.includes(pid) ? clip.playerIds.filter((x) => x !== pid) : [...clip.playerIds, pid],
     })
+
+  if (!canEdit) return (
+    <Panel title="Đánh dấu">
+      <div className="placeholder small">Trận này được chia sẻ cho bạn để {canComment ? 'xem và bình luận' : 'xem'}. Bấm một tình huống trên timeline hoặc trong danh sách để xem.</div>
+    </Panel>
+  )
 
   return (
     <Panel title="Đánh dấu">

@@ -2,7 +2,7 @@ import { dialogOpen } from './lib/dialog'
 import { useShallow } from 'zustand/react/shallow'
 import { Logo } from './components/Logo'
 import { useEffect, useRef, useState } from 'react'
-import { useData, useUi, selectGame, myOrgRole, orgExpired, isJetSquad, isStreamSquad } from './store'
+import { useData, useUi, selectGame, myOrgRole, orgExpired, isJetSquad, isStreamSquad, foreignSquad, accessOf, useAccess } from './store'
 import { ProfileModal } from './components/Profile'
 import { supabase } from './supabase'
 import { OrgAdminModal, OrgMembersModal } from './components/Orgs'
@@ -19,6 +19,7 @@ import { StatsPage } from './components/StatsPage'
 import { Login } from './components/Login'
 import { Overview } from './components/Overview'
 import { GameEditHost } from './components/GameEdit'
+import { ShareHost } from './components/Share'
 import { ScoreboardPage } from './components/ScoreboardPage'
 import { JetPage } from './components/JetPage'
 import { RecordHud } from './components/RecordHud'
@@ -39,6 +40,8 @@ function Hotkeys() {
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const k = e.key.toLowerCase()
+      const access = accessOf(useUi.getState().gameId)
+      if (access !== 'full' && access !== 'edit' && ['a', 'd', 'i', 'o', 'delete', 'backspace'].includes(k)) return
       if (k === ' ') { e.preventDefault(); yt.toggle() }
       else if (k === 'j' || k === 'arrowleft') yt.seek(yt.time() - 5)
       else if (k === 'l' || k === 'arrowright') yt.seek(yt.time() + 5)
@@ -93,7 +96,8 @@ function PlaylistRunner() {
 }
 
 export default function App() {
-  const { ready, session, error, squads, games, playlists, isSuper, orgs, orgMembers, baseLoaded, init, signOut, loadGame, profiles } = useData()
+  const { ready, session, error, squads, games, playlists, isSuper, orgs, orgMembers, baseLoaded, init, signOut, loadGame, profiles, shares } = useData()
+  const { access } = useAccess()
   const { orgId, squadId, gameId, overview, inPoint, toastMsg, focusPlayer, theater, set } = useUi(useShallow((s) => ({ orgId: s.orgId, squadId: s.squadId, gameId: s.gameId, overview: s.overview, inPoint: s.inPoint, toastMsg: s.toast,
     // Tải video (quay màn hình): ẩn các module khác để khung video to nhất có thể, trả lại như cũ khi xong.
     focusPlayer: s.exportOpen || (!!s.rec && s.rec.phase !== 'done' && s.rec.phase !== 'error'), theater: s.theater, set: s.set })))
@@ -134,6 +138,9 @@ export default function App() {
   useEffect(() => {
     // Tuyến JET không nằm trong danh sách tuyến thường: không tự chọn, nhưng giữ nếu đang mở trận JET.
     if (area === 'stream' || (!isSuper && orgs.find((o) => o.id === orgId)?.areas === 'stream')) return // khu Livestream tự chọn tuyến / trận ẩn của nó
+    // Đang mở trận được chia sẻ từ đơn vị khác: giữ nguyên.
+    const openGame = games.find((g) => g.id === gameId)
+    if (openGame && openGame.squadId === squadId && foreignSquad(squadId)) return
     const mine = squads.filter((s) => s.orgId === orgId && !isStreamSquad(s))
     const cur = mine.find((s) => s.id === squadId)
     if (cur && (!isJetSquad(cur) || games.some((g) => g.id === gameId && g.squadId === cur.id))) return
@@ -158,10 +165,28 @@ export default function App() {
     let id: string | null = null
     try { id = sessionStorage.getItem('gr-open') ?? (isSuper ? null : localStorage.getItem('gr-open')) } catch { /* trình duyệt chặn lưu */ }
     const g = games.find((x) => x.id === id), sq = squads.find((s) => s.id === g?.squadId)
-    if (!g || !sq || isStreamSquad(sq) || (!isSuper && sq.orgId !== myOrgId)) return
+    if (!g || !sq || isStreamSquad(sq) || (!isSuper && sq.orgId !== myOrgId && !shares[g.id])) return
     landed.current = true
-    set({ orgId: sq.orgId, squadId: sq.id }); selectGame(g.id)
-  }, [baseLoaded, area, games, squads, isSuper, myOrgId, set])
+    set({ ...(isSuper ? { orgId: sq.orgId } : {}), squadId: sq.id }); selectGame(g.id)
+  }, [baseLoaded, area, games, squads, isSuper, myOrgId, shares, set])
+  // Mở link chia sẻ (#share=…): nhận quyền rồi mở đúng trận. main.tsx đã cất mã link để còn đó sau khi đăng nhập.
+  useEffect(() => {
+    if (!uid) return
+    let token = ''
+    try { token = localStorage.getItem('gr-share') ?? '' } catch { /* bỏ qua */ }
+    if (!token) return
+    void supabase.rpc('claim_share', { p_token: token }).then(async ({ data, error }) => {
+      try { localStorage.removeItem('gr-share') } catch { /* bỏ qua */ }
+      if (error) return useData.setState({ error: 'Chưa mở được link chia sẻ: ' + error.message })
+      if (!data) return useData.setState({ error: 'Link chia sẻ đã bị tắt hoặc không đúng. Nhờ người gửi tạo link mới.' })
+      await useData.getState().loadBase()
+      const g = useData.getState().games.find((x) => x.id === data)
+      if (!g) return
+      restored.current = true; landed.current = true
+      set({ squadId: g.squadId, overview: false }); selectGame(g.id)
+      setView('review'); setArea('coach')
+    })
+  }, [uid]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!gameId || isStreamSquad(squads.find((s) => s.id === games.find((g) => g.id === gameId)?.squadId))) return
     try { sessionStorage.setItem('gr-open', gameId); localStorage.setItem('gr-open', gameId) } catch { /* bỏ qua */ }
@@ -194,7 +219,7 @@ export default function App() {
   const where = forced ?? area
 
   // Tài khoản chưa thuộc đơn vị nào.
-  if (baseLoaded && !isSuper && !myOrgId) {
+  if (baseLoaded && !isSuper && !myOrgId && !Object.keys(shares).length) {
     return (
       <div className="no-org">
         <div className="card stack">
@@ -305,6 +330,7 @@ export default function App() {
       </header>
       {overview && <Overview />}
       <GameEditHost />
+      <ShareHost />
       {(profileOpen || mustChange) && <ProfileModal force={mustChange} onClose={() => setProfileOpen(false)} onPasswordChanged={() => setMustChange(false)} />}
       {modal === 'members' && <OrgMembersModal onClose={() => setModal('')} />}
       {modal === 'orgs' && <OrgAdminModal onClose={() => setModal('')} />}

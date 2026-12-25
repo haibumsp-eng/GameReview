@@ -145,8 +145,8 @@ kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
 .chip{display:inline-flex;gap:8px;align-items:center;padding:7px 13px;border-radius:99px;border:1px solid var(--line2);background:var(--p2);font-size:14px;transition:.4s}.chip .num{font-size:13px}
 .chip.on{background:var(--lime);color:var(--lime-ink);border-color:var(--lime);font-weight:600}
-.clip{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:14px;background:var(--p2);border-left:4px solid var(--lime);margin-bottom:8px;white-space:nowrap;overflow:hidden;transition:opacity .5s,transform .5s}
-.clip.d{border-color:var(--def)}.clip .num{font-size:15px}.clip span:last-child{margin-left:auto;color:var(--mut);font-size:14px}
+.clip{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:14px;background:var(--p2);border:1px solid #bedf0080;box-shadow:0 0 14px #bedf0040;margin:0 6px 10px;white-space:nowrap;overflow:hidden;transition:opacity .5s,transform .5s}
+.clip.d{border-color:#ff6b4a80;box-shadow:0 0 14px #ff6b4a40}.clip .num{font-size:15px}.clip span:last-child{margin-left:auto;color:var(--mut);font-size:14px}
 .filt .off{opacity:.18;transform:scale(.97)}
 .spot{position:relative;margin-inline:calc(clamp(20px,2.6vw,40px)*-1);overflow:hidden;border-radius:26px 26px 0 0}
 .spot img{width:100%;filter:brightness(.42)}

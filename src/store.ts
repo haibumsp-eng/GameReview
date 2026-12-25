@@ -7,6 +7,9 @@ import type { Clip, Comment, Game, GamePlayer, GameVideo, LineupEvent, Org, OrgM
 import { toLoginEmail, uid } from './util'
 
 /* ---------- Dữ liệu (Supabase) ---------- */
+export type ShareRole = 'view' | 'comment' | 'edit'
+/** Quyền trên một trận: 'full' = người của đơn vị (như trước), còn lại là quyền được chia sẻ. */
+export type Access = 'full' | ShareRole
 interface DataState {
   ready: boolean
   session: Session | null
@@ -25,6 +28,8 @@ interface DataState {
   stats: StatEvent[] // các pha thống kê của trận đang mở
   lineups: LineupEvent[] // vào / ra sân của trận đang mở
   profiles: Record<string, string>
+  /** Trận được người khác chia sẻ cho tôi: gameId → quyền. */
+  shares: Record<string, ShareRole>
   error: string
   init: () => void
   signIn: (login: string, password: string) => Promise<string | null>
@@ -150,6 +155,7 @@ export const useData = create<DataState>((set, get) => {
     session: null,
     squads: [], players: [], games: [], videos: [], isSuper: false, orgs: [], orgMembers: [], baseLoaded: false, clips: [], comments: [], playlists: [], gamePlayers: [], stats: [], lineups: [],
     profiles: {},
+    shares: {},
     error: '',
 
     init: () => {
@@ -211,6 +217,8 @@ export const useData = create<DataState>((set, get) => {
 
     loadBase: async () => {
       const uidNow = get().session?.user.id
+      // Chưa chạy supabase/share.sql thì bảng chưa có: bỏ qua, mọi thứ khác vẫn chạy.
+      const sh = uidNow ? await supabase.from('game_shares').select('game_id, role').eq('user_id', uidNow) : null
       const [sq, pl, ga, pr, gv, ad, og, om] = await Promise.all([
         supabase.from('squads').select('*').order('created_at'),
         supabase.from('players').select('*'),
@@ -223,6 +231,7 @@ export const useData = create<DataState>((set, get) => {
       ])
       if ([sq, pl, ga, pr, gv, ad, og, om].some((r) => fail(r.error))) return
       set({
+        shares: Object.fromEntries((sh?.data ?? []).map((r: any) => [r.game_id, r.role])),
         squads: (sq.data ?? []).map((r: any) => ({ id: r.id, name: r.name, orgId: r.org_id, league: r.league ?? null, jetLegacy: !!r.jet_legacy, season: r.season ?? '', coach: r.coach ?? '' })),
         orgs: (og.data ?? []).map((r: any) => ({ id: r.id, name: r.name, plan: r.plan, maxSquads: r.max_squads, expiresOn: r.expires_on, joinCode: r.join_code ?? '', jetEnabled: !!r.jet_enabled, studium: !!r.studium_enabled, areas: r.areas === 'coach' || r.areas === 'stream' ? r.areas : 'both' })),
         orgMembers: (om.data ?? []).map((r: any) => ({ orgId: r.org_id, userId: r.user_id, role: r.role })),
@@ -748,6 +757,7 @@ interface UiState {
   pending: { t: number; play: boolean } | null // tua tới đây sau khi video mới tải xong
   overview: boolean // màn hình tổng quan trận đấu
   editGameId: string | null // trận đang mở cửa sổ sửa thông tin
+  shareGameId: string | null // trận đang mở cửa sổ chia sẻ
   autoNext: boolean // hết hiệp tự sang hiệp sau
   toast: string // thông báo xanh ngắn (tự ẩn)
   caption: Caption // thẻ nhận xét trên video khi quay / phát playlist
@@ -779,6 +789,7 @@ export const useUi = create<UiState>((set) => ({
   pending: null,
   overview: false,
   editGameId: null,
+  shareGameId: null,
   autoNext: true,
   toast: '',
   caption: loadCaption(),
@@ -847,6 +858,28 @@ export function isJetGame(g: { squadId: string; title: string }, squads: { id: s
   const sq = squads.find((s) => s.id === g.squadId)
   if (isStreamSquad(sq)) return false
   return /jet/i.test(g.title) || isJetSquad(sq)
+}
+
+/* ---------- Trận được chia sẻ ---------- */
+/** Tuyến của đơn vị khác (chỉ thấy được nhờ chia sẻ). */
+export function foreignSquad(squadId: string): boolean {
+  const d = useData.getState()
+  if (d.isSuper) return false
+  const sq = d.squads.find((s) => s.id === squadId)
+  const me = d.session?.user.id
+  return !!sq && !d.orgMembers.some((m) => m.userId === me && m.orgId === sq.orgId)
+}
+export function accessOf(gameId: string | null): Access {
+  const d = useData.getState()
+  const g = d.games.find((x) => x.id === gameId)
+  return g && foreignSquad(g.squadId) ? d.shares[g.id] ?? 'view' : 'full'
+}
+/** Quyền trên trận đang mở. canEdit: đánh dấu, ghi stats, sửa. */
+export function useAccess() {
+  const gameId = useUi((s) => s.gameId)
+  useData((s) => s.shares); useData((s) => s.games); useData((s) => s.squads)
+  const access = accessOf(gameId)
+  return { access, canEdit: access === 'full' || access === 'edit', canComment: access !== 'view' }
 }
 
 /* ---------- Số áo theo trận ---------- */

@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
-import { useData, useUi, matches, toast, useSquadPlayers, playerLabel } from '../store'
+import { useData, useUi, matches, toast, useAccess, useSquadPlayers, playerLabel } from '../store'
 import { ExportModal } from './ExportModal'
 import { PLAY_TYPES } from '../types'
 import { yt } from '../youtube'
@@ -26,6 +26,7 @@ export function ClipList() {
   const { gameId, clipId, filter, squadId, playlist, playlistId, set } = useUi(useShallow((s) => ({ gameId: s.gameId, clipId: s.clipId, filter: s.filter, squadId: s.squadId, playlist: s.playlist, playlistId: s.playlistId, set: s.set })))
   const { playlists, addPlaylist, removePlaylist, renamePlaylist } = useData()
   const players = useSquadPlayers(squadId)
+  const { canEdit } = useAccess()
   const total = useData((s) => s.clips).filter((c) => c.gameId === gameId).length
   const list = useFilteredClips()
   const videos = useData((s) => s.videos).filter((v) => v.gameId === gameId)
@@ -79,7 +80,7 @@ export function ClipList() {
               <option value="">Playlist đã lưu ({playlists.length})</option>
               {playlists.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
-            <button
+            {canEdit && <button
               className="btn sm"
               title="Đổi tên playlist"
               disabled={!playlistId}
@@ -89,7 +90,7 @@ export function ClipList() {
                 const e = await renamePlaylist(playlistId, n)
                 if (e) await alertDialog({ title: 'Chưa đổi được tên', message: e })
               }}
-            >✎</button>
+            >✎</button>}
             <button
               className="btn sm"
               title="Copy link chia sẻ"
@@ -99,12 +100,12 @@ export function ClipList() {
                 navigator.clipboard?.writeText(url).then(() => toast('Đã copy link. HLV cùng tuyến đăng nhập là mở được.'))
               }}
             >🔗</button>
-            <button
+            {canEdit && <button
               className="btn sm"
               title="Xoá playlist"
               disabled={!playlistId}
               onClick={async () => { if (await confirmDialog({ title: 'Xoá playlist?', message: 'Chỉ xoá bộ lọc đã lưu, các tình huống vẫn giữ nguyên.', okText: 'Xoá', danger: true })) { removePlaylist(playlistId); set({ playlistId: '' }) } }}
-            >×</button>
+            >×</button>}
           </div>
         )}
         <div className="filter-row">
@@ -126,14 +127,14 @@ export function ClipList() {
         {active && (
           <div className="row">
             <button className="btn sm" onClick={() => set({ filter: { side: null, playerIds: [], playType: '' }, playlist: false, playlistId: '' })}>Xoá lọc</button>
-            <button
+            {canEdit && <button
               className="btn sm primary"
               disabled={!gameId}
               onClick={async () => {
                 const name = await promptDialog({ title: 'Lưu playlist', label: 'Tên playlist', placeholder: 'vd: Phòng thủ pick & roll', validate: (x) => (x.trim() ? null : 'Nhập tên playlist') })
                 if (name && gameId) set({ playlistId: addPlaylist(gameId, name, filter) })
               }}
-            >💾 Lưu playlist</button>
+            >💾 Lưu playlist</button>}
           </div>
         )}
       </div>
@@ -143,10 +144,9 @@ export function ClipList() {
         {list.map((c) => (
           <li
             key={c.id}
-            className={c.id === clipId ? 'item active' : 'item'}
+            className={`item ${c.side}${c.id === clipId ? ' active' : ''}`}
             onClick={() => { set({ playlist: false }); goToClip(c) }}
           >
-            <span className={`side-bar ${c.side}`} />
             <div className="clip-main">
               <div className="clip-line">
                 <span className={`badge ${c.side}`}>{c.side === 'ATK' ? 'Tấn công' : 'Phòng thủ'}</span>

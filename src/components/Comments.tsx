@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useData, useUi, playerLabel, myOrgRole } from '../store'
+import { useData, useUi, playerLabel, myOrgRole, useAccess } from '../store'
 import { confirmDialog } from '../lib/dialog'
 import { fmt } from '../util'
 import { goToClip } from '../nav'
@@ -20,7 +20,8 @@ export function Comments() {
   const [editId, setEditId] = useState<string | null>(null) // đang sửa bình luận nào
   const [draft, setDraft] = useState('')
   const role = myOrgRole(orgId)
-  const canEdit = isSuper || (role !== null && role !== 'viewer') // sửa nhận xét: người sửa được tuyến
+  const { access, canComment } = useAccess()
+  const canEdit = isSuper || access === 'edit' || (access === 'full' && role !== null && role !== 'viewer') // sửa nhận xét: người sửa được tuyến
   const list = comments.filter((c) => c.clipId === clipId).sort((a, b) => a.createdAt - b.createdAt)
 
   const send = () => {
@@ -101,7 +102,7 @@ export function Comments() {
               )
             })}
           </ul>
-          <div className="row cmt-input">
+          {canComment && <div className="row cmt-input">
             <AutoTextarea
               minRows={1}
               maxHeight={140}
@@ -111,7 +112,7 @@ export function Comments() {
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
             />
             <button className="btn primary sm" onClick={send}>Gửi</button>
-          </div>
+          </div>}
         </>
       )}
     </Panel>

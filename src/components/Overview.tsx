@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
-import { useData, useUi, selectGame, myOrgRole, STREAM_SQUAD } from '../store'
+import { useData, useUi, selectGame, accessOf, myOrgRole, STREAM_SQUAD } from '../store'
 import { foldVi } from '../util'
 import { editGame } from './GameEdit'
 
@@ -49,7 +49,7 @@ export function Overview() {
 
   const close = () => useUi.getState().set({ overview: false })
   const open = (r: Row) => {
-    useUi.getState().set({ orgId: r.org_id, squadId: r.squad_id })
+    useUi.getState().set({ ...(isSuper ? { orgId: r.org_id } : {}), squadId: r.squad_id })
     selectGame(r.game_id)
     close()
   }
@@ -96,7 +96,7 @@ export function Overview() {
                   <span>{isSuper && r.org_name ? <><span className="muted">{r.org_name} · </span>{r.squad_name}</> : r.squad_name}</span>
                   <span>{r.videos}</span>
                   <span>{r.clips}</span>
-                  <span className="item-acts">{(isSuper || myOrgRole(r.org_id) !== 'viewer') && <button className="icon-btn edit" title="Sửa thông tin trận" onClick={(e) => { e.stopPropagation(); editGame(r.game_id) }}>✎</button>}<span className="btn sm">Mở</span></span>
+                  <span className="item-acts">{(isSuper || accessOf(r.game_id) === 'edit' || (accessOf(r.game_id) === 'full' && myOrgRole(r.org_id) !== 'viewer')) && <button className="icon-btn edit" title="Sửa thông tin trận" onClick={(e) => { e.stopPropagation(); editGame(r.game_id) }}>✎</button>}<span className="btn sm">Mở</span></span>
                 </div>
               ))}
             </div>

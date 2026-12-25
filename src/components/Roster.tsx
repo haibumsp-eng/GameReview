@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { toast, useData, useUi, useSquadPlayers } from '../store'
+import { toast, useData, useUi, useAccess, foreignSquad, useSquadPlayers } from '../store'
 import { GameRosterModal } from './GameRoster'
 import { Panel } from './Panel'
 import { alertDialog, confirmDialog, formDialog } from '../lib/dialog'
@@ -12,6 +12,9 @@ export function Roster() {
   const gamePlayers = useData((s) => s.gamePlayers)
   const inGame = new Set(gamePlayers.filter((g) => g.side === 'home' && g.playerId).map((g) => g.playerId))
   const hasGameRoster = inGame.size > 0
+  // Trận được chia sẻ: chỉ xem danh sách của tuyến người ta; quyền sửa được chỉnh số áo trận đó.
+  const { canEdit } = useAccess()
+  const foreign = foreignSquad(squadId)
   const [rosterOpen, setRosterOpen] = useState(false)
   const [num, setNum] = useState('')
   const [name, setName] = useState('')
@@ -73,8 +76,8 @@ export function Roster() {
       className="roster-panel"
 
       actions={<>
-        {gameId && <button className="btn sm primary" title="Ai ra sân trận này và mặc số áo nào" onClick={() => setRosterOpen(true)}>Số áo trận này</button>}
-        <button className="btn sm" onClick={() => setBulk((v) => !v)}>Nhập danh sách</button>
+        {gameId && canEdit && <button className="btn sm primary" title="Ai ra sân trận này và mặc số áo nào" onClick={() => setRosterOpen(true)}>Số áo trận này</button>}
+        {!foreign && <button className="btn sm" onClick={() => setBulk((v) => !v)}>Nhập danh sách</button>}
       </>}
     >
       {bulk && (
@@ -93,7 +96,7 @@ export function Roster() {
           <button className="btn primary" disabled={!valid.length} onClick={importAll}>Thêm {valid.length} cầu thủ</button>
         </div>
       )}
-      <div className="row">
+      {!foreign && <div className="row">
         <input className="num" placeholder="#" value={num} onChange={(e) => setNum(e.target.value)} />
         <input
           placeholder="Tên"
@@ -102,13 +105,13 @@ export function Roster() {
           onKeyDown={(e) => e.key === 'Enter' && add()}
         />
         <button className="btn sm" onClick={add}>+</button>
-      </div>
+      </div>}
       <ul className="list">
         {shown.map((p) => (
           <li key={p.id} className={`item ${hasGameRoster && !inGame.has(p.id) ? 'gr-absent' : ''}`} title={hasGameRoster && !inGame.has(p.id) ? 'Không có trong danh sách trận này' : undefined}>
             <span><b className="jersey">{p.number}</b> {p.name}{p.number !== p.baseNumber && <span className="muted small-note"> · mặc định #{p.baseNumber}</span>}</span>
-            <span className="item-acts"><button className="icon-btn edit" title="Sửa tên, số áo" onClick={() => void edit(p.id)}>✎</button>
-            <button className="icon-btn" title="Xoá cầu thủ" onClick={async () => { if (await confirmDialog({ title: `Xoá #${p.number} ${p.name}?`, message: 'Cầu thủ sẽ bị gỡ khỏi danh sách của tuyến và khỏi các tình huống đã gắn.', okText: 'Xoá', danger: true })) removePlayer(p.id) }}>×</button></span>
+            {!foreign && <span className="item-acts"><button className="icon-btn edit" title="Sửa tên, số áo" onClick={() => void edit(p.id)}>✎</button>
+            <button className="icon-btn" title="Xoá cầu thủ" onClick={async () => { if (await confirmDialog({ title: `Xoá #${p.number} ${p.name}?`, message: 'Cầu thủ sẽ bị gỡ khỏi danh sách của tuyến và khỏi các tình huống đã gắn.', okText: 'Xoá', danger: true })) removePlayer(p.id) }}>×</button></span>}
           </li>
         ))}
       </ul>

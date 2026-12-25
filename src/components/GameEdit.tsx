@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { isJetGame, isJetSquad, isStreamSquad, myOrgRole, toast, useData, useUi } from '../store'
+import { foreignSquad, isJetGame, isJetSquad, isStreamSquad, myOrgRole, toast, useData, useUi } from '../store'
 import { defaultLabel, foldVi, parseYouTubeId } from '../util'
 import { alertDialog, confirmDialog } from '../lib/dialog'
 
@@ -28,7 +28,7 @@ function GameEditModal({ gameId, onClose }: { gameId: string; onClose: () => voi
   const [err, setErr] = useState('')
   const [squadId, setSquadId] = useState(game.squadId)
   // Chỉ chuyển giữa các tuyến thường của cùng đơn vị (không gồm Giải JET, Livestream).
-  const canMove = !stream && !isJetSquad(squad) && !isJetGame(game, squads) && myOrgRole(squad?.orgId ?? '') !== 'viewer'
+  const canMove = !stream && !foreignSquad(game.squadId) && !isJetSquad(squad) && !isJetGame(game, squads) && myOrgRole(squad?.orgId ?? '') !== 'viewer'
   const targets = squads.filter((s) => s.orgId === squad?.orgId && !isStreamSquad(s) && !isJetSquad(s))
   const [busy, setBusy] = useState(false)
 

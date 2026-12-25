@@ -39,7 +39,10 @@ const boardScale = Math.min(3, Math.max(0.4, parseFloat(location.hash.match(/sca
 // Vẫn mở bình thường: app desktop (UA có GameReviewDesktop), link không đăng nhập (OBS, điện thoại: #board= #scorepad= #cam= #rec= #remote=),
 // link playlist chia sẻ (#g=), link xác nhận email của Supabase, máy dev, và nút Đăng nhập trên website (/?web=1). Không ghi nhớ: gõ địa chỉ gốc luôn ra website.
 const query = new URLSearchParams(location.search)
-const webOk = import.meta.env.DEV || /GameReviewDesktop/.test(navigator.userAgent) || query.has('web')
+// Link chia sẻ trận: #share=<mã>. Cất lại để còn dùng sau khi người nhận đăng nhập / đăng ký.
+const shareToken = location.hash.match(/share=([0-9a-z-]{8,64})/)?.[1]
+if (shareToken) { try { localStorage.setItem('gr-share', shareToken) } catch { /* bỏ qua */ } history.replaceState(null, '', '/?web=1') }
+const webOk = !!shareToken || import.meta.env.DEV || /GameReviewDesktop/.test(navigator.userAgent) || query.has('web')
   || /(?:rec|cam|remote|scorepad|board)=[0-9a-f]{16,64}/.test(location.hash)
   || /(?:^#|&)(?:g|access_token|error_code)=/.test(location.hash) || query.has('code')
 if (WEB_GATE && !webOk) { location.replace('/download/'); throw new Error('redirect') }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { today } from '../util'
 import { editGame } from './GameEdit'
-import { useData, useUi, selectGame, myOrgRole, toast, isJetSquad, isJetGame, isStreamSquad } from '../store'
+import { useData, useUi, selectGame, myOrgRole, useAccess, foreignSquad, toast, isJetSquad, isJetGame, isStreamSquad } from '../store'
 import { isFoul, lineOf, periodLabel, STAT_LABEL } from '../lib/boxscore'
 import { clockNow, mmss, offCourtStats, onCourt, periodLength, secondsPlayed } from '../lib/minutes'
 import type { GamePlayer, StatEvent, StatType, TeamSide } from '../types'
@@ -76,7 +76,9 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
   const squadGames = games.filter((g) => g.squadId === squadId && (!isJetGame(g, squads) || g.id === gameId))
   const game = games.find((g) => g.id === gameId)
   const squad = squads.find((s) => s.id === squadId)
-  const canEdit = isSuper || myOrgRole(orgId) !== 'viewer'
+  const { access } = useAccess()
+  const foreign = foreignSquad(squadId)
+  const canEdit = isSuper || access === 'edit' || (access === 'full' && !foreign && myOrgRole(orgId) !== 'viewer')
 
   // Đổi trận thì bỏ chọn cầu thủ.
   useEffect(() => { setSel(null) }, [gameId])
@@ -562,6 +564,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
       <div className="sp-bar">
         {stream ? <b className="sp-stream-title">📺 Ghi stats cho bảng tỉ số{game ? ` · ${game.homeName || 'HOME'} vs ${game.awayName || 'AWAY'}` : ''}</b> : <>
         <select className="sp-select" value={squadId} onChange={(e) => { set({ squadId: e.target.value }); selectGame(null) }}>
+          {foreign && squad && <option value={squad.id}>{squad.name} (được chia sẻ)</option>}
           {orgSquads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <select className="sp-select wide" value={gameId ?? ''} onChange={(e) => selectGame(e.target.value || null)}>
@@ -569,7 +572,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
           {squadGames.map((g) => <option key={g.id} value={g.id}>{g.date ? `${g.date} · ` : ''}{g.title}</option>)}
         </select>
         {canEdit && game && <button className="btn" title="Sửa tên trận, ngày, tên hai đội, link video" onClick={() => editGame(game.id)}>✎ Sửa trận</button>}
-        {canEdit && <button className="btn primary" disabled={!squadId} onClick={() => setNewGame({ title: '', home: squad?.name ?? '', away: '', date: today(), len: 600 })}>+ Trận mới</button>}
+        {canEdit && !foreign && <button className="btn primary" disabled={!squadId} onClick={() => setNewGame({ title: '', home: squad?.name ?? '', away: '', date: today(), len: 600 })}>+ Trận mới</button>}
         </>}
         <span className="spacer" />
         {PHONE_ENTRY && game && canEdit && <button className="btn sm" onClick={() => setRemoteOpen(true)}>📱 Điện thoại</button>}

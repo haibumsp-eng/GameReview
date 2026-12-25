@@ -13,6 +13,8 @@ export function Login() {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [newOwner, setNewOwner] = useState(false)
+  // Vào từ link chia sẻ trận: đăng ký không cần mã đơn vị.
+  const [invited] = useState(() => { try { return !!localStorage.getItem('gr-share') } catch { return false } })
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -30,8 +32,8 @@ export function Login() {
     }
     if (mode === 'up' && passwordProblem(password)) { setMsg(passwordProblem(password)); setBusy(false); return }
     if (mode === 'up' && recEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recEmail.trim())) { setMsg('Email khôi phục không hợp lệ.'); setBusy(false); return }
-    if (mode === 'up' && !newOwner && !/^\d{6}$/.test(code.trim())) { setMsg('Nhập mã đơn vị gồm 6 chữ số (hỏi chủ đơn vị / CLB).'); setBusy(false); return }
-    const r = mode === 'in' ? await signIn(login, password) : await signUp(login, password, name, newOwner ? undefined : code, recEmail)
+    if (mode === 'up' && !newOwner && !invited && !/^\d{6}$/.test(code.trim())) { setMsg('Nhập mã đơn vị gồm 6 chữ số (hỏi chủ đơn vị / CLB).'); setBusy(false); return }
+    const r = mode === 'in' ? await signIn(login, password) : await signUp(login, password, name, newOwner || invited ? undefined : code, recEmail)
     setMsg(r); setBusy(false)
   }
 
@@ -45,16 +47,17 @@ export function Login() {
         </div>
       <div className="card stack login-card">
         <div className="login-title">{mode === 'in' ? 'Đăng nhập' : mode === 'up' ? 'Tạo tài khoản' : 'Quên mật khẩu'}</div>
+        {invited && mode !== 'forgot' && <div className="muted small-note">Bạn được chia sẻ một trận đấu. Đăng nhập, hoặc bấm Đăng ký để tạo tài khoản rồi trận sẽ tự mở.</div>}
         {mode === 'up' && <input placeholder="Tên của bạn (hiển thị khi bình luận)" value={name} onChange={(e) => setName(e.target.value)} />}
         <input placeholder="Tên đăng nhập hoặc email" autoCapitalize="none" value={login} onChange={(e) => setLogin(e.target.value)} />
         {mode === 'forgot' && <div className="muted small-note">Nhập tên đăng nhập hoặc email. Mật khẩu mới (ngẫu nhiên) sẽ được gửi tới email khôi phục của tài khoản, hoặc tới chính email nếu bạn đăng nhập bằng email. Sau khi đăng nhập app sẽ yêu cầu bạn đổi lại mật khẩu.</div>}
         {mode !== 'forgot' && <input type="password" placeholder={mode === 'up' ? 'Mật khẩu (ít nhất 8 ký tự, có chữ và số)' : 'Mật khẩu'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />}
         {mode === 'up' && !login.includes('@') && <input type="email" placeholder="Email khôi phục (để lấy lại mật khẩu khi quên)" value={recEmail} onChange={(e) => setRecEmail(e.target.value)} />}
-        {mode === 'up' && !newOwner && (
+        {mode === 'up' && !newOwner && !invited && (
           <input inputMode="numeric" maxLength={6} placeholder="Mã đơn vị (6 số, hỏi chủ đơn vị)" value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className="code-input" />
         )}
-        {mode === 'up' && (
+        {mode === 'up' && !invited && (
           <label className="row tight muted small-note">
             <input type="checkbox" checked={newOwner} onChange={(e) => setNewOwner(e.target.checked)} />
             Tôi là chủ đơn vị mới, chưa có mã
