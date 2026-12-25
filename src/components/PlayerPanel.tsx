@@ -16,6 +16,8 @@ export function PlayerPanel() {
   const allVideos = useData((s) => s.videos)
   const { addVideo, removeVideo, renameVideo } = useData()
   const { access, canEdit } = useAccess()
+  // Đang quay màn hình: đẩy tiêu đề, thanh điều khiển của YouTube ra ngoài vùng ghi (xem .video-wrap.clean).
+  const clean = useUi((s) => !!s.rec && s.rec.phase !== 'done' && s.rec.phase !== 'error')
   const videos = allVideos.filter((v) => v.gameId === gameId).sort((a, b) => a.position - b.position)
   const video = videos.find((v) => v.id === videoId)
   const host = useRef<HTMLDivElement>(null)
@@ -131,7 +133,7 @@ export function PlayerPanel() {
               </>
             )}
           </div>
-          <div className="video-wrap"><div ref={host} className="video-host" /><SpotlightLayer /><CaptionOverlay /></div>
+          <div className={clean ? 'video-wrap clean' : 'video-wrap'}><div ref={host} className="video-host" /><SpotlightLayer /><CaptionOverlay /></div>
           <div className="transport">
             <button className="btn" onClick={() => yt.seek(time - 5)} title="J">⟲ 5s</button>
             <button className="btn primary" onClick={() => yt.toggle()} title="Space">{playing ? '❚❚ Dừng' : '▶ Phát'}</button>
