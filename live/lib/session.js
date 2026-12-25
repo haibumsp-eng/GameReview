@@ -13,7 +13,7 @@ const NAMES = { youtube: 'YouTube', facebook: 'Facebook' }
  * deps: relay, cloud, store { matches(), saveMatch(m), settings() },
  * platforms() → { youtube?: client, facebook?: client }  (client: create(info), end(id))
  */
-function createSession({ relay, cloud, store, platforms, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), onChange = () => {} }) {
+function createSession({ relay, cloud, store, platforms, extraOutputs = () => [], sleep = (ms) => new Promise((r) => setTimeout(r, ms)), onChange = () => {} }) {
   let busy = false
   let current = null // { matchId, lives: [{ name, id, client }], gameId, videoId, pushedAt }
 
@@ -27,7 +27,7 @@ function createSession({ relay, cloud, store, platforms, sleep = (ms) => new Pro
     if (current) throw new Error('Đang có trận phát. Bấm Kết thúc hoặc Trận tiếp theo.')
     const m = store.matches().find((x) => x.id === matchId)
     if (!m) throw new Error('Không tìm thấy trận.')
-    if (!relay.status().input) throw new Error('Chưa nhận được hình từ OBS. Bấm Start Streaming trong OBS trước.')
+    if (!relay.status().input) throw new Error('Chưa có hình. Chọn camera (hoặc bấm Start Streaming trong OBS nếu dùng OBS).')
     const s = store.settings()
     const clients = platforms()
     if (!Object.keys(clients).length) throw new Error('Chưa bật nơi phát nào trong Cài đặt.')
@@ -46,7 +46,7 @@ function createSession({ relay, cloud, store, platforms, sleep = (ms) => new Pro
     try { linked = await cloud.prepareMatch(m, { title, youtubeId: yt?.videoId ?? yt?.id ?? null }) }
     catch (e) { warnings.push(`Bảng tỉ số / Live Stats: ${e.message}`) }
 
-    await relay.startOutputs(lives.map((l) => ({ name: l.name, url: l.url })))
+    await relay.startOutputs([...lives.map((l) => ({ name: l.name, url: l.url })), ...extraOutputs(m)])
     current = { matchId, lives, gameId: linked.gameId || null, videoId: linked.videoId || null, pushedAt: Date.now() }
     store.saveMatch({ ...m, status: 'live', links: Object.fromEntries(lives.filter((l) => l.watchUrl).map((l) => [l.name, l.watchUrl])), gameId: current.gameId })
     return { warnings }

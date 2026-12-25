@@ -30,6 +30,8 @@ jobs:
         run: |
           "$(node -p "require('ffmpeg-static')")" -hide_banner -protocols | grep rtmps
           npm test
+      - name: Kiểm tra phòng dựng hình (camera giả, mã hoá trong app)
+        run: npm run test:studio
       - name: Build macOS (mỗi chip kèm FFmpeg đúng chip)
         if: runner.os == 'macOS'
         env:

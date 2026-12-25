@@ -49,14 +49,29 @@ function withTs(tag, ts) {
 
 const FLV_HEADER = Buffer.from([0x46, 0x4c, 0x56, 1, 5, 0, 0, 0, 9, 0, 0, 0, 0])
 
+/** Đóng gói dữ liệu từ bộ mã hoá trong app thành tag FLV. frame: { kind, config, key, ts, data } */
+function flvTag({ kind, config, key, ts, data }) {
+  const video = kind === 'video'
+  const head = video ? [config || key ? 0x17 : 0x27, config ? 0 : 1, 0, 0, 0] : [0xaf, config ? 0 : 1]
+  const size = head.length + data.length
+  const t = Buffer.alloc(11 + size + 4)
+  t[0] = video ? 9 : 8
+  t.writeUIntBE(size, 1, 3)
+  Buffer.from(head).copy(t, 11)
+  Buffer.from(data.buffer, data.byteOffset, data.length).copy(t, 11 + head.length)
+  t.writeUInt32BE(11 + size, 11 + size)
+  return { type: t[0], ts, tag: withTs(t, ts), config: !!config, key: video && !config && !!key }
+}
+
 /** Ẩn stream key trong thông báo lỗi. */
 const redact = (s, url) => {
+  if (!/^rtmps?:/.test(url)) return s
   const key = url.split('/').pop()
   return key && key.length > 3 ? s.split(key).join('***') : s
 }
 
 class Relay extends EventEmitter {
-  constructor({ ffmpeg, port = 1935, app = 'live', key = 'obs', retryMs = 3000, connectMs = 15000 }) {
+  constructor({ ffmpeg, port = 1935, app = 'live', key = 'obs', retryMs = 3000, connectMs = 15000, source = 'obs' }) {
     super()
     this.ffmpeg = ffmpeg
     this.port = port
@@ -64,6 +79,7 @@ class Relay extends EventEmitter {
     this.key = key
     this.retryMs = retryMs
     this.connectMs = connectMs
+    this.source = source
     this.outputs = new Map()
     this.config = {} // metadata + cấu hình H.264 / AAC, gửi lại cho mỗi luồng mới
     this.inputLive = false
@@ -77,10 +93,32 @@ class Relay extends EventEmitter {
   start() {
     if (!this.closed) return
     this.closed = false
-    this.listen()
+    if (this.source === 'obs') this.listen()
     let bytes = 0
     this.on('bytes', (n) => { bytes += n })
-    this.meter = setInterval(() => { this.kbps = Math.round((bytes * 8) / 2000); bytes = 0; this.changed() }, 2000)
+    this.meter = setInterval(() => {
+      this.kbps = Math.round((bytes * 8) / 2000); bytes = 0
+      // Nguồn trong app ngừng gửi (camera / bộ mã hoá lỗi): đóng luồng ra như khi OBS ngắt.
+      if (this.source === 'studio' && this.inputLive && Date.now() - this.lastFrame > 4000) this.lost()
+      this.changed()
+    }, 2000)
+  }
+
+  /** Nhận một khung đã mã hoá từ phòng dựng hình trong app. */
+  push(frame) {
+    if (this.closed || this.source !== 'studio') return
+    const t = flvTag(frame)
+    this.emit('bytes', t.tag.length)
+    this.lastFrame = Date.now()
+    this.tag(t)
+  }
+
+  /** Bộ mã hoá sắp khởi động lại: đóng luồng ra, chờ cấu hình mới. */
+  lost() {
+    this.inputLive = false
+    this.config = {}
+    for (const o of this.outputs.values()) this.closeProc(o)
+    this.changed()
   }
 
   listen() {
@@ -99,7 +137,7 @@ class Relay extends EventEmitter {
       const was = this.inputLive
       this.inputLive = false
       this.config = {}
-      if (this.closed) return
+      if (this.closed || this.source !== 'obs') return
       if (!was && /Address already in use|Cannot assign|Permission denied/i.test(err)) this.inputError = `Cổng ${this.port} đang bị phần mềm khác dùng.`
       // OBS ngắt: đóng các luồng đẩy ra, chờ OBS nối lại thì tự đẩy tiếp.
       for (const o of this.outputs.values()) this.closeProc(o)
@@ -113,8 +151,9 @@ class Relay extends EventEmitter {
       this.inputError = 'OBS đang dùng codec khác H.264. Vào Settings → Output, chọn encoder H.264.'
       return
     }
-    if (!this.inputLive) { this.inputLive = true; this.inputError = ''; this.changed() }
     if (t.config) { this.config[t.type] = t.tag; return }
+    if (this.source === 'studio' && !this.config[9]) return
+    if (!this.inputLive) { this.inputLive = true; this.inputError = ''; this.changed() }
     for (const o of this.outputs.values()) this.feed(o, t)
   }
 
@@ -137,8 +176,11 @@ class Relay extends EventEmitter {
   }
 
   openProc(o, base) {
+    // Ghi file: mỗi lần mở lại dùng tên mới để không đè bản đã ghi; mp4 phân mảnh nên app tắt đột ngột vẫn xem được.
+    const target = typeof o.url === 'function' ? o.url() : o.url
+    const format = typeof o.url === 'function' ? ['-movflags', '+frag_keyframe+empty_moov', '-f', 'mp4', '-n'] : ['-f', 'flv']
     const p = spawn(this.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-analyzeduration', '1000000', '-probesize', '1000000',
-      '-progress', 'pipe:1', '-nostats', '-f', 'flv', '-i', 'pipe:0', '-map', '0', '-c', 'copy', '-f', 'flv', o.url], { stdio: ['pipe', 'pipe', 'pipe'] })
+      '-progress', 'pipe:1', '-nostats', '-f', 'flv', '-i', 'pipe:0', '-map', '0', '-c', 'copy', ...format, target], { stdio: ['pipe', 'pipe', 'pipe'] })
     o.proc = p
     o.base = base
     o.startedAt = Date.now()
@@ -160,7 +202,7 @@ class Relay extends EventEmitter {
       if (o.proc !== p) return // đã chủ động đóng
       o.proc = null
       o.state = 'retrying'
-      o.error = redact(o.stderr.trim().split('\n').pop() || 'Máy chủ ngắt kết nối.', o.url)
+      o.error = redact(o.stderr.trim().split('\n').pop() || 'Máy chủ ngắt kết nối.', target)
       o.retryAt = Date.now() + this.retryMs
       this.changed()
     })
@@ -216,4 +258,4 @@ class Relay extends EventEmitter {
   }
 }
 
-module.exports = { Relay, createFlvParser }
+module.exports = { Relay, createFlvParser, flvTag }

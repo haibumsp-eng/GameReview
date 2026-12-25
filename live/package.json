@@ -1,14 +1,15 @@
 {
   "name": "gamereview-live",
   "productName": "GameReview Live",
-  "version": "0.1.0",
-  "description": "Livestream thể thao: nhận hình từ OBS, đẩy lên YouTube và Facebook, mỗi trận một live",
+  "version": "0.2.0",
+  "description": "Livestream thể thao: camera hoặc OBS, đẩy lên YouTube và Facebook, mỗi trận một live",
   "main": "main.js",
   "private": true,
   "author": "GameReview",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
+    "test:studio": "electron test/studio.e2e.js",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win --x64"
   },

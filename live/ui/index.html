@@ -2,14 +2,14 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' data:">
 <title>GameReview Live</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <b class="logo">GameReview <i>LIVE</i></b>
-  <span id="obs" class="pill">OBS: chờ kết nối</span>
+  <span id="obs" class="pill">Chờ hình</span>
   <span id="outs"></span>
   <span class="grow"></span>
   <span id="user" class="muted"></span>
@@ -26,6 +26,34 @@
       <button id="next" class="primary big" hidden>⏭ Trận tiếp theo</button>
       <button id="stop" class="danger big" hidden>■ Kết thúc trận</button>
     </div>
+  </section>
+  <section class="card" id="studio">
+    <canvas id="preview" width="1920" height="1080"></canvas>
+    <div class="row">
+      <span id="cams" class="row"></span>
+      <button id="sceneCard">Màn chờ</button>
+      <span class="grow"></span>
+      <button data-panel="half">Half time</button>
+      <button data-panel="full">Full time</button>
+      <button data-panel="">Ẩn graphic</button>
+      <button id="pad">Tỉ số / đồng hồ</button>
+    </div>
+    <details>
+      <summary>Thiết lập hình và tiếng</summary>
+      <div class="grid">
+        <div>Camera (tối đa 4, phím 1–4 để chuyển)<div id="camList"></div></div>
+        <label>Micro <select id="mic"></select></label>
+        <label>Chất lượng <select id="quality"><option value="1080">1080p30</option><option value="720">720p30</option></select></label>
+        <label>Bitrate (Kbps) <input id="kbps" type="number" min="1500" max="9000" step="500"></label>
+        <label>Logo góc phải <input id="logo" type="file" accept="image/png,image/webp,image/jpeg"> <button id="logoOff">Bỏ</button></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card row">
+    <label>Nguồn hình <select id="source"><option value="studio">Camera trong app</option><option value="obs">OBS</option></select></label>
+    <label><input id="record" type="checkbox"> Ghi file dự phòng mỗi trận</label>
+    <button id="openRec">Mở thư mục ghi</button>
   </section>
 
   <section class="card">
@@ -44,7 +72,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="obsHelp">
     <h2>OBS (cài một lần)</h2>
     <p class="muted">Settings → Stream → Service <b>Custom</b>, rồi dán:</p>
     <div class="row"><label>Server</label><code id="server"></code><button data-copy="server">Copy</button></div>
@@ -83,6 +111,7 @@
     <div class="row"><span class="grow"></span><button value="close">Đóng</button><button type="button" id="save" class="primary">Lưu</button></div>
   </form>
 </dialog>
+<script src="studio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

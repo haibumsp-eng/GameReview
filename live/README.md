@@ -1,19 +1,27 @@
 # GameReview Live
 
-App livestream riêng (không nằm trong app GameReview), dùng chung tài khoản và dữ liệu. OBS gửi hình vào app một lần; app đẩy lên YouTube và Facebook, mỗi trận một live.
+App livestream riêng (không nằm trong app GameReview), dùng chung tài khoản và dữ liệu. App lấy hình từ camera / capture card, gắn bảng tỉ số, đẩy lên YouTube và Facebook, mỗi trận một live. Không cần OBS (vẫn chọn được OBS làm nguồn hình).
+
+## Mac + capture card + 1 camera
+1. Camera → HDMI → capture card → Mac. Tắt OBS và các app khác đang dùng capture card.
+2. Mở app, đồng ý cho dùng Camera và Micro (System Settings → Privacy & Security nếu lỡ từ chối).
+3. **Thiết lập hình và tiếng**: tích đúng capture card (nếu Mac còn webcam sẵn, bỏ tích nó). Tiếng để **Tự động**.
+4. Thấy hình trong khung xem trước là phát được. Màn chờ, Half time, Full time, Tỉ số / đồng hồ nằm ngay dưới khung.
+5. Camera nên xuất HDMI sạch (tắt chữ thông số trên màn hình máy quay).
 
 ## Cài đặt
 GitHub → **Actions** → **Live app** → lần chạy mới nhất → **Artifacts**. App chưa ký số: xem cách mở trong `../desktop/README.md` (tên app là `GameReview Live`).
 
 ## Mỗi ngày thi đấu
-1. Mở app. Trong OBS bấm **Start Streaming** (một lần).
+1. Mở app, kiểm tra hình và tiếng.
 2. Nhập lịch, mỗi dòng một trận `Đội A - Đội B`, chọn bảng tỉ số, bấm **Thêm**.
 3. **Phát trận kế tiếp** → hết trận bấm **Trận tiếp theo** → trận cuối bấm **Kết thúc trận**.
 
-## OBS (cài một lần)
+## Dùng OBS làm nguồn hình (tuỳ chọn)
+Đổi **Nguồn hình** sang OBS rồi:
 - Settings → Stream → Service **Custom**, Server `rtmp://127.0.0.1:1935/live`, Stream Key `obs`.
 - Output: H.264, 6000 Kbps, keyframe 2 giây, 1080p30. Upload mạng nên từ 20 Mbps khi phát hai nơi.
-- Bảng tỉ số: bấm **Link OBS** ở một trận → dán vào Browser Source 1920×1080. Link theo sân, không đổi giữa các trận.
+- Bảng tỉ số trong OBS: bấm **Link OBS** ở một trận → dán vào Browser Source 1920×1080. Với nguồn camera trong app, bảng tự gắn sẵn.
 
 ## Kết nối YouTube (tự tạo live)
 1. console.cloud.google.com → tạo project → bật **YouTube Data API v3**.
@@ -39,5 +47,6 @@ Chọn bảng tỉ số: khi phát, app đổi tên đội, logo đã lưu và �
 cd live
 npm install
 npm test     # chạy FFmpeg thật: giả lập OBS và hai máy nhận
+npm run test:studio   # Electron + camera giả: mã hoá trong app, soi hình nhận được
 npm start
 ```

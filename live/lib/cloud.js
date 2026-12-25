@@ -48,6 +48,12 @@ function createCloud({ webUrl, storage, fetch = global.fetch }) {
     async login(name, password) { must(await (await db()).auth.signInWithPassword({ email: loginEmail(name), password })) },
     async logout() { await (await db()).auth.signOut() },
     boards,
+    async panel(boardId, panel) {
+      const board = (await boards()).find((b) => b.id === boardId)
+      if (!board) throw new Error('Không tìm thấy bảng tỉ số.')
+      const r = must(await (await db()).rpc('sb_panel', { p_token: board.control_token, p_panel: panel }))
+      if (r !== 'ok') throw new Error(r)
+    },
 
     /** Đổi bảng tỉ số sang trận mới; nếu chọn ghi stats thì tạo trận riêng và gắn video livestream vào đó. */
     async prepareMatch(m, { title, youtubeId }) {

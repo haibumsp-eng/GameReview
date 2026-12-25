@@ -1,5 +1,5 @@
 // GameReview Live: app riêng cho livestream. Giao diện nằm ngay trong app; đăng nhập và dữ liệu dùng chung với GameReview.
-const { app, BrowserWindow, ipcMain, safeStorage, shell, clipboard, dialog } = require('electron')
+const { app, BrowserWindow, ipcMain, safeStorage, shell, clipboard, dialog, powerSaveBlocker, session: electronSession, systemPreferences } = require('electron')
 const path = require('path')
 const { pathToFileURL } = require('url')
 const { Relay } = require('./lib/relay')
@@ -9,6 +9,8 @@ const { createSession, DEFAULT_TITLE } = require('./lib/session')
 const { authorize, youtubeClient } = require('./lib/youtube')
 const { facebookClient } = require('./lib/facebook')
 const { parseSchedule } = require('./lib/matches')
+const { createOverlay } = require('./lib/overlay')
+const fs = require('fs')
 const cfg = require('./config.json')
 
 const WEB = process.env.GAMEREVIEW_URL || cfg.webUrl
@@ -16,7 +18,7 @@ const UI = pathToFileURL(path.join(__dirname, 'ui', 'index.html')).href
 const SECRET_KEYS = ['ytClientSecret', 'ytRefresh', 'ytKey', 'fbToken', 'fbKey']
 const ffmpeg = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked')
 
-let win = null, relay, store, cloud, session
+let win = null, relay, store, cloud, session, overlay, blocker = null
 let quitOk = false
 
 /** Đang phát mà đóng app thì hỏi lại trước khi ngắt luồng. */
@@ -51,7 +53,24 @@ function platforms() {
   return out
 }
 
-const send = () => { if (win && !win.isDestroyed()) win.webContents.send('live:status', { relay: relay.status(), session: session.state() }) }
+const toUi = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data) }
+const send = () => toUi('live:status', { relay: relay.status(), session: session.state() })
+
+/** Đang phát thì không cho máy ngủ. */
+function onSessionChange() {
+  const live = !!session.state().matchId
+  if (live && blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep')
+  if (!live && blocker !== null) { powerSaveBlocker.stop(blocker); blocker = null }
+  send()
+}
+
+const recordDir = () => path.join(app.getPath('videos'), 'GameReview Live')
+function recording(m) {
+  if (!store.settings().record) return []
+  fs.mkdirSync(recordDir(), { recursive: true })
+  const name = `${new Date().toLocaleDateString('sv')} ${m.home} vs ${m.away}`.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 80)
+  return [{ name: 'record', url: () => path.join(recordDir(), `${name} ${Date.now().toString(36)}.mp4`) }]
+}
 
 async function snapshot() {
   let user = '', boards = [], cloudError = ''
@@ -61,13 +80,31 @@ async function snapshot() {
   return {
     user, cloudError, webUrl: WEB,
     boards: boards.map((b) => ({ id: b.id, name: b.name })),
-    settings: { ytMode: 'off', fbMode: 'off', privacy: 'public', titleTemplate: DEFAULT_TITLE, ...s, has: Object.fromEntries(SECRET_KEYS.map((k) => [k, !!store.secret(k)])) },
+    settings: { source: 'studio', quality: '1080', kbps: 6000, record: false, cameras: [], mic: 'auto', ytMode: 'off', fbMode: 'off', privacy: 'public', titleTemplate: DEFAULT_TITLE, ...s, has: Object.fromEntries(SECRET_KEYS.map((k) => [k, !!store.secret(k)])) },
     matches: store.matches(), relay: relay.status(), session: session.state(),
   }
 }
 
 const actions = {
   state: () => snapshot(),
+  // Bảng tỉ số chèn vào hình (nguồn trong app).
+  setOverlay: async ({ boardId }) => {
+    if (!boardId) return overlay.show('')
+    const b = (await cloud.boards()).find((x) => x.id === boardId)
+    await overlay.show(b ? `${WEB}#board=${b.view_token}` : '')
+    overlay.refresh()
+  },
+  panel: async ({ boardId, panel }) => cloud.panel(boardId, panel),
+  saveStudio: ({ patch }) => {
+    const before = store.settings().source ?? 'studio'
+    for (const k of ['source', 'quality', 'kbps', 'record', 'cameras', 'mic', 'logo']) if (k in patch) store.saveSettings({ [k]: patch[k] })
+    const source = store.settings().source ?? 'studio'
+    if (source !== before) {
+      if (session.state().matchId) { store.saveSettings({ source: before }); throw new Error('Đang phát, không đổi nguồn hình được.') }
+      return setSource(source)
+    }
+  },
+  openRecordings: () => { fs.mkdirSync(recordDir(), { recursive: true }); return shell.openPath(recordDir()) },
   login: ({ name, password }) => cloud.login(name, password),
   logout: () => cloud.logout(),
   saveSettings: ({ settings, secrets }) => {
@@ -105,15 +142,31 @@ const actions = {
   },
 }
 
-app.whenReady().then(() => {
+async function setSource(source) {
+  await relay.close()
+  relay.source = source
+  relay.config = {}
+  relay.start()
+  send()
+}
+
+app.whenReady().then(async () => {
   store = createStore(app.getPath('userData'), crypt)
   cloud = createCloud({ webUrl: WEB, storage: store.authStorage })
-  relay = new Relay({ ffmpeg, port: Number(store.settings().port) || 1935 })
-  session = createSession({ relay, cloud, store, platforms, onChange: () => send() })
+  relay = new Relay({ ffmpeg, port: Number(store.settings().port) || 1935, source: store.settings().source ?? 'studio' })
+  session = createSession({ relay, cloud, store, platforms, extraOutputs: recording, onChange: () => onSessionChange() })
+  overlay = createOverlay({ send: (p) => toUi('live:overlay', p) })
+  // Camera / micro chỉ cho đúng giao diện của app.
+  const media = (wc, permission) => permission === 'media' && wc?.getURL() === UI
+  electronSession.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(media(wc, permission)))
+  electronSession.defaultSession.setPermissionCheckHandler((wc, permission) => media(wc, permission))
   // Lần trước app tắt khi đang phát: coi như trận đó đã xong.
   for (const m of store.matches()) if (m.status === 'live') store.saveMatch({ ...m, status: 'done' })
   relay.on('status', send)
   relay.start()
+
+  ipcMain.on('live:frame', (e, f) => { if (e.senderFrame?.url === UI && f?.data) relay.push(f) })
+  ipcMain.on('live:restart', (e) => { if (e.senderFrame?.url === UI) relay.lost() })
 
   ipcMain.handle('live', async (e, name, args) => {
     if (e.senderFrame?.url !== UI || !Object.hasOwn(actions, name)) return { error: 'Không được phép.' }
@@ -122,12 +175,14 @@ app.whenReady().then(() => {
   })
 
   win = new BrowserWindow({
-    width: 1180, height: 820, minWidth: 900, minHeight: 600, title: 'GameReview Live', backgroundColor: '#0b0b0c', autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    width: 1280, height: 900, minWidth: 900, minHeight: 600, title: 'GameReview Live', backgroundColor: '#0b0b0c', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.on('close', (e) => { if (!confirmQuit()) e.preventDefault() })
+  win.on('closed', () => { overlay.close(); app.quit() })
+  if (process.platform === 'darwin') for (const kind of ['camera', 'microphone']) await systemPreferences.askForMediaAccess(kind).catch(() => {})
   win.loadURL(UI)
 })
 

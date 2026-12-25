@@ -1,10 +1,103 @@
 const $ = (id) => document.getElementById(id)
 const call = window.live.call
 let S = null
+let studioKey = '', boardShown = null, cardOn = false, micDevice = ''
+const studio = window.createStudio({ canvas: $('preview'), send: (f) => window.live.frame(f), onInfo: (i) => i.error && say(i.error) })
+window.live.onOverlay((p) => studio.setOverlay(p))
+
+/** Danh sách camera / micro máy đang thấy. */
+async function devices() {
+  let all = await navigator.mediaDevices.enumerateDevices()
+  if (all.some((d) => d.deviceId && !d.label)) { // chưa được cấp quyền thì tên thiết bị trống
+    try { (await navigator.mediaDevices.getUserMedia({ video: true, audio: true })).getTracks().forEach((t) => t.stop()); all = await navigator.mediaDevices.enumerateDevices() } catch { /* không có camera / micro */ }
+  }
+  return { video: all.filter((d) => d.kind === 'videoinput'), audio: all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications') }
+}
+
+/** Thiết bị tiếng thật sự dùng. 'auto' = đường tiếng đi cùng camera (capture card HDMI có cả hai). */
+function pickMic(audio, camera) {
+  const want = S.settings.mic
+  if (want === '' ) return ''
+  if (audio.some((d) => d.deviceId === want)) return want
+  const stem = (label) => label.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\b(video|audio|camera|microphone)\b/gi, '').trim().toLowerCase()
+  const same = camera && (audio.find((d) => d.groupId && d.groupId === camera.groupId) || audio.find((d) => stem(camera.label) && stem(d.label).includes(stem(camera.label))))
+  return (same || audio[0])?.deviceId || ''
+}
+
+/** Camera đang dùng: các camera đã tích còn cắm, chưa tích gì thì lấy camera đầu tiên. */
+function chosen(video) {
+  const picked = (S.settings.cameras || []).filter((id) => video.some((d) => d.deviceId === id))
+  return picked.length ? picked : video.slice(0, 1).map((d) => d.deviceId)
+}
+
+async function pickCamera(id) {
+  cardOn = false
+  studio.setScene('match')
+  try { await studio.useCamera(id) } catch (e) { say(`Không mở được camera: ${e.message}`) }
+  markScene()
+}
+
+function markScene() {
+  for (const b of $('cams').children) b.classList.toggle('on', !cardOn && b.dataset.id === studio.state().cam)
+  $('sceneCard').classList.toggle('on', cardOn)
+}
+
+async function renderDevices() {
+  const { video, audio } = await devices()
+  const use = chosen(video)
+  const name = (d, i) => d.label || `Camera ${i + 1}`
+  $('cams').replaceChildren(...use.map((id, i) => {
+    const b = el('button', { type: 'button', textContent: `${i + 1}. ${name(video.find((d) => d.deviceId === id), i)}`, onclick: () => void pickCamera(id) })
+    b.dataset.id = id
+    return b
+  }))
+  $('camList').replaceChildren(...(video.length ? video.map((d, i) => {
+    const box = el('input', { type: 'checkbox', checked: use.includes(d.deviceId), value: d.deviceId })
+    box.onchange = () => {
+      const ids = [...$('camList').querySelectorAll('input:checked')].map((x) => x.value).slice(0, 4)
+      void run(async () => { await call('saveStudio', { patch: { cameras: ids } }) }).then(renderDevices)
+    }
+    return el('label', {}, box, name(d, i))
+  }) : [el('div', { className: 'muted', textContent: 'Chưa thấy camera nào. Cắm webcam hoặc capture card.' })]))
+  micDevice = pickMic(audio, video.find((d) => d.deviceId === use[0]))
+  $('mic').replaceChildren(el('option', { value: 'auto', textContent: 'Tự động: tiếng của capture card / camera' }), el('option', { value: '', textContent: 'Không thu tiếng' }), ...audio.map((d, i) => el('option', { value: d.deviceId, textContent: d.label || `Micro ${i + 1}` })))
+  $('mic').value = audio.some((d) => d.deviceId === S.settings.mic) || S.settings.mic === '' ? S.settings.mic : 'auto'
+  if (!use.includes(studio.state().cam) && S.settings.source === 'studio') await pickCamera(use[0] || '')
+  else markScene()
+}
+
+/** Bật / khởi động lại bộ mã hoá khi đổi nguồn, chất lượng, micro. */
+async function syncStudio() {
+  const s = S.settings
+  const key = s.source === 'studio' ? `${s.quality}|${s.kbps}|${s.mic}` : ''
+  $('studio').hidden = s.source !== 'studio'
+  $('obsHelp').hidden = s.source !== 'obs'
+  if (key === studioKey) return
+  studioKey = key
+  window.live.restart()
+  if (!key) return studio.stop()
+  const hd = s.quality !== '720'
+  await studio.setLogo(s.logo)
+  await renderDevices()
+  await studio.start({ width: hd ? 1920 : 1280, height: hd ? 1080 : 720, kbps: Math.min(9000, Math.max(1500, +s.kbps || 6000)), mic: micDevice })
+}
+
+/** Bảng tỉ số và màn chờ đi theo trận đang phát (hoặc trận sắp phát). */
+function syncMatch() {
+  const m = S.matches.find((x) => x.id === S.session.matchId) || S.matches.find((x) => x.status === 'pending')
+  const boardId = S.settings.source === 'studio' ? m?.boardId || '' : ''
+  studio.setScene(cardOn ? 'card' : 'match', { title: m ? `${m.home}  vs  ${m.away}` : 'Sắp phát sóng', sub: m?.league || '' })
+  if (boardId !== boardShown && (!boardId || S.user)) {
+    boardShown = boardId
+    void call('setOverlay', { boardId }).catch((e) => { boardShown = null; say(e.message) })
+  }
+}
+
+const saveStudio = (patch) => run(() => call('saveStudio', { patch })).then(() => syncStudio()).catch((e) => say(e.message))
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
 const say = (text) => { $('msg').textContent = text || ''; $('msg').hidden = !text }
-const NAMES = { youtube: 'YouTube', facebook: 'Facebook' }
+const NAMES = { youtube: 'YouTube', facebook: 'Facebook', record: 'Ghi file' }
 const title = (m) => `${m.home} vs ${m.away}${m.league ? ` · ${m.league}` : ''}`
 
 async function run(fn) {
@@ -17,11 +110,12 @@ async function run(fn) {
   } catch (e) { say(e.message); await refresh() }
 }
 
-async function refresh() { S = await call('state'); render() }
+async function refresh() { S = await call('state'); render(); syncMatch() }
 
 function renderStatus() {
   const { relay, session } = S
-  $('obs').textContent = relay.input ? `OBS: đang gửi ${(relay.kbps / 1000).toFixed(1)} Mbps` : relay.inputError || 'OBS: chờ kết nối'
+  const from = S.settings.source === 'obs' ? 'OBS' : 'Camera'
+  $('obs').textContent = relay.input ? `${from}: ${(relay.kbps / 1000).toFixed(1)} Mbps` : relay.inputError || `${from}: chờ hình`
   $('obs').className = `pill ${relay.input ? 'ok' : relay.inputError ? 'bad' : ''}`
   const state = { live: 'đang phát', connecting: 'đang kết nối', waiting: 'chờ hình', retrying: 'lỗi, đang nối lại' }
   $('outs').replaceChildren(...relay.outputs.map((o) => el('span', { className: `pill ${o.state === 'live' ? 'ok' : o.state === 'retrying' ? 'bad' : ''}`, title: o.error, textContent: `${NAMES[o.name]}: ${state[o.state]}` })))
@@ -39,6 +133,12 @@ function render() {
   $('who').textContent = S.user
   $('loginBox').hidden = !!S.user
   $('logoutBox').hidden = !S.user
+  $('source').value = S.settings.source
+  $('source').disabled = !!S.session.matchId
+  $('quality').value = S.settings.quality
+  $('kbps').value = S.settings.kbps
+  $('record').checked = !!S.settings.record
+  for (const id of ['quality', 'kbps', 'mic']) $(id).disabled = !!S.session.matchId // đổi giữa chừng sẽ làm đứt live
   $('server').textContent = S.relay.server
   $('key').textContent = S.relay.key
   if (S.cloudError) say(S.cloudError)
@@ -108,7 +208,32 @@ window.live.onStatus((s) => {
   if (!S) return
   const changed = S.session.busy !== s.session.busy || S.session.matchId !== s.session.matchId || S.relay.input !== s.relay.input
   S.relay = s.relay; S.session = s.session
-  if (changed) render(); else renderStatus()
+  if (changed) { render(); syncMatch() } else renderStatus()
 })
 
-void refresh().then(() => { if (!S.user) { fillSettings(); $('settings').showModal() } }).catch((e) => say(e.message))
+$('source').onchange = () => void saveStudio({ source: $('source').value })
+$('quality').onchange = () => void saveStudio({ quality: $('quality').value })
+$('kbps').onchange = () => void saveStudio({ kbps: +$('kbps').value })
+$('mic').onchange = () => void saveStudio({ mic: $('mic').value })
+$('record').onchange = () => void saveStudio({ record: $('record').checked })
+$('openRec').onclick = () => run(() => call('openRecordings'))
+$('sceneCard').onclick = () => { cardOn = !cardOn; syncMatch(); markScene() }
+$('pad').onclick = () => boardShown ? run(() => call('scorepad', { boardId: boardShown })) : say('Trận sắp phát chưa chọn bảng tỉ số.')
+for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => boardShown ? run(() => call('panel', { boardId: boardShown, panel: b.dataset.panel })) : say('Trận sắp phát chưa chọn bảng tỉ số.')
+$('logo').onchange = () => {
+  const f = $('logo').files[0]
+  if (!f) return
+  if (f.size > 2_000_000) return say('Logo lớn quá, chọn ảnh dưới 2 MB.')
+  const r = new FileReader()
+  r.onload = () => void saveStudio({ logo: r.result }).then(() => studio.setLogo(r.result))
+  r.readAsDataURL(f)
+}
+$('logoOff').onclick = () => void saveStudio({ logo: '' }).then(() => studio.setLogo(''))
+document.addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('settings').open) return
+  const b = $('cams').children[+e.key - 1]
+  if (b) b.click()
+})
+navigator.mediaDevices.ondevicechange = () => void renderDevices()
+
+void refresh().then(syncStudio).then(() => { if (!S.user) { fillSettings(); $('settings').showModal() } }).catch((e) => say(e.message))
