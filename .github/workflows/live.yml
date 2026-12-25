@@ -1,0 +1,58 @@
+# Đóng gói app GameReview Live (livestream) cho macOS và Windows.
+# Tự chạy khi sửa live/; file cài đặt nằm ở mục Artifacts của lần chạy.
+name: Live app
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: ['live/**', '.github/workflows/live.yml']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: live
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: live/package-lock.json
+      - run: npm ci
+      - name: Kiểm tra đẩy luồng bằng FFmpeg đi kèm
+        run: |
+          "$(node -p "require('ffmpeg-static')")" -hide_banner -protocols | grep rtmps
+          npm test
+      - name: Build macOS (mỗi chip kèm FFmpeg đúng chip)
+        if: runner.os == 'macOS'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          sudo mdutil -a -i off || true
+          for arch in arm64 x64; do
+            rm -f node_modules/ffmpeg-static/ffmpeg
+            npm_config_arch=$arch npm rebuild ffmpeg-static
+            for try in 1 2 3; do
+              sudo pkill -f diskimages-helper || true
+              npx electron-builder --mac --$arch && break
+              [ $try = 3 ] && exit 1
+              sleep 15
+            done
+          done
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameReviewLive-${{ runner.os }}
+          path: |
+            live/release/*.dmg
+            live/release/*.exe
+          if-no-files-found: error

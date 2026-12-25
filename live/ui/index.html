@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>GameReview Live</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <b class="logo">GameReview <i>LIVE</i></b>
+  <span id="obs" class="pill">OBS: chờ kết nối</span>
+  <span id="outs"></span>
+  <span class="grow"></span>
+  <span id="user" class="muted"></span>
+  <button id="settingsBtn">Cài đặt</button>
+</header>
+
+<div id="msg" class="msg" hidden></div>
+
+<main>
+  <section class="card">
+    <div id="now" class="now"></div>
+    <div class="row">
+      <button id="start" class="primary big">▶ Phát trận kế tiếp</button>
+      <button id="next" class="primary big" hidden>⏭ Trận tiếp theo</button>
+      <button id="stop" class="danger big" hidden>■ Kết thúc trận</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Lịch phát</h2>
+    <ul id="matches"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Thêm trận</h2>
+    <textarea id="lines" rows="4" placeholder="Mỗi dòng một trận:&#10;Đội A - Đội B&#10;Đội C vs Đội D | Chung kết U16"></textarea>
+    <div class="row">
+      <input id="league" placeholder="Tên giải chung">
+      <select id="board"></select>
+      <label><input id="stats" type="checkbox"> Ghi Live Stats</label>
+      <button id="add" class="primary">Thêm</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>OBS (cài một lần)</h2>
+    <p class="muted">Settings → Stream → Service <b>Custom</b>, rồi dán:</p>
+    <div class="row"><label>Server</label><code id="server"></code><button data-copy="server">Copy</button></div>
+    <div class="row"><label>Stream Key</label><code id="key"></code><button data-copy="key">Copy</button></div>
+    <p class="muted">Output: encoder H.264, 1080p30, 6000 Kbps, Keyframe Interval 2 giây. Bấm Start Streaming một lần rồi để nguyên cả ngày.</p>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Tài khoản GameReview</h2>
+    <div id="loginBox" class="row"><input id="loginName" placeholder="Tên đăng nhập hoặc email" autocomplete="username"><input id="loginPass" type="password" placeholder="Mật khẩu" autocomplete="current-password"><button type="button" id="login" class="primary">Đăng nhập</button></div>
+    <div id="logoutBox" class="row"><span id="who"></span><button type="button" id="logout">Đăng xuất</button></div>
+
+    <h2>YouTube</h2>
+    <select id="ytMode"><option value="off">Tắt</option><option value="api">Tự tạo live mỗi trận (API)</option><option value="key">Dùng stream key có sẵn</option></select>
+    <div data-yt="api">
+      <input id="ytClientId" placeholder="OAuth Client ID">
+      <input id="ytClientSecret" type="password" placeholder="OAuth Client secret">
+      <div class="row"><button type="button" id="connect">Kết nối kênh YouTube</button><span id="ytState" class="muted"></span></div>
+      <label><input id="madeForKids" type="checkbox"> Nội dung dành cho trẻ em (khai báo bắt buộc của YouTube)</label>
+    </div>
+    <div data-yt="key"><input id="ytKey" type="password" placeholder="Stream key"></div>
+    <select id="privacy" data-yt="api"><option value="public">Công khai</option><option value="unlisted">Không công khai</option><option value="private">Riêng tư</option></select>
+
+    <h2>Facebook</h2>
+    <select id="fbMode"><option value="off">Tắt</option><option value="api">Tự tạo live mỗi trận trên Page (API)</option><option value="key">Dùng stream key cố định</option></select>
+    <div data-fb="api"><input id="fbPageId" placeholder="Page ID"><input id="fbToken" type="password" placeholder="Page access token"></div>
+    <div data-fb="key"><input id="fbKey" type="password" placeholder="Stream key"></div>
+
+    <h2>Mỗi live</h2>
+    <input id="titleTemplate" placeholder="{home} vs {away} | {league}">
+    <textarea id="description" rows="3" placeholder="Mô tả dùng chung"></textarea>
+
+    <p id="setMsg" class="err"></p>
+    <div class="row"><span class="grow"></span><button value="close">Đóng</button><button type="button" id="save" class="primary">Lưu</button></div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

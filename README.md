@@ -9,6 +9,10 @@ Mổ băng trận đấu bóng rổ cho HLV: đánh dấu tình huống theo m�
 - Phím tắt: Space phát/dừng, J/L ±5s, A tấn công, D phòng thủ, Del xoá mark.
 - Dữ liệu hiện lưu trong localStorage (chế độ demo). Bản nhiều HLV dùng supabase/schema.sql, chưa nối.
 
+## Livestream
+
+App riêng ở [live/](live/README.md).
+
 ## Quên mật khẩu (Cloudflare Worker + Resend)
 
 Nút "Quên mật khẩu?" gọi `/api/forgot-password` (`worker/index.js`): tạo mật khẩu ngẫu nhiên, gửi email, rồi mới đổi mật khẩu; lần đăng nhập sau bắt buộc đổi mật khẩu.

@@ -4,3 +4,5 @@ dist
 public/ffmpeg
 desktop/node_modules
 desktop/release
+live/node_modules
+live/release

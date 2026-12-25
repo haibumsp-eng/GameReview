@@ -1,0 +1,72 @@
+{
+  "name": "gamereview-live",
+  "productName": "GameReview Live",
+  "version": "0.1.0",
+  "description": "Livestream thể thao: nhận hình từ OBS, đẩy lên YouTube và Facebook, mỗi trận một live",
+  "main": "main.js",
+  "private": true,
+  "author": "GameReview",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "app.gamereview.live",
+    "productName": "GameReview Live",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.json",
+      "package.json",
+      "lib/**",
+      "ui/**"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "artifactName": "GameReviewLive-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.video",
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "dmg": {
+      "title": "GameReview Live ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "publish": null,
+    "afterPack": "adhoc-sign.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "ffmpeg-static": "^5.3.0"
+  },
+  "devDependencies": {
+    "electron": "^43.10.1",
+    "electron-builder": "^26.18.0"
+  }
+}
