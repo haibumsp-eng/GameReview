@@ -7,3 +7,4 @@ window.go = async () => {
   await studio.useCamera(cam.deviceId)
   await studio.start({ width: 1280, height: 720, kbps: 3000, mic: '' })
 }
+window.fps = () => studio.state().fps

@@ -115,8 +115,10 @@ async function refresh() { S = await call('state'); render(); syncMatch() }
 function renderStatus() {
   const { relay, session } = S
   const from = S.settings.source === 'obs' ? 'OBS' : 'Camera'
-  $('obs').textContent = relay.input ? `${from}: ${(relay.kbps / 1000).toFixed(1)} Mbps` : relay.inputError || `${from}: chờ hình`
-  $('obs').className = `pill ${relay.input ? 'ok' : relay.inputError ? 'bad' : ''}`
+  const fps = S.settings.source === 'studio' ? studio.state().fps : 0
+  const slow = relay.input && fps > 0 && fps < 24
+  $('obs').textContent = relay.input ? `${from}: ${(relay.kbps / 1000).toFixed(1)} Mbps${fps ? ` · ${fps} fps` : ''}${slow ? ' (máy không theo kịp, thử 720p)' : ''}` : relay.inputError || `${from}: chờ hình`
+  $('obs').className = `pill ${slow || relay.inputError ? 'bad' : relay.input ? 'ok' : ''}`
   const state = { live: 'đang phát', connecting: 'đang kết nối', waiting: 'chờ hình', retrying: 'lỗi, đang nối lại' }
   $('outs').replaceChildren(...relay.outputs.map((o) => el('span', { className: `pill ${o.state === 'live' ? 'ok' : o.state === 'retrying' ? 'bad' : ''}`, title: o.error, textContent: `${NAMES[o.name]}: ${state[o.state]}` })))
   const cur = S.matches.find((m) => m.id === session.matchId)

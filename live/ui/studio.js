@@ -6,7 +6,7 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
   const cameras = new Map() // deviceId → { video, stream }
   let cam = '', scene = 'match', card = { title: '', sub: '' }, logo = null
   let opts = { width: 1920, height: 1080, fps: 30, kbps: 6000, mic: '' }
-  let venc = null, aenc = null, audio = null, timer = null, t0 = 0, frames = 0, run = 0
+  let venc = null, aenc = null, audio = null, timer = null, t0 = 0, lastKey = 0, sent = 0, meterAt = 0, fps = 0, run = 0
 
   /** Ảnh BGRA đã nhân alpha từ cửa sổ ẩn → vẽ lên lớp bảng tỉ số. */
   function setOverlay(p) {
@@ -153,10 +153,17 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
     if (run !== mine) return
     draw()
     if (venc?.state === 'configured' && venc.encodeQueueSize < 8) { // máy không kịp thì bỏ bớt khung
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((performance.now() - t0) * 1000) })
-      venc.encode(frame, { keyFrame: frames++ % (opts.fps * 2) === 0 })
+      const at = performance.now() - t0
+      const frame = new VideoFrame(canvas, { timestamp: Math.round(at * 1000) })
+      // Keyframe mỗi 2 giây theo đồng hồ (không theo số khung): máy chậm vẫn đúng yêu cầu của YouTube / Facebook.
+      const keyFrame = at - lastKey >= 1990
+      if (keyFrame) lastKey = at
+      venc.encode(frame, { keyFrame })
       frame.close()
+      sent++
     }
+    const now = performance.now()
+    if (now - meterAt >= 2000) { fps = Math.round(sent * 1000 / (now - meterAt)); sent = 0; meterAt = now }
     const next = t0 + (Math.floor((performance.now() - t0) * opts.fps / 1000) + 1) * 1000 / opts.fps
     timer = setTimeout(() => tick(mine), Math.max(1, next - performance.now()))
   }
@@ -181,8 +188,9 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
     const enc = await videoEncoder()
     if (run !== mine) return enc.close()
     venc = enc
-    t0 = performance.now()
-    frames = 0
+    t0 = meterAt = performance.now()
+    lastKey = -Infinity
+    sent = fps = 0
     await startAudio(mine)
     if (run === mine) tick(mine)
   }
@@ -190,6 +198,6 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
   return {
     start, stop, setOverlay, setLogo, useCamera,
     setScene: (s, c) => { scene = s; if (c) card = c },
-    state: () => ({ scene, cam }),
+    state: () => ({ scene, cam, fps }),
   }
 }

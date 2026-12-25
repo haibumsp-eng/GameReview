@@ -40,6 +40,7 @@ app.whenReady().then(async () => {
   await relay.startOutputs([{ name: 'youtube', url: 'rtmp://127.0.0.1:19451/x/a' }, { name: 'record', url: () => record }])
   await sleep(8000)
   check(relay.status().outputs.every((o) => o.state === 'live'), `hai luồng ra đang chạy ${JSON.stringify(relay.status().outputs)}`)
+  console.log(`thông báo tốc độ: ${await win.webContents.executeJavaScript('window.fps()')} khung/giây`)
   await relay.stopOutputs()
   await sunk
 
