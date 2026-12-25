@@ -41,15 +41,15 @@ function platforms() {
   const s = store.settings()
   const out = {}
   const byKey = (url) => ({ create: async () => ({ url }), end: async () => ({}) })
-  const join = (server, key) => `${server.replace(/\/+$/, '')}/${key}`
+  const join = (server, fallback, key) => `${(/^rtmps?:\/\//.test(server ?? '') ? server : fallback).replace(/\/+$/, '')}/${key}`
   if (s.ytMode === 'api') {
     out.youtube = youtubeClient({
       clientId: s.ytClientId, clientSecret: store.secret('ytClientSecret'), refreshToken: store.secret('ytRefresh'),
       streamId: s.ytStreamId, saveStreamId: (id) => store.saveSettings({ ytStreamId: id }),
     })
-  } else if (s.ytMode === 'key' && store.secret('ytKey')) out.youtube = byKey(join('rtmps://a.rtmps.youtube.com/live2', store.secret('ytKey')))
+  } else if (s.ytMode === 'key' && store.secret('ytKey')) out.youtube = byKey(join(s.ytServer, 'rtmps://a.rtmps.youtube.com/live2', store.secret('ytKey')))
   if (s.fbMode === 'api') out.facebook = facebookClient({ pageId: s.fbPageId, pageToken: store.secret('fbToken') })
-  else if (s.fbMode === 'key' && store.secret('fbKey')) out.facebook = byKey(join('rtmps://live-api-s.facebook.com:443/rtmp', store.secret('fbKey')))
+  else if (s.fbMode === 'key' && store.secret('fbKey')) out.facebook = byKey(join(s.fbServer, 'rtmps://live-api-s.facebook.com:443/rtmp', store.secret('fbKey')))
   return out
 }
 
@@ -108,6 +108,7 @@ const actions = {
   login: ({ name, password }) => cloud.login(name, password),
   logout: () => cloud.logout(),
   saveSettings: ({ settings, secrets }) => {
+    for (const k of ['ytServer', 'fbServer']) if (settings[k] && !/^rtmps?:\/\//.test(settings[k])) throw new Error('Server URL phải bắt đầu bằng rtmp:// hoặc rtmps://')
     store.saveSettings(settings)
     for (const k of SECRET_KEYS) if (k !== 'ytRefresh' && secrets?.[k]) store.setSecret(k, secrets[k].trim())
   },

@@ -5,6 +5,7 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
   const octx = overlay.getContext('2d')
   const cameras = new Map() // deviceId → { video, stream }
   let cam = '', scene = 'match', card = { title: '', sub: '' }, logo = null
+  let volume = 1, muted = false, show = { board: true, logo: true }, gain = null, meter = null
   let opts = { width: 1920, height: 1080, fps: 30, kbps: 6000, mic: '' }
   let venc = null, aenc = null, audio = null, timer = null, t0 = 0, lastKey = 0, sent = 0, meterAt = 0, fps = 0, run = 0
 
@@ -60,16 +61,19 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
         const k = Math.min(w / v.videoWidth, h / v.videoHeight)
         ctx.drawImage(v, (w - v.videoWidth * k) / 2, (h - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k)
       } else text('Chưa có hình camera', h / 2, h * 0.04, '#8b8b93', w)
-      ctx.drawImage(overlay, 0, 0, w, h)
+      if (show.board) ctx.drawImage(overlay, 0, 0, w, h)
     }
-    if (logo) {
+    if (logo && show.logo) {
       const lw = w * 0.11, lh = lw * (logo.height / logo.width)
       ctx.drawImage(logo, w - lw - w * 0.02, h * 0.035, lw, lh)
     }
   }
 
   async function setLogo(dataUrl) {
-    logo = dataUrl ? await createImageBitmap(await (await fetch(dataUrl)).blob()).catch(() => null) : null
+    if (!dataUrl) { logo = null; return }
+    const img = new Image()
+    img.src = dataUrl
+    logo = await img.decode().then(() => img, () => null)
   }
 
   async function videoEncoder() {
@@ -108,7 +112,12 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
     if (opts.mic) {
       try {
         mic = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: opts.mic }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
-        context.createMediaStreamSource(mic).connect(dest)
+        gain = context.createGain()
+        gain.gain.value = muted ? 0 : volume
+        meter = context.createAnalyser()
+        meter.fftSize = 512
+        context.createMediaStreamSource(mic).connect(gain).connect(meter)
+        gain.connect(dest)
       } catch (e) { onInfo({ error: `Không mở được micro: ${e.message}` }) }
     }
     await context.resume()
@@ -174,6 +183,7 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
     for (const e of [venc, aenc]) if (e && e.state !== 'closed') e.close()
     venc = aenc = null
     void audio?.reader?.cancel().catch(() => {})
+    gain = meter = null
     audio?.mic?.getTracks().forEach((t) => t.stop())
     void audio?.context.close()
     audio = null
@@ -191,11 +201,25 @@ window.createStudio = ({ canvas, send, onInfo = () => {} }) => {
     t0 = meterAt = performance.now()
     lastKey = -Infinity
     sent = fps = 0
-    await startAudio(mine)
+    await startAudio(mine).catch((e) => onInfo({ error: `Không bật được tiếng: ${e.message}` }))
     if (run === mine) tick(mine)
   }
 
+  /** Mức tiếng hiện tại 0..1 (đỉnh), cho vạch âm lượng. */
+  function level() {
+    if (!meter) return 0
+    const d = new Float32Array(meter.fftSize)
+    meter.getFloatTimeDomainData(d)
+    return Math.min(1, d.reduce((m, v) => Math.max(m, Math.abs(v)), 0))
+  }
+  function setAudio(next) {
+    if ('volume' in next) volume = next.volume
+    if ('muted' in next) muted = next.muted
+    if (gain) gain.gain.value = muted ? 0 : volume
+  }
+
   return {
+    level, setAudio, setShow: (next) => { show = { ...show, ...next } },
     start, stop, setOverlay, setLogo, useCamera,
     setScene: (s, c) => { scene = s; if (c) card = c },
     state: () => ({ scene, cam, fps }),

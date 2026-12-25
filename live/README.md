@@ -35,12 +35,19 @@ Project ở chế độ Testing: cứ 7 ngày phải kết nối lại.
 Cần Page ID và Page access token dài hạn có quyền `publish_video`, `pages_manage_posts`, `pages_read_engagement` (tạo app tại developers.facebook.com, lấy token bằng Graph API Explorer). Meta có thể yêu cầu App Review và xác minh doanh nghiệp.
 
 ## Chưa xin được API
-Chọn **Dùng stream key** cho nền tảng đó và dán key. App vẫn đẩy hai nơi, nhưng không tự tạo / đóng live: bạn thao tác trong YouTube Studio / Live Producer.
+Chọn **Server URL + Stream key** cho nền tảng đó rồi dán cả hai (YouTube Studio → Phát trực tiếp: "URL luồng" và "Khoá luồng"; để trống URL thì dùng địa chỉ mặc định). App vẫn đẩy hai nơi, nhưng không tự tạo / đóng live: bạn thao tác trong YouTube Studio / Live Producer.
 
 ## Liên kết với Live Stats
 Chọn bảng tỉ số: khi phát, app đổi tên đội, logo đã lưu và đặt lại điểm. Tích **Ghi Live Stats**: app tạo trận trong khu Livestream của GameReview và gắn video YouTube. Khi kết thúc, các pha đã bấm được gắn mốc video (giờ bấm lùi 5 giây).
 
 Đăng nhập cần tài khoản chủ đơn vị hoặc HLV. Lịch phát lưu trên máy này.
+
+## Xem thử giao diện trên web
+`node web-demo.js` → `release/web-demo.html`: mở bằng Chrome, dữ liệu mẫu, không phát live (trình duyệt không đẩy được RTMP).
+
+## Chạy từ mã nguồn (cập nhật nhanh, không phải tải bản cài)
+Cần Node 22+. Lần đầu: `git clone -b claude/pensive-gauss-nsfj7f https://github.com/haibumsp-eng/GameReview && cd GameReview/live && npm install && npm start`.
+Các lần sau: `git pull && npm start`.
 
 ## Phát triển
 ```bash

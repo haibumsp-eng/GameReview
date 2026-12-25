@@ -40,6 +40,7 @@ async function pickCamera(id) {
 function markScene() {
   for (const b of $('cams').children) b.classList.toggle('on', !cardOn && b.dataset.id === studio.state().cam)
   $('sceneCard').classList.toggle('on', cardOn)
+  $('sceneMatch').classList.toggle('on', !cardOn)
 }
 
 async function renderDevices() {
@@ -70,7 +71,8 @@ async function renderDevices() {
 async function syncStudio() {
   const s = S.settings
   const key = s.source === 'studio' ? `${s.quality}|${s.kbps}|${s.mic}` : ''
-  $('studio').hidden = s.source !== 'studio'
+  for (const n of document.querySelectorAll('.studio-only')) n.hidden = s.source !== 'studio'
+  $('preview').hidden = s.source !== 'studio'
   $('obsHelp').hidden = s.source !== 'obs'
   if (key === studioKey) return
   studioKey = key
@@ -156,13 +158,14 @@ function render() {
     return el('li', { className: m.status },
       el('span', { className: 'grow', textContent: `${title(m)}${board ? ` — ${board.name}` : ''}${m.stats ? ' · stats' : ''}` }),
       ...Object.entries(m.links || {}).map(([k, url]) => btn(NAMES[k], () => run(() => call('open', { url })))),
-      ...(board ? [btn('Tỉ số', () => run(() => call('scorepad', { boardId: board.id }))), btn('Link OBS', () => run(() => call('overlayUrl', { boardId: board.id })), { title: 'Copy địa chỉ bảng tỉ số cho Browser Source' })] : []),
+      ...(board ? [btn('Tỉ số', () => run(() => call('scorepad', { boardId: board.id })))] : []),
+      ...(board && S.settings.source === 'obs' ? [btn('Link OBS', () => run(() => call('overlayUrl', { boardId: board.id })), { title: 'Copy địa chỉ bảng tỉ số cho Browser Source' })] : []),
       ...(m.status === 'pending' && !S.session.matchId ? [btn('Phát', () => run(() => call('start', { id: m.id })), { disabled: S.session.busy || !S.relay.input })] : []),
       ...(m.status !== 'live' ? [btn('×', () => run(() => call('removeMatch', { id: m.id })), { title: 'Xoá khỏi lịch' })] : []))
   }), ...(S.matches.length ? [] : [el('li', { className: 'muted', textContent: 'Chưa có trận nào.' })]))
 }
 
-const FIELDS = ['ytMode', 'fbMode', 'ytClientId', 'fbPageId', 'privacy', 'titleTemplate', 'description']
+const FIELDS = ['ytMode', 'fbMode', 'ytServer', 'fbServer', 'ytClientId', 'fbPageId', 'privacy', 'titleTemplate', 'description']
 const SECRETS = ['ytClientSecret', 'ytKey', 'fbToken', 'fbKey']
 const showModes = () => {
   for (const n of document.querySelectorAll('[data-yt]')) n.hidden = n.dataset.yt !== $('ytMode').value
@@ -201,6 +204,7 @@ $('stop').onclick = () => { if (confirm('Kết thúc live của trận này?')) 
 $('add').onclick = () => run(async () => {
   const r = await call('addMatches', { text: $('lines').value, league: $('league').value.trim(), boardId: $('board').value, stats: $('stats').checked })
   $('lines').value = r.bad.join('\n')
+  if (!r.bad.length) $('adder').close()
   return { warnings: r.bad.length ? ['Các dòng còn lại chưa đúng dạng "Đội A - Đội B".'] : [] }
 })
 $('msg').onclick = () => say('')
@@ -219,7 +223,21 @@ $('kbps').onchange = () => void saveStudio({ kbps: +$('kbps').value })
 $('mic').onchange = () => void saveStudio({ mic: $('mic').value })
 $('record').onchange = () => void saveStudio({ record: $('record').checked })
 $('openRec').onclick = () => run(() => call('openRecordings'))
-$('sceneCard').onclick = () => { cardOn = !cardOn; syncMatch(); markScene() }
+const setCard = (on) => { cardOn = on; syncMatch(); markScene() }
+$('sceneCard').onclick = () => setCard(true)
+$('sceneMatch').onclick = () => setCard(false)
+$('addBtn').onclick = () => $('adder').showModal()
+$('showBoard').onchange = () => studio.setShow({ board: $('showBoard').checked })
+$('showLogo').onchange = () => studio.setShow({ logo: $('showLogo').checked })
+let muted = false
+$('volume').oninput = () => studio.setAudio({ volume: +$('volume').value })
+$('mute').onclick = () => {
+  muted = !muted
+  studio.setAudio({ muted })
+  $('mute').textContent = muted ? 'Đang tắt tiếng' : 'Tắt tiếng'
+  $('mute').classList.toggle('danger', muted)
+}
+setInterval(() => { $('level').value = studio.level() }, 100)
 $('pad').onclick = () => boardShown ? run(() => call('scorepad', { boardId: boardShown })) : say('Trận sắp phát chưa chọn bảng tỉ số.')
 for (const b of document.querySelectorAll('[data-panel]')) b.onclick = () => boardShown ? run(() => call('panel', { boardId: boardShown, panel: b.dataset.panel })) : say('Trận sắp phát chưa chọn bảng tỉ số.')
 $('logo').onchange = () => {
@@ -232,7 +250,7 @@ $('logo').onchange = () => {
 }
 $('logoOff').onclick = () => void saveStudio({ logo: '' }).then(() => studio.setLogo(''))
 document.addEventListener('keydown', (e) => {
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('settings').open) return
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return
   const b = $('cams').children[+e.key - 1]
   if (b) b.click()
 })

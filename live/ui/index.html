@@ -13,73 +13,83 @@
   <span id="outs"></span>
   <span class="grow"></span>
   <span id="user" class="muted"></span>
-  <button id="settingsBtn">Cài đặt</button>
+  <button id="settingsBtn">⚙ Cài đặt</button>
 </header>
 
 <div id="msg" class="msg" hidden></div>
 
-<main>
-  <section class="card">
-    <div id="now" class="now"></div>
-    <div class="row">
-      <button id="start" class="primary big">▶ Phát trận kế tiếp</button>
-      <button id="next" class="primary big" hidden>⏭ Trận tiếp theo</button>
-      <button id="stop" class="danger big" hidden>■ Kết thúc trận</button>
-    </div>
-  </section>
-  <section class="card" id="studio">
+<div class="stage">
+  <section id="monitor">
     <canvas id="preview" width="1920" height="1080"></canvas>
-    <div class="row">
-      <span id="cams" class="row"></span>
-      <button id="sceneCard">Màn chờ</button>
-      <span class="grow"></span>
-      <button data-panel="half">Half time</button>
-      <button data-panel="full">Full time</button>
-      <button data-panel="">Ẩn graphic</button>
-      <button id="pad">Tỉ số / đồng hồ</button>
+    <div id="obsHelp" class="obshelp">
+      <p>Đang lấy hình từ <b>OBS</b>. Trong OBS: Settings → Stream → Custom.</p>
+      <div class="row"><label>Server</label><code id="server"></code><button data-copy="server">Copy</button></div>
+      <div class="row"><label>Stream Key</label><code id="key"></code><button data-copy="key">Copy</button></div>
     </div>
-    <details>
-      <summary>Thiết lập hình và tiếng</summary>
-      <div class="grid">
-        <div>Camera (tối đa 4, phím 1–4 để chuyển)<div id="camList"></div></div>
-        <label>Micro <select id="mic"></select></label>
-        <label>Chất lượng <select id="quality"><option value="1080">1080p30</option><option value="720">720p30</option></select></label>
-        <label>Bitrate (Kbps) <input id="kbps" type="number" min="1500" max="9000" step="500"></label>
-        <label>Logo góc phải <input id="logo" type="file" accept="image/png,image/webp,image/jpeg"> <button id="logoOff">Bỏ</button></label>
-      </div>
-    </details>
+    <div id="now" class="now"></div>
   </section>
 
-  <section class="card row">
-    <label>Nguồn hình <select id="source"><option value="studio">Camera trong app</option><option value="obs">OBS</option></select></label>
-    <label><input id="record" type="checkbox"> Ghi file dự phòng mỗi trận</label>
+  <aside class="dock">
+    <h2>Lịch phát <button id="addBtn" class="sm">+ Thêm trận</button></h2>
+    <ul id="matches"></ul>
+  </aside>
+</div>
+
+<div class="docks">
+  <section class="dock studio-only">
+    <h2>Cảnh</h2>
+    <button id="sceneMatch">Trận đấu</button>
+    <button id="sceneCard">Màn chờ</button>
+  </section>
+
+  <section class="dock studio-only">
+    <h2>Nguồn</h2>
+    <div id="cams" class="list"></div>
+    <label><input id="showBoard" type="checkbox" checked> Bảng tỉ số</label>
+    <label><input id="showLogo" type="checkbox" checked> Logo góc phải</label>
+    <div class="row">
+      <label class="btn sm">Chọn logo…<input id="logo" type="file" accept="image/png,image/webp,image/jpeg" hidden></label>
+      <button id="logoOff" class="sm">Bỏ</button>
+    </div>
+    <details><summary>Chọn camera (tối đa 4)</summary><div id="camList" class="list"></div></details>
+  </section>
+
+  <section class="dock studio-only">
+    <h2>Âm thanh</h2>
+    <select id="mic"></select>
+    <meter id="level" min="0" max="1" low="0.6" high="0.85" optimum="0.3" value="0"></meter>
+    <input id="volume" type="range" min="0" max="2" step="0.05" value="1" title="Âm lượng">
+    <button id="mute">Tắt tiếng</button>
+  </section>
+
+  <section class="dock">
+    <h2>Bảng tỉ số</h2>
+    <button id="pad">Tỉ số / đồng hồ</button>
+    <button data-panel="half">Half time</button>
+    <button data-panel="full">Full time</button>
+    <button data-panel="">Ẩn graphic</button>
+  </section>
+
+  <section class="dock controls">
+    <h2>Điều khiển</h2>
+    <button id="start" class="primary big">▶ Phát trận kế tiếp</button>
+    <button id="next" class="primary big" hidden>⏭ Trận tiếp theo</button>
+    <button id="stop" class="danger big" hidden>■ Kết thúc trận</button>
+    <label><input id="record" type="checkbox"> Ghi file dự phòng</label>
     <button id="openRec">Mở thư mục ghi</button>
   </section>
+</div>
 
-  <section class="card">
-    <h2>Lịch phát</h2>
-    <ul id="matches"></ul>
-  </section>
-
-  <section class="card">
+<dialog id="adder">
+  <form method="dialog">
     <h2>Thêm trận</h2>
-    <textarea id="lines" rows="4" placeholder="Mỗi dòng một trận:&#10;Đội A - Đội B&#10;Đội C vs Đội D | Chung kết U16"></textarea>
-    <div class="row">
-      <input id="league" placeholder="Tên giải chung">
-      <select id="board"></select>
-      <label><input id="stats" type="checkbox"> Ghi Live Stats</label>
-      <button id="add" class="primary">Thêm</button>
-    </div>
-  </section>
-
-  <section class="card" id="obsHelp">
-    <h2>OBS (cài một lần)</h2>
-    <p class="muted">Settings → Stream → Service <b>Custom</b>, rồi dán:</p>
-    <div class="row"><label>Server</label><code id="server"></code><button data-copy="server">Copy</button></div>
-    <div class="row"><label>Stream Key</label><code id="key"></code><button data-copy="key">Copy</button></div>
-    <p class="muted">Output: encoder H.264, 1080p30, 6000 Kbps, Keyframe Interval 2 giây. Bấm Start Streaming một lần rồi để nguyên cả ngày.</p>
-  </section>
-</main>
+    <textarea id="lines" rows="6" placeholder="Mỗi dòng một trận:&#10;Đội A - Đội B&#10;Đội C vs Đội D | Chung kết U16"></textarea>
+    <input id="league" placeholder="Tên giải chung">
+    <select id="board"></select>
+    <label><input id="stats" type="checkbox"> Ghi Live Stats</label>
+    <div class="row"><span class="grow"></span><button value="close">Đóng</button><button type="button" id="add" class="primary">Thêm</button></div>
+  </form>
+</dialog>
 
 <dialog id="settings">
   <form method="dialog">
@@ -88,24 +98,35 @@
     <div id="logoutBox" class="row"><span id="who"></span><button type="button" id="logout">Đăng xuất</button></div>
 
     <h2>YouTube</h2>
-    <select id="ytMode"><option value="off">Tắt</option><option value="api">Tự tạo live mỗi trận (API)</option><option value="key">Dùng stream key có sẵn</option></select>
+    <select id="ytMode"><option value="off">Tắt</option><option value="key">Server URL + Stream key</option><option value="api">Tự tạo live mỗi trận (API)</option></select>
+    <div data-yt="key">
+      <label class="col">Server URL (Stream URL)<input id="ytServer" placeholder="rtmp://a.rtmp.youtube.com/live2"></label>
+      <label class="col">Stream key<input id="ytKey" type="password"></label>
+    </div>
     <div data-yt="api">
       <input id="ytClientId" placeholder="OAuth Client ID">
       <input id="ytClientSecret" type="password" placeholder="OAuth Client secret">
       <div class="row"><button type="button" id="connect">Kết nối kênh YouTube</button><span id="ytState" class="muted"></span></div>
       <label><input id="madeForKids" type="checkbox"> Nội dung dành cho trẻ em (khai báo bắt buộc của YouTube)</label>
     </div>
-    <div data-yt="key"><input id="ytKey" type="password" placeholder="Stream key"></div>
     <select id="privacy" data-yt="api"><option value="public">Công khai</option><option value="unlisted">Không công khai</option><option value="private">Riêng tư</option></select>
 
     <h2>Facebook</h2>
-    <select id="fbMode"><option value="off">Tắt</option><option value="api">Tự tạo live mỗi trận trên Page (API)</option><option value="key">Dùng stream key cố định</option></select>
+    <select id="fbMode"><option value="off">Tắt</option><option value="key">Server URL + Stream key</option><option value="api">Tự tạo live mỗi trận trên Page (API)</option></select>
+    <div data-fb="key">
+      <label class="col">Server URL<input id="fbServer" placeholder="rtmps://live-api-s.facebook.com:443/rtmp/"></label>
+      <label class="col">Stream key<input id="fbKey" type="password"></label>
+    </div>
     <div data-fb="api"><input id="fbPageId" placeholder="Page ID"><input id="fbToken" type="password" placeholder="Page access token"></div>
-    <div data-fb="key"><input id="fbKey" type="password" placeholder="Stream key"></div>
 
-    <h2>Mỗi live</h2>
+    <h2>Mỗi live (khi dùng API)</h2>
     <input id="titleTemplate" placeholder="{home} vs {away} | {league}">
     <textarea id="description" rows="3" placeholder="Mô tả dùng chung"></textarea>
+
+    <h2>Hình</h2>
+    <label class="col">Nguồn hình<select id="source"><option value="studio">Camera trong app</option><option value="obs">OBS</option></select></label>
+    <label class="col studio-only">Chất lượng<select id="quality"><option value="1080">1080p30</option><option value="720">720p30</option></select></label>
+    <label class="col studio-only">Bitrate (Kbps)<input id="kbps" type="number" min="1500" max="9000" step="500"></label>
 
     <p id="setMsg" class="err"></p>
     <div class="row"><span class="grow"></span><button value="close">Đóng</button><button type="button" id="save" class="primary">Lưu</button></div>
