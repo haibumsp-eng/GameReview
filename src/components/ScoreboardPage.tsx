@@ -8,7 +8,7 @@ import { StatsPage } from './StatsPage'
 import { confirmDialog, promptDialog } from '../lib/dialog'
 import { BoardOverlay } from './Board'
 import { ScorePad } from './ScorePad'
-import { PHONE_ENTRY } from '../features'
+import { STREAM_STATS } from '../features'
 import { fileToLogo } from '../scoreboard/image'
 import { sbPanel, useSbState, type Panel } from '../scoreboard/api'
 
@@ -84,7 +84,7 @@ export function ScoreboardPage({ stream }: { stream?: boolean } = {}) {
   }
 
   const cur = boards.find((b) => b.id === sel)
-  const statsOn = !!stream && !!cur?.gameId
+  const statsOn = STREAM_STATS && !!stream && !!cur?.gameId
   const sGame = useData((st) => st.games.find((g) => g.id === cur?.gameId))
   // Mở giao diện bấm stats: chọn đúng trận livestream của bảng này.
   useEffect(() => {
@@ -214,7 +214,14 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
         {logoErr && <div className="err">{logoErr}</div>}
       </div>
 
-      {stream ? <StreamStatsBox b={b} onPatch={onPatch} onOpenStats={onOpenStats} /> : <GameLink b={b} onPatch={onPatch} />}
+      {!stream ? <GameLink b={b} onPatch={onPatch} />
+        : STREAM_STATS ? <StreamStatsBox b={b} onPatch={onPatch} onOpenStats={onOpenStats} />
+        : b.gameId && (
+          <div className="card stack">
+            <div className="muted small-note">Bảng này còn đang lấy điểm từ một trận stats cũ. Ngắt để tự bấm điểm và đồng hồ; dữ liệu stats vẫn được giữ.</div>
+            <button className="btn" onClick={() => onPatch({ gameId: null })}>Ngắt khỏi stats</button>
+          </div>
+        )}
 
       <div className="sb-cols">
         <TeamStyle title={b.home || 'Đội nhà'} teamName={b.home} color={b.homeColor} logo={b.homeLogo} onColor={(c) => onPatch({ homeColor: c })} onLogo={(l) => onPatch({ homeLogo: l })} onApply={(c, l) => onPatch({ homeColor: c, homeLogo: l })} />
@@ -222,7 +229,6 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
       </div>
 
       <div className="sb-cols">
-        {PHONE_ENTRY && (
         <div className="card stack">
           <b>📱 Điều khiển bằng điện thoại</b>
           <div className="muted small-note">Quét mã để mở bảng điều khiển tỉ số và đồng hồ. Không cần đăng nhập.</div>
@@ -230,7 +236,6 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
           <div className="row"><input readOnly value={padUrl} onFocus={(e) => e.currentTarget.select()} /><button className="btn sm" onClick={() => copy('pad', padUrl)}>{copied === 'pad' ? '✓' : 'Copy'}</button></div>
           <div className="muted small-note">Ai có địa chỉ này đều điều khiển được bảng. Chỉ đưa cho người cầm bảng.</div>
         </div>
-        )}
 
         <div className="card stack">
           <b>⌨ Điều khiển ngay trên máy này</b>
@@ -246,13 +251,13 @@ function BoardDetail({ b, stream, onPatch, onOpenStats }: { b: Board; stream?: b
               <div className="obs-stage"><BoardOverlay token={b.viewToken} pos={pos} scale={scale * 0.6} inline bonus={bonus} theme={theme} align={align} leagueLines={lines} htLogo={htLogo} /></div>
             </div>
             <div className="row wrap">
-              <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>
-              <button className={`btn sm ${live?.panel === 'players' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('players')}>🏀 So sánh cầu thủ{live?.panel === 'players' ? ' · ĐANG HIỆN' : ''}</button>
+              {(!stream || STREAM_STATS || b.gameId) && <button className={`btn sm ${live?.panel === 'compare' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('compare')}>📊 So sánh đội{live?.panel === 'compare' ? ' · ĐANG HIỆN' : ''}</button>}
+              {(!stream || STREAM_STATS || b.gameId) && <button className={`btn sm ${live?.panel === 'players' ? 'primary' : ''}`} disabled={!b.gameId} onClick={() => void setPanel('players')}>🏀 So sánh cầu thủ{live?.panel === 'players' ? ' · ĐANG HIỆN' : ''}</button>}
               <>
                 <button className={`btn sm ${live?.panel === 'half' ? 'primary' : ''}`} onClick={() => void setPanel('half')}>⏸ Half time{live?.panel === 'half' ? ' · ĐANG HIỆN' : ''}</button>
                 <button className={`btn sm ${live?.panel === 'full' ? 'primary' : ''}`} onClick={() => void setPanel('full')}>🏁 Full time{live?.panel === 'full' ? ' · ĐANG HIỆN' : ''}</button>
               </>
-              {!b.gameId && <span className="muted small-note">Cần nối với trận Live Stats (khung 🔗 ở trên) để có số liệu.</span>}
+              {!b.gameId && (!stream || STREAM_STATS) && <span className="muted small-note">Cần nối với trận Live Stats (khung 🔗 ở trên) để có số liệu.</span>}
               {panelMsg && <span className="err small-note">{panelMsg}</span>}
             </div>
             <div className="row wrap">

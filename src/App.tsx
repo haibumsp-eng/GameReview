@@ -250,7 +250,7 @@ export default function App() {
             </button>
             <button className="area-card" onClick={() => setArea('stream')}>
               <span className="area-ico">📺</span><b>Livestream</b>
-              <span className="muted">Bảng tỉ số cho OBS. Có thể bật thêm ghi live stats và bảng so sánh riêng cho trận livestream.</span>
+              <span className="muted">Bảng tỉ số cho OBS, điều khiển bằng máy tính hoặc điện thoại.</span>
             </button>
           </div>
           <div className="row">
