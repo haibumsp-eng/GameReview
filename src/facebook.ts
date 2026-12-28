@@ -24,7 +24,7 @@ function loadSdk(): Promise<void> {
   return sdk
 }
 
-const WIDTH = 1280 // dựng ở cỡ cố định rồi co giãn cho vừa khung
+const WIDTH = 1920 // dựng ở cỡ Full HD rồi co lại cho vừa khung: Facebook chọn độ nét theo cỡ trình phát
 
 /** Dựng video vào el. Trả về đối tượng có cùng các hàm như YT.Player. */
 export function mountFacebook(el: HTMLElement, url: string, onPlayer: (p: any) => void) {
