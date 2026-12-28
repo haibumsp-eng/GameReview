@@ -20,6 +20,30 @@ export function fmt(t: number): string {
   return `${h ? h + ':' : ''}${mm}:${String(s).padStart(2, '0')}`
 }
 
+/** Link video → mã lưu trong cơ sở dữ liệu: mã YouTube 11 ký tự, hoặc "fb:<link Facebook>". */
+export function parseVideoId(input: string): string | null {
+  return parseYouTubeId(input) ?? parseFacebook(input)
+}
+export const videoLink = (id: string) => (id.startsWith('fb:') ? id.slice(3) : `https://youtu.be/${id}`)
+export const VIDEO_LINK_HINT = 'Dùng link YouTube, hoặc link video Facebook công khai (mở video rồi copy địa chỉ trên thanh trình duyệt; link fb.watch và /share/ chưa dùng được).'
+
+function parseFacebook(input: string): string | null {
+  const s = input.trim().replace(/^fb:/, '')
+  try {
+    const u = new URL(s)
+    if (!/(^|\.)facebook\.com$/.test(u.hostname)) return null
+    const root = 'fb:https://www.facebook.com'
+    const v = u.searchParams.get('v')
+    if (/^\/(watch(\/live)?\/?|video\.php)$/.test(u.pathname)) return v && /^\d+$/.test(v) ? `${root}/watch/?v=${v}` : null
+    const reel = u.pathname.match(/^\/reel\/(\d+)/)
+    if (reel) return `${root}/reel/${reel[1]}`
+    const page = u.pathname.match(/^\/([\w.-]+)\/videos\/(?:[^/]+\/)?(\d+)/)
+    return page ? `${root}/${page[1]}/videos/${page[2]}/` : null
+  } catch {
+    return null
+  }
+}
+
 export function parseYouTubeId(input: string): string | null {
   const s = input.trim()
   if (/^[\w-]{11}$/.test(s)) return s

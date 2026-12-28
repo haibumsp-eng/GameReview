@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
 import { useData, useUi, selectGame, myOrgRole, toast, STREAM_SQUAD, foreignSquad, accessOf, isJetSquad, isJetGame, isStreamSquad } from '../store'
-import { defaultLabel, parseYouTubeId, today } from '../util'
+import { defaultLabel, parseVideoId, today, VIDEO_LINK_HINT } from '../util'
 import { Panel } from './Panel'
 import { confirmDialog, promptDialog, alertDialog } from '../lib/dialog'
 import { editGame } from './GameEdit'
@@ -44,14 +44,14 @@ export function Library() {
 
   const squadGames = games.filter((g) => g.squadId === squadId && (!isJetGame(g, squads) || g.id === gameId))
   // Mỗi ô một hiệp; ô để trống thì bỏ qua.
-  const slots = links.map((l, i) => ({ label: defaultLabel(i + 1), raw: l.trim(), id: parseYouTubeId(l) }))
+  const slots = links.map((l, i) => ({ label: defaultLabel(i + 1), raw: l.trim(), id: parseVideoId(l) }))
   const filled = slots.filter((x) => x.raw)
   const bad = filled.filter((x) => !x.id)
 
   const submit = () => {
-    if (!filled.length) return setErr('Hãy dán ít nhất một link YouTube (ô Hiệp 1).')
+    if (!filled.length) return setErr('Hãy dán ít nhất một link YouTube hoặc Facebook (ô Hiệp 1).')
     if (/jet/i.test(title) && !orgs.find((o) => o.id === orgId)?.jetEnabled) return setErr('Tên trận không được có chữ “JET” (dành riêng cho Giải JET).')
-    if (bad.length) return setErr(`Link ở ô ${bad.map((x) => x.label).join(', ')} không phải link YouTube hợp lệ.`)
+    if (bad.length) return setErr(`Link ở ô ${bad.map((x) => x.label).join(', ')} không hợp lệ. ${VIDEO_LINK_HINT}`)
     const { gameId: gid } = addGame({ squadId, title: title.trim() || 'Trận mới', date }, filled.map((x) => ({ label: x.label, youtubeId: x.id! })))
     selectGame(gid)
     setAdding(false); setTitle(''); setLinks(['', '', '', '']); setErr('')
@@ -135,12 +135,12 @@ export function Library() {
         <div className="card stack" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
           <input placeholder="Tên trận (vd: vs Hà Nội, vòng 3)" value={title} onChange={(e) => setTitle(e.target.value)} />
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <label className="field-label">Link YouTube từng hiệp (dán vào đúng ô, ô nào không có thì để trống)</label>
+          <label className="field-label">Link YouTube / Facebook từng hiệp (dán vào đúng ô, ô nào không có thì để trống)</label>
           {slots.map((x, i) => (
             <div key={i} className="link-row">
               <span className="link-label">{x.label}</span>
               <input
-                placeholder={i === 0 ? 'Dán link YouTube… (cả trận 1 video thì chỉ dán ô này)' : 'Dán link YouTube…'}
+                placeholder={i === 0 ? 'Dán link video… (cả trận 1 video thì chỉ dán ô này)' : 'Dán link video…'}
                 value={links[i]}
                 onChange={(e) => setLinks(links.map((v, j) => (j === i ? e.target.value : v)))}
               />

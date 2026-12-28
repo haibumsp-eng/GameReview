@@ -121,6 +121,7 @@ export async function runRecording(stream: MediaStream, clips: RecClip[], title:
       const tq = Date.now()
       while (!cancelled && !userStopped && Date.now() - tq < 14000) {
         if (yt.ready() && !ui().pending) {
+          if (yt.isFacebook()) { await sleep(1500); break } // Facebook không cho chọn chất lượng
           yt.forceBest()
           if (yt.state() !== 1 && yt.state() !== 3) yt.play()
           if (yt.reached()) { await sleep(1500); break } // đã lên mức cao nhất: chờ thêm chút cho ổn định

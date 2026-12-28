@@ -1,8 +1,10 @@
-/* Bọc YouTube IFrame API: 1 player duy nhất cho cả app. */
+/* Bọc YouTube IFrame API: 1 player duy nhất cho cả app. Video Facebook ("fb:<link>") đi qua facebook.ts. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
   interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void }
 }
+
+import { mountFacebook } from './facebook'
 
 let apiPromise: Promise<void> | null = null
 function loadApi(): Promise<void> {
@@ -19,6 +21,9 @@ function loadApi(): Promise<void> {
 }
 
 let player: any = null
+let facebook = false
+let pendingFb: { destroy(): void } | null = null
+let mounts = 0
 
 /** Các mức chất lượng của YouTube, từ thấp tới cao. */
 export const Q_ORDER = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'highres']
@@ -27,8 +32,18 @@ const rank = (q: string) => Q_ORDER.indexOf(q)
 
 export const yt = {
   async mount(el: HTMLElement, videoId: string, onReady: () => void) {
+    const mine = ++mounts
+    if (videoId.startsWith('fb:')) {
+      yt.destroy()
+      mounts = mine
+      facebook = true
+      pendingFb = mountFacebook(el, videoId.slice(3), (p) => { if (mine === mounts) { player = p; onReady() } })
+      return
+    }
     await loadApi()
+    if (mine !== mounts) return
     yt.destroy()
+    mounts = mine
     const inner = document.createElement('div')
     el.appendChild(inner)
     player = new window.YT.Player(inner, {
@@ -43,7 +58,13 @@ export const yt = {
       },
     })
   },
-  destroy() { try { player?.destroy() } catch { /* noop */ } player = null },
+  destroy() {
+    mounts++
+    pendingFb?.destroy(); pendingFb = null; facebook = false
+    try { player?.destroy() } catch { /* noop */ }
+    player = null
+  },
+  isFacebook: () => facebook,
   ready: () => !!player?.getCurrentTime,
   time: (): number => (yt.ready() ? player.getCurrentTime() : 0),
   duration: (): number => (yt.ready() ? player.getDuration() || 0 : 0),

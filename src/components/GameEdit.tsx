@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { foreignSquad, isJetGame, isJetSquad, isStreamSquad, myOrgRole, toast, useData, useUi } from '../store'
-import { defaultLabel, foldVi, parseYouTubeId } from '../util'
+import { defaultLabel, foldVi, parseVideoId, videoLink, VIDEO_LINK_HINT } from '../util'
 import { alertDialog, confirmDialog } from '../lib/dialog'
 
 interface VideoDraft { key: string; id?: string; label: string; link: string }
-const linkOf = (id: string) => `https://youtu.be/${id}`
 
 /** Mở cửa sổ sửa thông tin trận (tên, ngày, tên hai đội, link từng hiệp). */
 export const editGame = (gameId: string) => useUi.getState().set({ editGameId: gameId })
@@ -24,7 +23,7 @@ function GameEditModal({ gameId, onClose }: { gameId: string; onClose: () => voi
   const stream = isStreamSquad(squad)
   const [f, setF] = useState({ title: game.title, date: game.date, home: game.homeName ?? '', away: game.awayName ?? '' })
   const [vids, setVids] = useState<VideoDraft[]>(() => useData.getState().videos.filter((v) => v.gameId === gameId)
-    .sort((a, b) => a.position - b.position).map((v) => ({ key: v.id, id: v.id, label: v.label, link: linkOf(v.youtubeId) })))
+    .sort((a, b) => a.position - b.position).map((v) => ({ key: v.id, id: v.id, label: v.label, link: videoLink(v.youtubeId) })))
   const [err, setErr] = useState('')
   const [squadId, setSquadId] = useState(game.squadId)
   // Chỉ chuyển giữa các tuyến thường của cùng đơn vị (không gồm Giải JET, Livestream).
@@ -86,8 +85,8 @@ function GameEditModal({ gameId, onClose }: { gameId: string; onClose: () => voi
   const save = async () => {
     const title = f.title.trim()
     if (!title) return setErr('Nhập tên trận.')
-    const bad = vids.filter((v) => !parseYouTubeId(v.link))
-    if (bad.length) return setErr(`Link ở ô ${bad.map((v) => v.label.trim() || 'chưa đặt tên').join(', ')} không phải link YouTube hợp lệ.`)
+    const bad = vids.filter((v) => !parseVideoId(v.link))
+    if (bad.length) return setErr(`Link ở ô ${bad.map((v) => v.label.trim() || 'chưa đặt tên').join(', ')} không hợp lệ. ${VIDEO_LINK_HINT}`)
     // Trận có chữ "JET" trong tên được xếp vào mục Giải JET: đơn vị không có mục này sẽ không thấy trận nữa.
     const toJet = !isJetGame(game, squads) && isJetGame({ ...game, title }, squads)
     if (toJet && !orgs.find((o) => o.id === squad?.orgId)?.jetEnabled) return setErr('Tên trận không được có chữ “JET” (dành riêng cho Giải JET).')
@@ -102,7 +101,7 @@ function GameEditModal({ gameId, onClose }: { gameId: string; onClose: () => voi
     // Tên đội nhà đang là tên tuyến cũ thì đổi theo tuyến mới.
     const home = moving && next && f.home.trim() === squad?.name ? next.name : f.home.trim()
     let e = await saveGame(gameId, { title, date: f.date, homeName: home, awayName: f.away.trim() },
-      vids.map((v, i) => ({ id: v.id, label: v.label.trim() || defaultLabel(i + 1), youtubeId: parseYouTubeId(v.link)! })))
+      vids.map((v, i) => ({ id: v.id, label: v.label.trim() || defaultLabel(i + 1), youtubeId: parseVideoId(v.link)! })))
     if (!e && moving) {
       e = await moveGame(gameId, squadId, map)
       const moved = useData.getState().games.find((g) => g.id === gameId)?.squadId === squadId
@@ -139,13 +138,13 @@ function GameEditModal({ gameId, onClose }: { gameId: string; onClose: () => voi
         )}
         {!stream && <>
           <label className="field-label">Video từng hiệp</label>
-          {vids.length === 0 && <div className="muted small-note">Trận này chưa có video. Thêm link YouTube để mổ băng.</div>}
+          {vids.length === 0 && <div className="muted small-note">Trận này chưa có video. Thêm link YouTube hoặc Facebook để mổ băng.</div>}
           {vids.map((v, i) => {
-            const ok = !!parseYouTubeId(v.link)
+            const ok = !!parseVideoId(v.link)
             return (
               <div key={v.key} className="ge-video">
                 <input aria-label="Tên hiệp" value={v.label} onChange={(e) => patch(i, { label: e.target.value })} />
-                <input aria-label={`Link YouTube ${v.label}`} placeholder="Dán link YouTube…" value={v.link} onChange={(e) => patch(i, { link: e.target.value })} />
+                <input aria-label={`Link video ${v.label}`} placeholder="Dán link YouTube / Facebook…" value={v.link} onChange={(e) => patch(i, { link: e.target.value })} />
                 <span className={`link-ok ${v.link.trim() ? (ok ? 'ok' : 'bad') : ''}`}>{v.link.trim() ? (ok ? '✓' : '✗') : ''}</span>
                 <button className="icon-btn edit" title="Đưa lên trước" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                 <button className="icon-btn edit" title="Đưa xuống sau" disabled={i === vids.length - 1} onClick={() => move(i, 1)}>↓</button>

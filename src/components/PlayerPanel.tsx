@@ -3,7 +3,7 @@ import { useData, useUi, useAccess, videosOf } from '../store'
 import { shareGame, SHARE_ROLES } from './Share'
 import { yt, Q_LABEL } from '../youtube'
 import { toggleFullscreen, toggleTheater } from '../nav'
-import { defaultLabel, fmt, parseYouTubeId } from '../util'
+import { defaultLabel, fmt, parseVideoId, VIDEO_LINK_HINT } from '../util'
 import { Panel } from './Panel'
 import { editGame } from './GameEdit'
 import { CaptionOverlay } from './CaptionOverlay'
@@ -75,13 +75,13 @@ export function PlayerPanel() {
     const r = await formDialog({
       title: 'Thêm video (hiệp / OT)', okText: 'Thêm',
       fields: [
-        { key: 'link', label: 'Link YouTube', placeholder: 'https://youtu.be/…', inputMode: 'url' },
+        { key: 'link', label: 'Link YouTube hoặc Facebook', placeholder: 'https://youtu.be/…', inputMode: 'url' },
         { key: 'label', label: 'Tên video', value: defaultLabel(videos.length + 1) },
       ],
-      validate: (v) => (parseYouTubeId(v.link ?? '') ? null : 'Link YouTube không hợp lệ. Dán link dạng youtube.com/watch?v=… hoặc youtu.be/…'),
+      validate: (v) => (parseVideoId(v.link ?? '') ? null : 'Link không hợp lệ. ' + VIDEO_LINK_HINT),
     })
     if (!r) return
-    pick(addVideo(gameId, r.label.trim() || defaultLabel(videos.length + 1), parseYouTubeId(r.link)!))
+    pick(addVideo(gameId, r.label.trim() || defaultLabel(videos.length + 1), parseVideoId(r.link)!))
   }
 
   return (
@@ -112,7 +112,7 @@ export function PlayerPanel() {
                 title="Bấm đúp để đổi tên. Đổi link: bấm ✎ Sửa trận"
               >{v.label}</button>
             ))}
-            {canEdit && <button className="vtab add" onClick={add} title="Thêm hiệp / OT bằng link YouTube">+ Hiệp / OT</button>}
+            {canEdit && <button className="vtab add" onClick={add} title="Thêm hiệp / OT bằng link YouTube hoặc Facebook">+ Hiệp / OT</button>}
             {access === 'full' && gameId && <button className="vtab add" onClick={() => shareGame(gameId)} title="Gửi trận này cho người khác xem, bình luận hoặc cùng sửa">⤴ Chia sẻ</button>}
             {access !== 'full' && <span className="tag">Được chia sẻ: {SHARE_ROLES[access]}</span>}
             {canEdit && gameId && <button className="vtab add" onClick={() => editGame(gameId)} title="Sửa tên trận, ngày, link video, thứ tự hiệp">✎ Sửa trận</button>}
