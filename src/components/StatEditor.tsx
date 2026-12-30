@@ -46,7 +46,7 @@ export function StatEditor(props: {
     if (t === e.type) return
     if (isTeam && !TEAM_OK.includes(t)) return props.say('Pha của TEAM chỉ đổi được sang OREB, DREB, TOV, TF. Muốn loại khác, chọn một cầu thủ trước.')
     const p: StatPatch = { type: t }
-    if (!SHOTS.includes(t)) Object.assign(p, { paint: false, fastBreak: false, shotX: null, shotY: null })
+    if (!SHOTS.includes(t)) Object.assign(p, { paint: false, fastBreak: false, ...(e.openLook ? { openLook: false } : {}), shotX: null, shotY: null })
     else if (!t.startsWith('2')) Object.assign(p, { paint: false })
     if (!DRAWN_OK.includes(t)) p.drawnBy = null
     props.update(p)
@@ -117,6 +117,7 @@ export function StatEditor(props: {
           <div className="se-chips">
             {e.type.startsWith('2') && <button className={`se-chip type ${e.paint ? 'on' : ''}`} onClick={() => props.update({ paint: !e.paint })}>🎯 Trong paint</button>}
             <button className={`se-chip type ${e.fastBreak ? 'on' : ''}`} onClick={() => props.update({ fastBreak: !e.fastBreak })}>⚡ Fast break</button>
+            <button className={`se-chip type ${e.openLook ? 'on' : ''}`} onClick={() => props.update({ openLook: !e.openLook })}>👀 Open</button>
             <button className="se-chip type" onClick={() => setShowCourt(!showCourt)}>{e.shotX != null ? '📍 Sửa vị trí' : '📍 Thêm vị trí'}</button>
             {e.shotX != null && <button className="se-chip type" onClick={() => props.update({ shotX: null, shotY: null })}>Bỏ vị trí</button>}
           </div>

@@ -61,7 +61,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
   const { squads, games, players, gamePlayers, stats, lineups, isSuper, addGame, setTeamNames, removeGamePlayer, addStat, updateStat, removeStat, setClock, addLineup, updateLineup, removeLineup, setStatVideo } = useData()
   const [tab, setTab] = useState<'record' | 'box' | 'sheet' | 'analysis'>('record')
   // Cờ cho cú ném tiếp theo: trong paint / fast break. Tự tắt sau khi ghi.
-  const [mods, setMods] = useState({ paint: false, fb: false })
+  const [mods, setMods] = useState({ paint: false, fb: false, open: false })
   // Vị trí cú ném tiếp theo (chạm lên sân nhỏ). Trong paint thì tự bật cờ "Trong paint".
   const [loc, setLoc] = useState<{ x: number; y: number } | null>(null)
   // Hỏi tiếp sau một pha: ai bị phạm lỗi / ai kiến tạo.
@@ -190,13 +190,13 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
     const id = addStat({
       ftOpen: foulFt, gameId: game.id, side: sel.side, gamePlayerId: sel.id, type, period,
       videoId: onVideo ? videoId : null, videoT: onVideo ? yt.time() : null, clockS: remaining,
-      paint, fastBreak: shot && mods.fb, shotX: shot && loc ? loc.x : null, shotY: shot && loc ? loc.y : null,
+      paint, fastBreak: shot && mods.fb, openLook: shot && mods.open, shotX: shot && loc ? loc.x : null, shotY: shot && loc ? loc.y : null,
       tovKind: type === 'TOV' ? tov ?? null : null,
     })
-    const tags = shot ? [type.startsWith('2') && paint ? 'trong paint' : '', mods.fb ? 'fast break' : '', loc ? 'có vị trí' : ''].filter(Boolean).join(', ') : ''
+    const tags = shot ? [type.startsWith('2') && paint ? 'trong paint' : '', mods.fb ? 'fast break' : '', mods.open ? 'open' : '', loc ? 'có vị trí' : ''].filter(Boolean).join(', ') : ''
     if (shot && loc && type.startsWith('2') && isThreeZone(zoneOf(loc.x, loc.y))) toast('Lưu ý: vị trí chọn nằm ngoài vạch 3 điểm mà ghi 2PT')
     else toast(`#${sel.number} ${sel.name} · ${STAT_LABEL[type]}${tags ? ` (${tags})` : ''}`)
-    if (shot) { setMods({ paint: false, fb: false }); setLoc(null) }
+    if (shot) { setMods({ paint: false, fb: false, open: false }); setLoc(null) }
     if (foulFt) setFu(null)
     // Hỏi tiếp: lỗi → ai bị phạm lỗi; ghi điểm → ai kiến tạo.
     else if (sel && DRAWN_TYPES.includes(type)) setFu({ kind: 'drawn', eventId: id, side: sel.side === 'home' ? 'away' : 'home' })
@@ -431,7 +431,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
                 {e ? STAT_LABEL[e.type] : l!.kind === 'in' ? 'SUB IN' : 'SUB OUT'}
                 {e?.type === 'TOV' && tovInfo.get(e.id) && <span className={`sp-flag ${tovInfo.get(e.id)!.kind === 'stolen' ? 'steal' : ''}`}>{tovInfo.get(e.id)!.kind === 'stolen' ? `bị steal${tovInfo.get(e.id)!.stealerId && byId.get(tovInfo.get(e.id)!.stealerId!) ? ` #${byId.get(tovInfo.get(e.id)!.stealerId!)!.number}` : ''}` : 'tự mất'}</span>}
                 {e?.type === 'PFT' && !e.gamePlayerId && e.foulBy && <span className="sp-flag">{e.foulBy === 'coach' ? 'HLV' : 'ghế'}</span>}
-                {e?.paint && <span className="sp-flag">paint</span>}{e?.fastBreak && <span className="sp-flag">FB</span>}
+                {e?.paint && <span className="sp-flag">paint</span>}{e?.fastBreak && <span className="sp-flag">FB</span>}{e?.openLook && <span className="sp-flag">open</span>}
                 {e && suspicious.has(e.id) && <span className="sp-flag warn" title="Cầu thủ không ở trên sân lúc này">⚠ ngoài sân</span>}
               </span>
               {canEdit && <button className={`icon-btn ${editId === ev.id ? 'on' : ''}`} title="Sửa" onClick={(x) => { x.stopPropagation(); setEditId(editId === ev.id ? null : ev.id) }}>✎</button>}
@@ -481,6 +481,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
       <div className="sp-mods">
         <button className={mods.paint ? 'on' : ''} title="Cú ném 2 điểm tiếp theo là trong paint (points in the paint)" onClick={() => setMods({ ...mods, paint: !mods.paint })}>🎯 Trong paint</button>
         <button className={mods.fb ? 'on' : ''} title="Cú ném tiếp theo là phản công nhanh (fast break)" onClick={() => setMods({ ...mods, fb: !mods.fb })}>⚡ Fast break</button>
+        <button className={mods.open ? 'on' : ''} title="Cú ném tiếp theo là open (không bị kèm). HLV lọc được trong Mổ băng." onClick={() => setMods({ ...mods, open: !mods.open })}>👀 Open</button>
       </div>
           {loc && <button className="btn sm ghost" onClick={() => setLoc(null)}>Bỏ vị trí</button>}
         </div>

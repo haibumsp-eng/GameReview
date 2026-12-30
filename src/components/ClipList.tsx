@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
-import { useData, useUi, matches, toast, useAccess, useSquadPlayers, playerLabel } from '../store'
+import { useData, useUi, matches, accessOf, toast, useAccess, useSquadPlayers, playerLabel } from '../store'
 import { ExportModal } from './ExportModal'
 import { PLAY_TYPES } from '../types'
 import { yt } from '../youtube'
@@ -8,15 +8,32 @@ import { goToClip, playClip } from '../nav'
 import { CaptionOptions } from './CaptionOptions'
 import { fmt } from '../util'
 import { Panel } from './Panel'
+import { useSuggestions, setOurSide } from '../suggest'
+import { TAG_LABEL, resultsFor, isKept, type Suggestion, type Tag } from '../lib/possessions'
+import type { Clip } from '../types'
 import { alertDialog, confirmDialog, promptDialog } from '../lib/dialog'
 
-/** Các tình huống khớp bộ lọc, trong cả trận, xếp theo hiệp rồi theo thời gian. */
-export function useFilteredClips() {
+/** Giữ một gợi ý: thành tình huống đã đánh dấu, gắn sẵn cầu thủ, rồi chọn để ghi nhận xét. */
+function keep(s: Suggestion) {
+  if (!['full', 'edit'].includes(accessOf(s.gameId))) return
+  const d = useData.getState()
+  const id = d.addClip(s.gameId, s.videoId, s.start, s.end, s.side)
+  if (s.playerIds.length) d.updateClip(id, { playerIds: s.playerIds })
+  useUi.getState().set({ clipId: id })
+  toast('Đã giữ thành tình huống. Ghi nhận xét ở khung Đánh dấu.')
+}
+
+/** Các tình huống đang hiện (đã đánh dấu, hoặc gợi ý từ stats) khớp bộ lọc, trong cả trận, xếp theo hiệp rồi theo thời gian. */
+export function useFilteredClips(): Clip[] {
+  const source = useUi((s) => s.clipSource)
+  const tag = useUi((s) => s.sugTag)
+  const { list: sugs } = useSuggestions()
   const gameId = useUi((s) => s.gameId)
   const filter = useUi((s) => s.filter)
   const clips = useData((s) => s.clips)
   const videos = useData((s) => s.videos)
   const pos = new Map(videos.map((v) => [v.id, v.position]))
+  if (source === 'stats') return sugs.filter((s) => (!tag || s.tags.includes(tag)) && matches(s, { ...filter, playType: '' }))
   return clips
     .filter((c) => c.gameId === gameId && matches(c, filter))
     .sort((a, b) => (pos.get(a.videoId) ?? 0) - (pos.get(b.videoId) ?? 0) || a.start - b.start)
@@ -27,6 +44,11 @@ export function ClipList() {
   const { playlists, addPlaylist, removePlaylist, renamePlaylist } = useData()
   const players = useSquadPlayers(squadId)
   const { canEdit } = useAccess()
+  const source = useUi((s) => s.clipSource)
+  const tag = useUi((s) => s.sugTag)
+  const { list: sugs, ours } = useSuggestions()
+  const fromStats = source === 'stats'
+  const game = useData((s) => s.games.find((g) => g.id === gameId))
   const total = useData((s) => s.clips).filter((c) => c.gameId === gameId).length
   const list = useFilteredClips()
   const videos = useData((s) => s.videos).filter((v) => v.gameId === gameId)
@@ -38,7 +60,8 @@ export function ClipList() {
   const setFilter = (p: Partial<typeof filter>) => set({ filter: { ...filter, ...p }, playlist: false, playlistId: '' })
   const togglePlayer = (id: string) =>
     setFilter({ playerIds: filter.playerIds.includes(id) ? filter.playerIds.filter((x) => x !== id) : [...filter.playerIds, id] })
-  const active = !!(filter.side || filter.playType || filter.playerIds.length)
+  const active = !!(filter.side || (!fromStats && filter.playType) || filter.playerIds.length || (fromStats && tag))
+  const showSource = (v: 'marks' | 'stats') => set({ clipSource: v, playlist: false, playlistId: '', clipId: null, filter: { side: null, playerIds: [], playType: '' }, sugTag: null })
 
   const startPlaylist = () => {
     if (!list.length) return
@@ -50,7 +73,7 @@ export function ClipList() {
 
   return (
     <Panel
-      title={`Tình huống (${list.length}${active ? ` / ${total}` : ''})`}
+      title={`Tình huống (${list.length}${active ? ` / ${fromStats ? sugs.length : total}` : ''})`}
 
       actions={
         <>
@@ -61,13 +84,32 @@ export function ClipList() {
         </>
       }
     >
-      {exporting && <ExportModal clips={list} videos={videos} title={plName ?? (active ? 'Tình huống đã lọc' : 'Tất cả tình huống')} onClose={() => setExporting(false)} />}
+      {exporting && <ExportModal clips={list} videos={videos} title={plName ?? (fromStats ? (tag ? TAG_LABEL[tag] : 'Theo Live Stats') : active ? 'Tình huống đã lọc' : 'Tất cả tình huống')} onClose={() => setExporting(false)} />}
       <div className="filters">
-        <details className="cap-details">
+        {(sugs.length > 0 || fromStats) && (
+          <div className="seg-toggle src-toggle">
+            <button className={!fromStats ? 'on' : ''} onClick={() => showSource('marks')}>Đã đánh dấu ({total})</button>
+            <button className={fromStats ? 'on' : ''} onClick={() => showSource('stats')}>📊 Từ Live Stats ({sugs.length})</button>
+          </div>
+        )}
+        {fromStats && gameId && (
+          <>
+            <div className="chips one-line">
+              <select className="our-side" title="Đội mình" value={ours} onChange={(e) => setOurSide(gameId, e.target.value as 'home' | 'away')}>
+                <option value="home">Đội mình: {game?.homeName || 'Đội nhà'}</option>
+                <option value="away">Đội mình: {game?.awayName || 'Đội khách'}</option>
+              </select>
+              {(Object.keys(TAG_LABEL) as Tag[]).map((t) => (
+                <button key={t} className={tag === t ? 'chip on' : 'chip'} onClick={() => set({ sugTag: tag === t ? null : t, playlist: false })}>{TAG_LABEL[t]} <b>{sugs.filter((x) => x.tags.includes(t)).length}</b></button>
+              ))}
+            </div>
+          </>
+        )}
+        {!fromStats && <details className="cap-details">
           <summary>⚙ Nhận xét trên video khi phát</summary>
           <CaptionOptions showToggle />
-        </details>
-        {playlists.length > 0 && (
+        </details>}
+        {!fromStats && playlists.length > 0 && (
           <div className="row">
             <select
               value={playlistId}
@@ -108,26 +150,35 @@ export function ClipList() {
             >×</button>}
           </div>
         )}
-        <div className="filter-row">
+        {!fromStats && <div className="filter-row">
         <div className="seg-toggle">
           <button className={!filter.side ? 'on' : ''} onClick={() => setFilter({ side: null })}>Tất cả</button>
           <button className={filter.side === 'ATK' ? 'on atk' : ''} onClick={() => setFilter({ side: 'ATK' })}>Tấn công</button>
           <button className={filter.side === 'DEF' ? 'on def' : ''} onClick={() => setFilter({ side: 'DEF' })}>Phòng thủ</button>
         </div>
-        <select value={filter.playType} onChange={(e) => setFilter({ playType: e.target.value })}>
+        {!fromStats && <select value={filter.playType} onChange={(e) => setFilter({ playType: e.target.value })}>
           <option value="">Mọi loại</option>
           {typeOptions.map((t) => <option key={t}>{t}</option>)}
-        </select>
-        </div>
-        <div className="chips">
+        </select>}
+        </div>}
+        {!fromStats ? (<div className="chips">
+          {players.map((p) => (
+            <button key={p.id} className={filter.playerIds.includes(p.id) ? 'chip on' : 'chip'} onClick={() => togglePlayer(p.id)} title={p.name}><b>{p.number}</b> {p.name}</button>
+          ))}
+        </div>) : (
+          <details className="cap-details">
+            <summary>Lọc theo cầu thủ{filter.playerIds.length ? ` (${filter.playerIds.length})` : ''}</summary>
+            <div className="chips">
           {players.map((p) => (
             <button key={p.id} className={filter.playerIds.includes(p.id) ? 'chip on' : 'chip'} onClick={() => togglePlayer(p.id)} title={p.name}><b>{p.number}</b> {p.name}</button>
           ))}
         </div>
-        {active && (
+          </details>
+        )}
+        {active && !fromStats && (
           <div className="row">
-            <button className="btn sm" onClick={() => set({ filter: { side: null, playerIds: [], playType: '' }, playlist: false, playlistId: '' })}>Xoá lọc</button>
-            {canEdit && <button
+            <button className="btn sm" onClick={() => set({ filter: { side: null, playerIds: [], playType: '' }, sugTag: null, playlist: false, playlistId: '' })}>Xoá lọc</button>
+            {canEdit && !fromStats && <button
               className="btn sm primary"
               disabled={!gameId}
               onClick={async () => {
@@ -140,7 +191,7 @@ export function ClipList() {
       </div>
 
       <ul className="list clips">
-        {list.length === 0 && <li className="empty">{gameId ? 'Không có tình huống nào khớp.' : 'Chưa chọn trận.'}</li>}
+        {list.length === 0 && <li className="empty">{!gameId ? 'Chưa chọn trận.' : fromStats ? 'Không có pha stats nào khớp. Pha chỉ hiện ở đây khi được bấm trong lúc xem video.' : 'Không có tình huống nào khớp.'}</li>}
         {list.map((c) => (
           <li
             key={c.id}
@@ -152,8 +203,14 @@ export function ClipList() {
                 <span className={`badge ${c.side}`}>{c.side === 'ATK' ? 'Tấn công' : 'Phòng thủ'}</span>
                 <span className="clip-time">{fmt(c.start)}–{fmt(c.end)}</span>
                 {videos.length > 1 && <span className="tag">{videos.find((v) => v.id === c.videoId)?.label ?? '?'}</span>}
-                <span className="clip-who">{c.teamWide ? 'Cả đội' : label(c.playerIds) || <span className="muted">Chưa gắn cầu thủ</span>}</span>
+                <span className="clip-who">{c.teamWide ? 'Cả đội' : label(c.playerIds) || (!fromStats && <span className="muted">Chưa gắn cầu thủ</span>)}</span>
                 {c.playType && <span className="tag accent">{c.playType}</span>}
+                {fromStats
+                  ? <span className="tag result">{(c as Suggestion).result}</span>
+                  : resultsFor(c, sugs).map((r) => <span key={r.id} className="tag result" title="Theo Live Stats">{r.result}</span>)}
+                {fromStats && (isKept(c as Suggestion, gameClips)
+                  ? <span className="kept">✓ đã giữ</span>
+                  : canEdit && <button className="btn sm keep" title="Lưu thành tình huống đã đánh dấu để ghi nhận xét" onClick={(e) => { e.stopPropagation(); keep(c as Suggestion) }}>Giữ</button>)}
               </div>
               {c.note && <div className="clip-note-line">{c.note}</div>}
             </div>

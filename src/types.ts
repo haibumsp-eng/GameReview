@@ -116,6 +116,8 @@ export interface StatEvent {
   paint?: boolean
   /** Ghi trong tình huống phản công nhanh. */
   fastBreak?: boolean
+  /** Cú ném thoáng (open), người bấm stats đánh dấu. */
+  openLook?: boolean
   /** Cầu thủ (đối phương) bị phạm lỗi. */
   drawnBy?: string | null
   /** AST: cú ghi điểm được kiến tạo. TOV bị steal: pha STL của đối thủ. STL: pha TOV tương ứng. */

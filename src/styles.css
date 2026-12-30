@@ -1730,3 +1730,12 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .video-host .fb-box { position: absolute; left: 50%; top: 50%; width: 1920px; transform: translate(-50%, -50%); }
 .video-host .fb-box iframe { position: static; }
 .fb-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #b8b8c0; font-size: 13px; }
+
+/* ---------- Gợi ý từ Live Stats ---------- */
+.src-toggle button { flex: 1; }
+.clips .tag.result { color: var(--text, #fff); }
+.clips .keep { margin-left: auto; padding-block: 2px; }
+.clips .kept { margin-left: auto; font-size: 12px; color: var(--accent); }
+.chips .our-side { width: auto; max-width: 100%; padding-block: 3px; font-size: 12px; }
+.chips.one-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.chips.one-line > * { flex: none; }

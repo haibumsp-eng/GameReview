@@ -7,6 +7,7 @@ import type { Clip, Comment, Game, GamePlayer, GameVideo, LineupEvent, Org, OrgM
 import { toLoginEmail, uid } from './util'
 
 /* ---------- Dữ liệu (Supabase) ---------- */
+import type { Tag } from './lib/possessions'
 export type ShareRole = 'view' | 'comment' | 'edit'
 /** Quyền trên một trận: 'full' = người của đơn vị (như trước), còn lại là quyền được chia sẻ. */
 export type Access = 'full' | ShareRole
@@ -286,7 +287,7 @@ export const useData = create<DataState>((set, get) => {
         gamePlayers: (gpr.data ?? []).map((r: any) => ({ id: r.id, gameId: r.game_id, side: r.side, number: r.number, name: r.name, playerId: r.player_id ?? null })),
         stats: (ser.data ?? []).map((r: any) => ({
           id: r.id, gameId: r.game_id, side: r.side, gamePlayerId: r.game_player_id ?? null, type: r.type, period: r.period,
-          videoId: r.video_id ?? null, videoT: r.video_t ?? null, clockS: r.clock_s ?? null, viaRemote: !!r.via_remote, paint: !!r.paint, fastBreak: !!r.fast_break, drawnBy: r.drawn_by ?? null, linkedId: r.linked_id ?? null, tovKind: r.tov_kind ?? null, foulBy: r.foul_by ?? null, shotX: r.shot_x ?? null, shotY: r.shot_y ?? null, pending: !!r.pending, ftOpen: !!r.ft_open, ftCount: r.ft_count ?? null, createdAt: new Date(r.created_at).getTime(),
+          videoId: r.video_id ?? null, videoT: r.video_t ?? null, clockS: r.clock_s ?? null, viaRemote: !!r.via_remote, paint: !!r.paint, fastBreak: !!r.fast_break, openLook: !!r.open_look, drawnBy: r.drawn_by ?? null, linkedId: r.linked_id ?? null, tovKind: r.tov_kind ?? null, foulBy: r.foul_by ?? null, shotX: r.shot_x ?? null, shotY: r.shot_y ?? null, pending: !!r.pending, ftOpen: !!r.ft_open, ftCount: r.ft_count ?? null, createdAt: new Date(r.created_at).getTime(),
         })),
         lineups: (ler.data ?? []).map((r: any) => ({
           id: r.id, gameId: r.game_id, side: r.side, gamePlayerId: r.game_player_id, kind: r.kind, period: r.period, clockS: r.clock_s,
@@ -586,6 +587,7 @@ export const useData = create<DataState>((set, get) => {
       }
       if (e.paint) row.paint = true
       if (e.fastBreak) row.fast_break = true
+      if (e.openLook) row.open_look = true
       if (e.drawnBy) row.drawn_by = e.drawnBy
       if (e.linkedId) row.linked_id = e.linkedId
       if (e.tovKind) row.tov_kind = e.tovKind
@@ -595,7 +597,15 @@ export const useData = create<DataState>((set, get) => {
       if (e.pending) row.pending = true
       if (e.ftOpen) row.ft_open = true
       if (e.ftCount != null) row.ft_count = e.ftCount
-      supabase.from('stat_events').insert(row).then(({ error }) => { if (fail(error)) get().loadGame(e.gameId) })
+      supabase.from('stat_events').insert(row).then(async ({ error }) => {
+        // Chưa chạy supabase/open.sql: vẫn lưu pha, chỉ bỏ cờ Open.
+        if (error && row.open_look && /open_look/.test(error.message)) {
+          delete row.open_look
+          const again = await supabase.from('stat_events').insert(row)
+          if (!fail(again.error)) return set({ error: 'Đã lưu pha, nhưng chưa lưu được dấu Open: hãy chạy file supabase/open.sql trong Supabase.' })
+        } else if (!fail(error)) return
+        get().loadGame(e.gameId)
+      })
       return id
     },
     setClock: (gameId, p) => {
@@ -648,6 +658,7 @@ export const useData = create<DataState>((set, get) => {
       if (patch.type !== undefined) row.type = patch.type
       if (patch.paint !== undefined) row.paint = patch.paint
       if (patch.fastBreak !== undefined) row.fast_break = patch.fastBreak
+      if (patch.openLook !== undefined) row.open_look = patch.openLook
       if (patch.shotX !== undefined) row.shot_x = patch.shotX
       if (patch.shotY !== undefined) row.shot_y = patch.shotY
       if (patch.pending !== undefined) row.pending = patch.pending
@@ -741,6 +752,9 @@ interface UiState {
   videoId: string | null // video (hiệp) đang xem
   clipId: string | null
   filter: Filter
+  clipSource: 'marks' | 'stats' // danh sách tình huống đang xem: đã đánh dấu hay gợi ý từ Live Stats
+  sugTag: Tag | null // lọc kết quả của gợi ý
+  ourSide: TeamSide | null // đội vừa được chọn là "đội mình" (mỗi trận nhớ riêng)
   pre: number
   post: number
   time: number
@@ -773,6 +787,9 @@ export const useUi = create<UiState>((set) => ({
   videoId: null,
   clipId: null,
   filter: { side: null, playerIds: [], playType: '' },
+  clipSource: 'marks',
+  sugTag: null,
+  ourSide: null,
   pre: 5,
   post: 8,
   time: 0,
@@ -816,7 +833,7 @@ export function videosOf(gameId: string | null): GameVideo[] {
 export function selectGame(gameId: string | null) {
   useUi.getState().set({
     gameId, videoId: videosOf(gameId)[0]?.id ?? null, clipId: null,
-    inPoint: null, playlist: false, playlistId: '', pending: null,
+    inPoint: null, playlist: false, playlistId: '', pending: null, clipSource: 'marks', sugTag: null,
   })
 }
 
@@ -841,7 +858,7 @@ export function orgExpired(o: Org | undefined): boolean {
 /** Các trường của một lần vào / ra sân có thể sửa. */
 export type LineupPatch = Partial<Pick<LineupEvent, 'gamePlayerId' | 'side' | 'kind' | 'period' | 'clockS'>>
 /** Các trường của một pha có thể sửa sau khi ghi. */
-export type StatPatch = Partial<Pick<StatEvent, 'gamePlayerId' | 'side' | 'type' | 'paint' | 'fastBreak' | 'drawnBy' | 'linkedId' | 'tovKind' | 'foulBy' | 'shotX' | 'shotY' | 'pending' | 'ftOpen' | 'ftCount' | 'clockS' | 'period'>>
+export type StatPatch = Partial<Pick<StatEvent, 'gamePlayerId' | 'side' | 'type' | 'paint' | 'fastBreak' | 'openLook' | 'drawnBy' | 'linkedId' | 'tovKind' | 'foulBy' | 'shotX' | 'shotY' | 'pending' | 'ftOpen' | 'ftCount' | 'clockS' | 'period'>>
 
 /** Đội đang giữ mũi tên bóng luân phiên: ban đầu là đội THUA nhảy bóng, mỗi lần dùng thì đổi hướng. */
 export const arrowHolder = (winner: TeamSide, used: number): TeamSide => ((used % 2 === 0) === (winner === 'home') ? 'away' : 'home')

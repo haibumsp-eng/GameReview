@@ -4,10 +4,19 @@ import { yt } from '../youtube'
 import { goToClip } from '../nav'
 import { fmt } from '../util'
 import { Panel } from './Panel'
+import { useSuggestions } from '../suggest'
+import type { Clip } from '../types'
 
 export function Timeline() {
   const { gameId, videoId, clipId, filter, time, duration, inPoint, set } = useUi()
-  const clips = useData((s) => s.clips).filter((c) => c.gameId === gameId && c.videoId === videoId)
+  const source = useUi((s) => s.clipSource)
+  const tag = useUi((s) => s.sugTag)
+  const { list: sugs } = useSuggestions()
+  const marks = useData((s) => s.clips)
+  // Đang xem gợi ý từ stats thì timeline hiện các đợt bóng đó.
+  const clips: Clip[] = source === 'stats'
+    ? sugs.filter((c) => c.videoId === videoId && (!tag || c.tags.includes(tag)))
+    : marks.filter((c) => c.gameId === gameId && c.videoId === videoId)
   const bar = useRef<HTMLDivElement>(null)
   const filtering = !!(filter.side || filter.playType || filter.playerIds.length)
 
@@ -31,7 +40,7 @@ export function Timeline() {
                   className={[
                     'seg', side,
                     c.id === clipId ? 'sel' : '',
-                    filtering && !matches(c, filter) ? 'dim' : '',
+                    filtering && !matches(c, source === 'stats' ? { ...filter, playType: '' } : filter) ? 'dim' : '',
                   ].join(' ')}
                   style={{ left: pct(c.start), width: `max(4px, calc(${pct(c.end - c.start)}))` }}
                   title={`${fmt(c.start)} – ${fmt(c.end)}`}
