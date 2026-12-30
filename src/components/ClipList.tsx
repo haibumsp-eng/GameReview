@@ -46,7 +46,7 @@ export function ClipList() {
   const { canEdit } = useAccess()
   const source = useUi((s) => s.clipSource)
   const tag = useUi((s) => s.sugTag)
-  const { list: sugs, ours, events: statEvents, perVideo, shift } = useSuggestions()
+  const { list: sugs, ours, events: statEvents, total: statTotal, perVideo, shift } = useSuggestions()
   const videoId = useUi((s) => s.videoId)
   const video = useData((s) => s.videos).find((v) => v.id === videoId && v.gameId === gameId)
   const selected = sugs.find((s) => s.id === clipId && s.videoId === videoId)
@@ -97,10 +97,17 @@ export function ClipList() {
     >
       {exporting && <ExportModal clips={list} videos={videos} title={plName ?? (fromStats ? (tag ? TAG_LABEL[tag] : 'Theo Live Stats') : active ? 'Tình huống đã lọc' : 'Tất cả tình huống')} onClose={() => setExporting(false)} />}
       <div className="filters">
-        {(statEvents > 0 || fromStats) && (
+        {gameId && (
           <div className="seg-toggle src-toggle">
             <button className={!fromStats ? 'on' : ''} onClick={() => showSource('marks')}>Đã đánh dấu ({total})</button>
             <button className={fromStats ? 'on' : ''} onClick={() => { showSource('stats'); if (gameId) void useData.getState().loadVideoStarts(gameId) }}>📊 Từ Live Stats ({sugs.length})</button>
+          </div>
+        )}
+        {fromStats && statEvents === 0 && (
+          <div className="card stack start-box">
+            {statTotal === 0
+              ? 'Trận này chưa có pha stats nào. Vào Live Stats, chọn đúng trận này, mở video rồi bấm stats.'
+              : `Trận này có ${statTotal} pha stats nhưng không pha nào có mốc video (bấm khi chưa có khung video trong Live Stats). Các pha bấm từ giờ, khi video đang hiện, sẽ xuất hiện ở đây.`}
           </div>
         )}
         {fromStats && gameId && video && (video.markT0 == null ? (
