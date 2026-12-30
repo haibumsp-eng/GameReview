@@ -224,6 +224,9 @@ kbd {
 .seg { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; min-width: 6px; transition: opacity .15s, transform .1s; }
 .seg:hover { transform: scaleY(1.15); }
 .seg.ATK { background: var(--atk); } .seg.DEF { background: var(--def); }
+.seg.sug { background: transparent; border: 1.5px dashed; box-sizing: border-box; }
+.seg.sug.ATK { border-color: var(--atk); background: rgb(190 223 0 / .18); } .seg.sug.DEF { border-color: var(--def); background: rgb(255 107 74 / .18); }
+.tl-hint { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 12px; color: var(--muted); }
 .seg.dim { opacity: .14; }
 .seg.sel { outline: 2px solid #fff; outline-offset: 1px; z-index: 2; }
 .playhead { position: absolute; top: 0; bottom: 16px; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; pointer-events: none; z-index: 3; }

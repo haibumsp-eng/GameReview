@@ -1,22 +1,36 @@
 import { useRef } from 'react'
-import { useData, useUi, matches } from '../store'
+import { useData, useUi, useAccess, matches } from '../store'
 import { yt } from '../youtube'
 import { goToClip } from '../nav'
 import { fmt } from '../util'
 import { Panel } from './Panel'
 import { useSuggestions } from '../suggest'
+import { isKept, type Suggestion } from '../lib/possessions'
 import type { Clip } from '../types'
 
 export function Timeline() {
   const { gameId, videoId, clipId, filter, time, duration, inPoint, set } = useUi()
   const source = useUi((s) => s.clipSource)
   const tag = useUi((s) => s.sugTag)
-  const { list: sugs } = useSuggestions()
+  const { list: sugs, perVideo, events, total } = useSuggestions()
+  const { canEdit } = useAccess()
+  const video = useData((s) => s.videos).find((v) => v.id === videoId && v.gameId === gameId)
   const marks = useData((s) => s.clips)
   // Đang xem gợi ý từ stats thì timeline hiện các đợt bóng đó.
   const clips: Clip[] = source === 'stats'
     ? sugs.filter((c) => c.videoId === videoId && (!tag || c.tags.includes(tag)))
     : marks.filter((c) => c.gameId === gameId && c.videoId === videoId)
+  // Ở danh sách đã đánh dấu vẫn hiện các pha stats chưa giữ (ô viền), để bấm stats xong là thấy ngay.
+  const ghosts = source === 'stats' ? [] : sugs.filter((s) => s.videoId === videoId && !isKept(s, marks.filter((c) => c.gameId === gameId)))
+  const openStats = (s: Suggestion) => {
+    set({ clipSource: 'stats', sugTag: null, playlist: false, playlistId: '', filter: { side: null, playerIds: [], playType: '' } })
+    goToClip(s)
+  }
+  const waiting = video && video.markT0 == null ? perVideo.get(video.id) ?? 0 : 0
+  const startHere = () => {
+    if (!video || !yt.ready()) return
+    void useData.getState().setVideoStart(video.id, { markT0: yt.time() })
+  }
   const bar = useRef<HTMLDivElement>(null)
   const filtering = !!(filter.side || filter.playType || filter.playerIds.length)
 
@@ -51,6 +65,15 @@ export function Timeline() {
                   }}
                 />
               ))}
+              {ghosts.filter((s) => s.side === side).map((s) => (
+                <div
+                  key={s.id}
+                  className={`seg sug ${side}`}
+                  style={{ left: pct(s.start), width: `max(4px, calc(${pct(s.end - s.start)}))` }}
+                  title={`Theo Live Stats: ${s.result} · ${fmt(s.start)} – ${fmt(s.end)}`}
+                  onClick={(e) => { e.stopPropagation(); openStats(s) }}
+                />
+              ))}
             </div>
           ))}
           {inPoint != null && duration > 0 && (
@@ -62,6 +85,14 @@ export function Timeline() {
           </div>
         </div>
       </div>
+      {waiting > 0 ? (
+        <div className="tl-hint">
+          <span><b>{waiting} pha stats</b> đang chờ: dừng video đúng lúc hiệp bắt đầu rồi bấm.</span>
+          {canEdit && <button className="btn sm primary" onClick={startHere}>▶ Hiệp bắt đầu ở đây</button>}
+        </div>
+      ) : total > 0 && events === 0 ? (
+        <div className="tl-hint"><span>Trận này có {total} pha stats nhưng không pha nào có mốc video (bấm khi chưa mở video), nên không hiện được trên timeline.</span></div>
+      ) : null}
     </Panel>
   )
 }

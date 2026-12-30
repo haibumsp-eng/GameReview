@@ -30,6 +30,6 @@ export function useSuggestions() {
     const list = buildSuggestions(shown, gps, ours, pre, post, order)
     const perVideo = new Map<string, number>()
     mine.forEach((e) => perVideo.set(e.videoId!, (perVideo.get(e.videoId!) ?? 0) + 1))
-    return { list, ours, events: mine.length, perVideo, shift }
+    return { list, ours, events: mine.length, perVideo, shift, total: stats.filter((e) => e.gameId === gameId).length }
   }, [gameId, pre, post, chosen, stats, gps, videos]) // eslint-disable-line react-hooks/exhaustive-deps
 }
