@@ -110,7 +110,7 @@ export function ClipList() {
               : `Trận này có ${statTotal} pha stats nhưng không pha nào có mốc video (bấm khi chưa có khung video trong Live Stats). Các pha bấm từ giờ, khi video đang hiện, sẽ xuất hiện ở đây.`}
           </div>
         )}
-        {fromStats && gameId && video && (video.markT0 == null ? (
+        {fromStats && statEvents > 0 && video && (video.markT0 == null ? (
           <div className="card stack start-box">
             <div>Chọn mốc đầu hiệp cho <b>{video.label}</b>{perVideo.get(video.id) ? ` (${perVideo.get(video.id)} pha stats đang chờ)` : ' (video này chưa có pha stats)'}: dừng video đúng lúc hiệp bắt đầu rồi bấm.</div>
             {canEdit ? <button className="btn sm primary" onClick={startHere}>▶ Hiệp bắt đầu ở đây</button> : <span className="muted small-note">Người có quyền chỉnh sửa cần chọn mốc này.</span>}
@@ -123,7 +123,7 @@ export function ClipList() {
             {canEdit && selected && <button className="btn sm" onClick={fixHere} title="Pha đang chọn bị lệch: tua tới đúng lúc bóng vào / mất bóng rồi bấm">Pha đang chọn ở đây</button>}
           </div>
         ))}
-        {fromStats && gameId && (
+        {fromStats && gameId && statEvents > 0 && (
           <>
             <div className="chips one-line">
               <select className="our-side" title="Đội mình" value={ours} onChange={(e) => setOurSide(gameId, e.target.value as 'home' | 'away')}>
