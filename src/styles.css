@@ -1739,3 +1739,5 @@ details.cap-details[open] > summary { margin-bottom: 8px; }
 .chips .our-side { width: auto; max-width: 100%; padding-block: 3px; font-size: 12px; }
 .chips.one-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
 .chips.one-line > * { flex: none; }
+.start-box { padding: 8px 10px; gap: 6px; font-size: 13px; border-color: var(--accent); }
+.start-row { align-items: center; }

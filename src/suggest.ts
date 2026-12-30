@@ -23,7 +23,13 @@ export function useSuggestions() {
     try { saved = gameId ? localStorage.getItem(key(gameId)) : null } catch { /* bỏ qua */ }
     const ours: TeamSide = saved === 'home' || saved === 'away' ? saved : guessOurSide(gps.filter((p) => p.gameId === gameId))
     const order = new Map(videosOf(gameId).map((v) => [v.id, v.position]))
-    const list = buildSuggestions(stats.filter((e) => e.gameId === gameId), gps, ours, pre, post, order)
-    return { list, ours }
+    // Chỉ video đã chọn mốc đầu hiệp mới có gợi ý; giây của pha được dời theo độ lệch giữa hai bản video.
+    const shift = new Map(videosOf(gameId).filter((v) => v.markT0 != null).map((v) => [v.id, v.markT0! - (v.statsT0 ?? v.markT0!)]))
+    const mine = stats.filter((e) => e.gameId === gameId && e.videoId && e.videoT != null)
+    const shown = mine.filter((e) => shift.has(e.videoId!)).map((e) => ({ ...e, videoT: Math.max(0, e.videoT! + shift.get(e.videoId!)!) }))
+    const list = buildSuggestions(shown, gps, ours, pre, post, order)
+    const perVideo = new Map<string, number>()
+    mine.forEach((e) => perVideo.set(e.videoId!, (perVideo.get(e.videoId!) ?? 0) + 1))
+    return { list, ours, events: mine.length, perVideo, shift }
   }, [gameId, pre, post, chosen, stats, gps, videos]) // eslint-disable-line react-hooks/exhaustive-deps
 }

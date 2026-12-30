@@ -63,6 +63,8 @@ interface DataState {
   addVideo: (gameId: string, label: string, youtubeId: string) => string
   removeVideo: (id: string) => void
   renameVideo: (id: string, label: string) => void
+  setVideoStart: (videoId: string, patch: { markT0?: number | null; statsT0?: number | null }) => Promise<void>
+  loadVideoStarts: (gameId: string) => Promise<void>
   addClip: (gameId: string, videoId: string, start: number, end: number, side: Side) => string
   updateClip: (id: string, patch: Partial<Clip>) => void
   removeClip: (id: string) => void
@@ -242,7 +244,7 @@ export const useData = create<DataState>((set, get) => {
           periodLen: r.period_len ?? 600, clockPeriod: r.clock_period ?? 1, clockRemaining: r.clock_remaining ?? null,
           clockRunning: !!r.clock_running, clockStartedAt: r.clock_started_at ? new Date(r.clock_started_at).getTime() : null,
           startMarkedAt: r.start_marked_at ? new Date(r.start_marked_at).getTime() : null, startMarkClock: r.start_mark_clock ?? null })),
-        videos: (gv.data ?? []).map((r: any) => ({ id: r.id, gameId: r.game_id, label: r.label, youtubeId: r.youtube_id, position: r.position })),
+        videos: (gv.data ?? []).map((r: any) => ({ id: r.id, gameId: r.game_id, label: r.label, youtubeId: r.youtube_id, position: r.position, markT0: r.mark_t0 ?? null, statsT0: r.stats_t0 ?? null })),
         isSuper: (ad.data ?? []).length > 0,
         profiles: Object.fromEntries((pr.data ?? []).map((r: any) => [r.id, r.name])),
       })
@@ -439,13 +441,17 @@ export const useData = create<DataState>((set, get) => {
       const err = await wrote(supabase.from('games').update({ title: p.title, played_on: p.date || null, home_name: p.homeName, away_name: p.awayName }).eq('id', id).select('id'))
       if (err) return err
       const old = get().videos.filter((v) => v.gameId === id)
-      const next: GameVideo[] = list.map((v, i) => ({ id: v.id ?? uid(), gameId: id, label: v.label, youtubeId: v.youtubeId, position: i + 1 }))
+      // Đổi link thì mốc "hiệp bắt đầu" trên video cũ không còn đúng: bỏ để chọn lại.
+      const next: GameVideo[] = list.map((v, i) => {
+        const o = old.find((x) => x.id === v.id)
+        return { id: v.id ?? uid(), gameId: id, label: v.label, youtubeId: v.youtubeId, position: i + 1, statsT0: o?.statsT0 ?? null, markT0: o && o.youtubeId === v.youtubeId ? o.markT0 ?? null : null }
+      })
       const row = (v: GameVideo) => ({ label: v.label, youtube_id: v.youtubeId, position: v.position })
       const gone = old.filter((o) => !next.some((v) => v.id === o.id)).map((o) => o.id)
       const changed = next.filter((v) => { const o = old.find((x) => x.id === v.id); return o && (o.label !== v.label || o.youtubeId !== v.youtubeId || o.position !== v.position) })
       const added = next.filter((v) => !old.some((o) => o.id === v.id))
       const res = await Promise.all([
-        ...changed.map((v) => wrote(supabase.from('game_videos').update(row(v)).eq('id', v.id).select('id'))),
+        ...changed.map((v) => wrote(supabase.from('game_videos').update({ ...row(v), ...(v.markT0 == null && old.find((o) => o.id === v.id)?.markT0 != null ? { mark_t0: null } : {}) }).eq('id', v.id).select('id'))),
         ...(gone.length ? [wrote(supabase.from('game_videos').delete().in('id', gone).select('id'))] : []),
         ...(added.length ? [wrote(supabase.from('game_videos').insert(added.map((v) => ({ id: v.id, game_id: id, ...row(v) }))).select('id'))] : []),
       ])
@@ -457,6 +463,21 @@ export const useData = create<DataState>((set, get) => {
         clips: s.clips.filter((c) => !gone.includes(c.videoId)),
       }))
       return null
+    },
+    setVideoStart: async (videoId, patch) => {
+      set((s) => ({ videos: s.videos.map((v) => (v.id === videoId ? { ...v, ...patch } : v)) }))
+      const row: Record<string, unknown> = {}
+      if (patch.markT0 !== undefined) row.mark_t0 = patch.markT0
+      if (patch.statsT0 !== undefined) row.stats_t0 = patch.statsT0
+      const err = await wrote(supabase.from('game_videos').update(row).eq('id', videoId).select('id'))
+      if (err) set({ error: /mark_t0|stats_t0/.test(err) ? 'Mốc đầu hiệp chưa lưu được (tải lại trang sẽ mất): hãy chạy file supabase/open.sql trong Supabase.' : err })
+    },
+    // Lấy lại mốc đầu hiệp (người bấm stats có thể vừa đặt ở máy khác).
+    loadVideoStarts: async (gameId) => {
+      const { data, error } = await supabase.from('game_videos').select('id, mark_t0, stats_t0').eq('game_id', gameId)
+      if (error || !data) return
+      const at = new Map(data.map((r: any) => [r.id, r]))
+      set((s) => ({ videos: s.videos.map((v) => { const r = at.get(v.id) as any; return r ? { ...v, markT0: r.mark_t0 ?? null, statsT0: r.stats_t0 ?? null } : v }) }))
     },
     moveGame: async (id, squadId, map) => {
       const err = await wrote(supabase.from('games').update({ squad_id: squadId }).eq('id', id).select('id'))

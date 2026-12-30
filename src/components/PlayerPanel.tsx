@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useData, useUi, useAccess, videosOf } from '../store'
+import { useData, useUi, useAccess, videosOf, toast } from '../store'
 import { shareGame, SHARE_ROLES } from './Share'
 import { yt, Q_LABEL } from '../youtube'
 import { toggleFullscreen, toggleTheater } from '../nav'
@@ -10,7 +10,7 @@ import { CaptionOverlay } from './CaptionOverlay'
 import { SpotlightLayer } from './Spotlight'
 import { confirmDialog, promptDialog, formDialog } from '../lib/dialog'
 
-export function PlayerPanel() {
+export function PlayerPanel({ statsStart }: { statsStart?: boolean } = {}) {
   const { gameId, videoId, time, duration, playing, pre, post, playlist, autoNext, theater, set } = useUi()
   const game = useData((s) => s.games.find((g) => g.id === gameId))
   const allVideos = useData((s) => s.videos)
@@ -138,6 +138,12 @@ export function PlayerPanel() {
             <button className="btn" onClick={() => yt.seek(time - 5)} title="J">⟲ 5s</button>
             <button className="btn primary" onClick={() => yt.toggle()} title="Space">{playing ? '❚❚ Dừng' : '▶ Phát'}</button>
             <button className="btn" onClick={() => yt.seek(time + 5)} title="L">5s ⟳</button>
+            {statsStart && canEdit && video && (
+              <button className="btn" title="Bấm khi video đang ở đúng lúc hiệp bắt đầu, để HLV mổ băng khớp được các pha stats"
+                onClick={() => { if (yt.ready()) { void useData.getState().setVideoStart(video.id, { statsT0: yt.time() }); toast(`Đã đặt đầu hiệp ${video.label} ở ${fmt(yt.time())}`) } }}>
+                ⏱ {video.statsT0 != null ? `Đầu hiệp ${fmt(video.statsT0)}` : 'Hiệp bắt đầu ở đây'}
+              </button>
+            )}
             <span className="timecode">{fmt(time)} / {fmt(duration)}</span>
             {playing && Q_LABEL[yt.quality()] && <span className="pill" title="Chất lượng YouTube đang phát">{Q_LABEL[yt.quality()]}</span>}
             <span className="spacer" />

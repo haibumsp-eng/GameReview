@@ -28,8 +28,8 @@ import { GameRosterModal } from './GameRoster'
 import { StatEditor } from './StatEditor'
 import { SubEditor, SubForm } from './SubEditor'
 
-/** Khung video trong Live Stats: tạm tắt (bật lại = true). */
-const VIDEO_ENABLED = false
+/** Khung video trong Live Stats: cần bật để pha stats có mốc video cho Mổ băng (tắt = false). */
+const VIDEO_ENABLED = true
 const SHOT_TYPES: StatType[] = ['2PM', '2PX', '3PM', '3PX']
 // Lỗi có người bị phạm (hỏi tiếp "ai bị phạm lỗi"). Lỗi kỹ thuật thì không.
 const DRAWN_TYPES: StatType[] = ['PF', 'PFS', 'PFU', 'PFD']
@@ -622,7 +622,7 @@ export function StatsPage({ stream }: { stream?: boolean } = {}) {
         <div className="sp-work">
           <div className="col center sp-main-col">
             {showVideo
-              ? <SplitV frac={L.spSplit} setFrac={(f) => L.set({ spSplit: f })} top={<div className="sp-video"><PlayerPanel /></div>} bottom={underBlock} />
+              ? <SplitV frac={L.spSplit} setFrac={(f) => L.set({ spSplit: f })} top={<div className="sp-video"><PlayerPanel statsStart /></div>} bottom={underBlock} />
               : underBlock}
           </div>
           <Gutter dir="col" begin={() => L.spRight} move={(st, dx) => L.set({ spRight: clamp(st - dx, 220, 560) })} />

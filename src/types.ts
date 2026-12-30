@@ -38,6 +38,10 @@ export interface GameVideo {
   label: string
   youtubeId: string
   position: number
+  /** Giây "hiệp bắt đầu" trên video đang mổ băng (HLV chọn). Chưa chọn thì gợi ý từ stats của video này chưa hiện. */
+  markT0?: number | null
+  /** Giây "hiệp bắt đầu" theo mốc của video người bấm stats đã xem. Trống = cùng mốc với markT0 (không lệch). */
+  statsT0?: number | null
 }
 export interface Clip {
   id: string

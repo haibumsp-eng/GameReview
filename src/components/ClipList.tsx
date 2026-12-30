@@ -46,7 +46,10 @@ export function ClipList() {
   const { canEdit } = useAccess()
   const source = useUi((s) => s.clipSource)
   const tag = useUi((s) => s.sugTag)
-  const { list: sugs, ours } = useSuggestions()
+  const { list: sugs, ours, events: statEvents, perVideo, shift } = useSuggestions()
+  const videoId = useUi((s) => s.videoId)
+  const video = useData((s) => s.videos).find((v) => v.id === videoId && v.gameId === gameId)
+  const selected = sugs.find((s) => s.id === clipId && s.videoId === videoId)
   const fromStats = source === 'stats'
   const game = useData((s) => s.games.find((g) => g.id === gameId))
   const total = useData((s) => s.clips).filter((c) => c.gameId === gameId).length
@@ -62,6 +65,14 @@ export function ClipList() {
     setFilter({ playerIds: filter.playerIds.includes(id) ? filter.playerIds.filter((x) => x !== id) : [...filter.playerIds, id] })
   const active = !!(filter.side || (!fromStats && filter.playType) || filter.playerIds.length || (fromStats && tag))
   const showSource = (v: 'marks' | 'stats') => set({ clipSource: v, playlist: false, playlistId: '', clipId: null, filter: { side: null, playerIds: [], playType: '' }, sugTag: null })
+  const startHere = () => { if (video && yt.ready()) void useData.getState().setVideoStart(video.id, { markT0: yt.time() }) }
+  /** Pha đang chọn thật ra xảy ra ở giây đang xem: dời mọi pha của video này theo. */
+  const fixHere = () => {
+    if (!video || video.markT0 == null || !selected || !yt.ready()) return
+    const raw = selected.t - (shift.get(video.id) ?? 0)
+    void useData.getState().setVideoStart(video.id, { statsT0: video.markT0 - (yt.time() - raw) })
+    toast('Đã chỉnh. Các pha của video này dời theo.')
+  }
 
   const startPlaylist = () => {
     if (!list.length) return
@@ -86,12 +97,25 @@ export function ClipList() {
     >
       {exporting && <ExportModal clips={list} videos={videos} title={plName ?? (fromStats ? (tag ? TAG_LABEL[tag] : 'Theo Live Stats') : active ? 'Tình huống đã lọc' : 'Tất cả tình huống')} onClose={() => setExporting(false)} />}
       <div className="filters">
-        {(sugs.length > 0 || fromStats) && (
+        {(statEvents > 0 || fromStats) && (
           <div className="seg-toggle src-toggle">
             <button className={!fromStats ? 'on' : ''} onClick={() => showSource('marks')}>Đã đánh dấu ({total})</button>
-            <button className={fromStats ? 'on' : ''} onClick={() => showSource('stats')}>📊 Từ Live Stats ({sugs.length})</button>
+            <button className={fromStats ? 'on' : ''} onClick={() => { showSource('stats'); if (gameId) void useData.getState().loadVideoStarts(gameId) }}>📊 Từ Live Stats ({sugs.length})</button>
           </div>
         )}
+        {fromStats && gameId && video && (video.markT0 == null ? (
+          <div className="card stack start-box">
+            <div>Chọn mốc đầu hiệp cho <b>{video.label}</b>{perVideo.get(video.id) ? ` (${perVideo.get(video.id)} pha stats đang chờ)` : ' (video này chưa có pha stats)'}: dừng video đúng lúc hiệp bắt đầu rồi bấm.</div>
+            {canEdit ? <button className="btn sm primary" onClick={startHere}>▶ Hiệp bắt đầu ở đây</button> : <span className="muted small-note">Người có quyền chỉnh sửa cần chọn mốc này.</span>}
+          </div>
+        ) : (
+          <div className="row wrap tight start-row">
+            <span className="muted small-note">{video.label} bắt đầu ở {fmt(video.markT0)}</span>
+            {canEdit && <button className="btn sm ghost" onClick={startHere} title="Đặt lại mốc đầu hiệp tại giây đang xem">Đặt lại</button>}
+            {video.statsT0 == null && <span className="muted small-note">· người bấm stats chưa đặt đầu hiệp, đang coi như cùng một video. Lệch thì chọn một pha, tua tới đúng lúc rồi bấm nút chỉnh.</span>}
+            {canEdit && selected && <button className="btn sm" onClick={fixHere} title="Pha đang chọn bị lệch: tua tới đúng lúc bóng vào / mất bóng rồi bấm">Pha đang chọn ở đây</button>}
+          </div>
+        ))}
         {fromStats && gameId && (
           <>
             <div className="chips one-line">
@@ -191,7 +215,7 @@ export function ClipList() {
       </div>
 
       <ul className="list clips">
-        {list.length === 0 && <li className="empty">{!gameId ? 'Chưa chọn trận.' : fromStats ? 'Không có pha stats nào khớp. Pha chỉ hiện ở đây khi được bấm trong lúc xem video.' : 'Không có tình huống nào khớp.'}</li>}
+        {list.length === 0 && <li className="empty">{!gameId ? 'Chưa chọn trận.' : fromStats ? video && video.markT0 == null ? 'Chọn mốc đầu hiệp ở trên để hiện các pha.' : 'Không có pha stats nào khớp. Pha chỉ hiện ở đây khi được bấm trong lúc xem video.' : 'Không có tình huống nào khớp.'}</li>}
         {list.map((c) => (
           <li
             key={c.id}

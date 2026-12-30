@@ -1906,6 +1906,8 @@ alter table stat_events drop constraint if exists stat_events_foul_by_check;
 alter table stat_events add constraint stat_events_foul_by_check check (foul_by in ('coach', 'bench'));
 
 notify pgrst, 'reload schema';
--- Nút "Open" trong Live Stats: cột ghi cú ném không bị kèm. Chạy một lần trong Supabase → SQL Editor. Chạy lại nhiều lần được.
-alter table stat_events add column if not exists open_look boolean not null default false;
+-- Nối Live Stats với Mổ băng. Chạy trong Supabase → SQL Editor. Chạy lại nhiều lần được.
+alter table stat_events add column if not exists open_look boolean not null default false; -- cú ném open
+alter table game_videos add column if not exists mark_t0 real;  -- giây "hiệp bắt đầu" trên video đang mổ băng
+alter table game_videos add column if not exists stats_t0 real; -- giây "hiệp bắt đầu" theo video người bấm stats đã xem
 notify pgrst, 'reload schema';
