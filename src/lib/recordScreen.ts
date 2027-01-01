@@ -3,6 +3,7 @@
 import { useUi } from '../store'
 import { goToClip } from '../nav'
 import { yt } from '../youtube'
+import { remuxMp4 } from './exportVideo'
 import type { Clip, Spotlight } from '../types'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -64,6 +65,33 @@ export async function startCapture(videoEl: HTMLElement): Promise<MediaStream> {
   return stream
 }
 
+/**
+ * Vẽ khung đang quay lên một canvas cỡ cố định rồi mới ghi. Khung nguồn có thể đổi cỡ giữa chừng (kéo cửa sổ, đổi bố cục);
+ * MP4 không chịu được việc đó: file hỏng từ đúng chỗ đổi cỡ, dù xem thử trong app vẫn chạy.
+ */
+export function fixedSizeStream(source: HTMLVideoElement, input: MediaStream) {
+  const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2)
+  const c = document.createElement('canvas')
+  c.width = even(source.videoWidth || 1280)
+  c.height = even(source.videoHeight || 720)
+  const g = c.getContext('2d')!
+  const draw = () => {
+    const w = source.videoWidth, h = source.videoHeight
+    if (!w || !h) return
+    const k = Math.min(c.width / w, c.height / h)
+    g.fillStyle = '#000'
+    g.fillRect(0, 0, c.width, c.height)
+    g.drawImage(source, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k)
+  }
+  draw()
+  const timer = setInterval(draw, 1000 / 30)
+  const video = c.captureStream(30).getVideoTracks()
+  return {
+    stream: new MediaStream([...video, ...input.getAudioTracks()]),
+    stop: () => { clearInterval(timer); video.forEach((t) => t.stop()) },
+  }
+}
+
 let cancelled = false
 let frameVideo: HTMLVideoElement | null = null
 
@@ -98,20 +126,23 @@ export async function runRecording(stream: MediaStream, clips: RecClip[], title:
     clips.slice(i).reduce((a, c, j) => a + (j === 0 ? Math.max(0, c.end - Math.max(t, c.start)) : c.end - c.start), 0)
 
   const { mime, ext } = pickFormat()
-  const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000 })
+  let rec: MediaRecorder | null = null
   const chunks: Blob[] = []
-  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
-  const stopped = new Promise<void>((r) => { rec.onstop = () => r() })
+  let stopped: Promise<void> = Promise.resolve()
+  let relay: ReturnType<typeof fixedSizeStream> | null = null
   let userStopped = false
   stream.getVideoTracks()[0].addEventListener('ended', () => { userStopped = true }) // bấm "Dừng chia sẻ" của trình duyệt
   frameVideo = document.createElement('video')
   frameVideo.muted = true
   frameVideo.srcObject = stream
   void frameVideo.play().catch(() => {})
-  rec.start(1000)
-  rec.pause()
-  const pauseRec = () => { if (rec.state === 'recording') rec.pause() }
-  const resumeRec = () => { if (rec.state === 'paused') rec.resume() }
+  const pauseRec = () => { if (rec?.state === 'recording') rec.pause() }
+  const resumeRec = () => { if (rec?.state === 'paused') rec.resume() }
+  const stopAll = () => {
+    if (rec && rec.state !== 'inactive') rec.stop()
+    relay?.stop()
+    stream.getTracks().forEach((t) => t.stop())
+  }
 
   try {
     // Nâng chất lượng YouTube lên mức cao nhất có TRƯỚC khi ghi (đang tạm dừng ghi nên chưa vào file): tránh quay ra 360p.
@@ -129,6 +160,17 @@ export async function runRecording(stream: MediaStream, clips: RecClip[], title:
         await sleep(250)
       }
     }
+    // Tạo bộ ghi lúc này, khi khung video đã có cỡ ổn định: cỡ của file được giữ cố định tới hết.
+    const tw = Date.now()
+    while (!frameVideo.videoWidth && Date.now() - tw < 5000) await sleep(50)
+    relay = fixedSizeStream(frameVideo, stream)
+    rec = new MediaRecorder(relay.stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000 })
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
+    const r = rec
+    stopped = new Promise<void>((done) => { r.onstop = () => done() })
+    rec.start(1000)
+    rec.pause()
+
     for (let i = 0; i < clips.length && !cancelled && !userStopped; i++) {
       const c = clips[i]
       setRec({ phase: 'waiting', index: i + 1, remain: remainFrom(i, c.start), msg: 'Đang tua tới đoạn tiếp theo…' })
@@ -213,8 +255,7 @@ export async function runRecording(stream: MediaStream, clips: RecClip[], title:
     }
   } catch (e) {
     yt.pause(); pauseRec()
-    if (rec.state !== 'inactive') rec.stop()
-    stream.getTracks().forEach((t) => t.stop())
+    stopAll()
     setRec({ phase: 'error', msg: e instanceof Error ? e.message : String(e) })
     ui().set({ clipId: null, spotHold: null, captionHold: null })
     if (frameVideo) { frameVideo.srcObject = null; frameVideo = null }
@@ -222,16 +263,25 @@ export async function runRecording(stream: MediaStream, clips: RecClip[], title:
   }
 
   yt.pause()
-  if (rec.state !== 'inactive') rec.stop()
+  if (rec && rec.state !== 'inactive') rec.stop()
   await stopped
-  stream.getTracks().forEach((t) => t.stop())
+  stopAll()
   ui().set({ clipId: null, spotHold: null, captionHold: null }) // bỏ chọn tình huống tạm dùng khi quay
   if (frameVideo) { frameVideo.srcObject = null; frameVideo = null }
   if (cancelled) return ui().set({ rec: null })
-  const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' })
+  const type = rec?.mimeType || mime || 'video/webm'
+  let blob = new Blob(chunks, { type })
+  // Bản MP4 trình duyệt ghi ra bị chia mảnh, nhiều trình phát đọc sai thời lượng: đóng gói lại thành MP4 thường.
+  let packed = true
+  if (type.includes('mp4') && blob.size) {
+    setRec({ phase: 'waiting', remain: 0, msg: 'Đang hoàn thiện file video…' })
+    try { blob = await remuxMp4(blob) } catch { packed = false }
+    if (cancelled) return ui().set({ rec: null })
+  }
   setRec({
     phase: 'done', remain: 0, url: URL.createObjectURL(blob), size: blob.size,
-    ext: (rec.mimeType || mime).includes('mp4') ? 'mp4' : ext, title,
-    msg: userStopped ? 'Bạn đã dừng chia sẻ giữa chừng: file chỉ gồm phần đã ghi.' : '',
+    ext: type.includes('mp4') ? 'mp4' : ext, title,
+    msg: [userStopped ? 'Bạn đã dừng chia sẻ giữa chừng: file chỉ gồm phần đã ghi.' : '',
+      packed ? '' : 'Chưa đóng gói lại được file (kiểm tra mạng). Nếu máy phát thiếu thời lượng, hãy mở bằng VLC hoặc quay lại.'].filter(Boolean).join(' '),
   })
 }

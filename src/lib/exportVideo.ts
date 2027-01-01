@@ -53,6 +53,24 @@ export interface ExportOpts {
   onProgress: (msg: string, frac: number) => void
 }
 
+/** Đóng gói lại (không nén lại) một file MP4 chia mảnh thành MP4 thường, có thời lượng ở đầu file. */
+export async function remuxMp4(blob: Blob): Promise<Blob> {
+  const work = async () => {
+    const f = await load(() => {})
+    try {
+      await f.writeFile('rec.mp4', new Uint8Array(await blob.arrayBuffer()))
+      const code = await f.exec(['-i', 'rec.mp4', '-c', 'copy', '-movflags', '+faststart', '-y', 'fixed.mp4'])
+      if (code !== 0) throw new Error('remux')
+      const data = (await f.readFile('fixed.mp4')) as Uint8Array
+      return new Blob([data as BlobPart], { type: 'video/mp4' })
+    } finally {
+      for (const p of ['rec.mp4', 'fixed.mp4']) await f.deleteFile(p).catch(() => {})
+    }
+  }
+  // Không để người dùng chờ mãi nếu CDN chứa ffmpeg không phản hồi.
+  return Promise.race([work(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 90000))])
+}
+
 export interface Source { file: File; segs: Seg[] }
 
 /** Cắt và ghép các đoạn từ file gốc (mỗi hiệp một file) ngay trong trình duyệt. File không rời khỏi máy. */
